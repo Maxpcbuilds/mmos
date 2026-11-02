@@ -1,0 +1,340 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { motion } from "motion/react";
+import {
+  ArrowRight, Check, ShieldCheck, Receipt, Languages, Smartphone, BellRing, Sparkles, Menu, X, IndianRupee, Lock, BookOpen,
+} from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { AgentIcon, DemoBadge, Logo, PhaseTag, fadeUp, stagger } from "@/components/common";
+import { agents, plans } from "@/lib/demo-data";
+import { cn } from "@/lib/utils";
+
+const navLinks = [
+  { href: "#agents", label: "AI Workforce", id: "agents" },
+  { href: "#features", label: "Features", id: "features" },
+  { href: "#pricing", label: "Pricing", id: "pricing" },
+  { href: "#faq", label: "FAQ", id: "faq" },
+];
+
+const features = [
+  { icon: Receipt, title: "GST-ready invoicing", text: "GSTIN, HSN/SAC, CGST/SGST or IGST split and round-off — numbered per financial year.", phase: 4 },
+  { icon: IndianRupee, title: "Know your cash position", text: "Outstanding dues, ageing and a simple profit & loss — without spreadsheets.", phase: 4 },
+  { icon: BellRing, title: "Reminders on autopilot", text: "Payment nudges, follow-ups and weekly reports that run while you work.", phase: 8 },
+  { icon: Smartphone, title: "Built for your phone", text: "Every screen works on mobile first — check dues from the shop counter.", phase: 1 },
+  { icon: ShieldCheck, title: "Your data stays yours", text: "Strict per-business isolation, encrypted secrets and audit logs by design.", phase: 2 },
+  { icon: Languages, title: "Indian by default", text: "₹ with lakh/crore grouping, DD/MM/YYYY dates and April–March financial years.", phase: 1 },
+];
+
+const faqs = [
+  { q: "Is this preview connected to real data?", a: "No. Everything you see in this preview is sample data for a fictional Bengaluru agency, Nimbus Pixel Studio. Accounts, saving, emails, payments and AI are not live yet — each is tagged with the phase in which it arrives." },
+  { q: "Do I need accounting knowledge?", a: "No. MAXIMUMOS is designed for owners, not accountants. The AI Finance Manager explains numbers in plain language, while totals and taxes are always calculated by regular, auditable server code — never guessed by AI." },
+  { q: "Which businesses is it for?", a: "Small retail shops, coaching centres, freelancers, digital agencies and service companies first. Restaurants, clinics and manufacturers are planned for later." },
+  { q: "How will payments work?", a: "Subscriptions will be billed through Razorpay (UPI, cards, net banking) from Phase 7. No payment gateway is connected in this preview." },
+  { q: "Will my business data be shared with AI providers?", a: "Only the minimum context needed for a request is sent, API keys stay on our servers, and usage is tracked against your plan limit. Details are in the public blueprint." },
+];
+
+function HeroVisual() {
+  return (
+    <div className="relative mx-auto aspect-square w-full max-w-[460px]" data-testid="hero-agent-visual">
+      <div className="absolute inset-[14%] rounded-full border border-slate-700/50" />
+      <div className="absolute inset-[2%] rounded-full border border-dashed border-slate-800" />
+      <div className="absolute inset-0 animate-orbit">
+        {agents.map((a, i) => {
+          const angle = (i / agents.length) * Math.PI * 2 - Math.PI / 2;
+          const x = 50 + Math.cos(angle) * 42;
+          const y = 50 + Math.sin(angle) * 42;
+          return (
+            <div key={a.key} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
+              <div className="animate-orbit [animation-direction:reverse]">
+                <div className="glass flex items-center gap-2 rounded-xl px-2.5 py-2 shadow-2xl">
+                  <AgentIcon agent={a.key} className="size-7" />
+                  <span className="hidden text-xs font-medium text-slate-200 sm:block">{a.name}</span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="absolute inset-[30%] grid place-items-center rounded-full border border-sky-500/20 bg-[radial-gradient(circle,rgba(56,189,248,0.16),rgba(167,139,250,0.08)_55%,transparent_75%)]">
+        <div className="text-center">
+          <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 to-violet-500 font-heading text-2xl font-bold text-[#0B0F19] shadow-[0_0_30px_rgba(56,189,248,0.3)]">M</span>
+          <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Your business</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Landing() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-[#0B0F19] text-slate-200">
+      {/* Nav */}
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-[#0B0F19]/75 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-5 lg:px-8">
+          <Logo />
+          <nav className="ml-6 hidden items-center gap-6 md:flex">
+            {navLinks.map((l) => (
+              <a key={l.id} href={l.href} data-testid={`nav-landing-${l.id}`} className="text-sm text-slate-400 transition-colors hover:text-white">{l.label}</a>
+            ))}
+            <Link to="/blueprint" data-testid="nav-landing-blueprint" className="text-sm text-slate-400 transition-colors hover:text-white">Blueprint</Link>
+          </nav>
+          <div className="ml-auto hidden items-center gap-3 md:flex">
+            <Link to="/login" data-testid="nav-landing-login" className={buttonVariants({ variant: "ghost", size: "sm" })}>Log in</Link>
+            <Link to="/register" data-testid="nav-landing-get-started" className={cn(buttonVariants({ size: "sm" }), "bg-sky-500 text-[#0B0F19] hover:bg-sky-400")}>Get started</Link>
+          </div>
+          <button className="ml-auto text-slate-300 md:hidden" onClick={() => setOpen((v) => !v)} data-testid="landing-mobile-menu-button" aria-label="Menu">
+            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+        </div>
+        {open && (
+          <div className="border-t border-slate-800 bg-[#0B0F19] px-5 py-4 md:hidden" data-testid="landing-mobile-menu">
+            <div className="flex flex-col gap-3">
+              {navLinks.map((l) => (
+                <a key={l.id} href={l.href} onClick={() => setOpen(false)} className="text-sm text-slate-300">{l.label}</a>
+              ))}
+              <Link to="/blueprint" className="text-sm text-slate-300">Blueprint</Link>
+              <div className="flex gap-2 pt-2">
+                <Link to="/login" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "flex-1")}>Log in</Link>
+                <Link to="/register" className={cn(buttonVariants({ size: "sm" }), "flex-1 bg-sky-500 text-[#0B0F19]")}>Get started</Link>
+              </div>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Hero */}
+      <section className="relative pt-28 pb-20 lg:pt-36 lg:pb-28">
+        <div className="grid-bg absolute inset-0 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_70%_at_30%_-10%,rgba(56,189,248,0.14),transparent_60%),radial-gradient(ellipse_60%_50%_at_90%_10%,rgba(167,139,250,0.12),transparent_60%)]" />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 lg:grid-cols-[1.1fr_1fr] lg:px-8">
+          <motion.div variants={stagger} initial="hidden" animate="show">
+            <motion.div variants={fadeUp} className="mb-6 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs text-sky-300">
+                <Sparkles className="size-3.5" /> Made for Indian small businesses
+              </span>
+              <DemoBadge />
+            </motion.div>
+            <motion.h1 variants={fadeUp} className="text-4xl font-bold leading-[1.05] tracking-tight text-slate-50 sm:text-5xl lg:text-6xl" data-testid="hero-title">
+              Your Business.<br />
+              <span className="text-gradient">Your AI Workforce.</span>
+            </motion.h1>
+            <motion.p variants={fadeUp} className="mt-6 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+              MAXIMUMOS brings invoices, customers, sales and reminders into one calm dashboard — with five specialised AI agents that explain your numbers and handle the follow-ups.
+            </motion.p>
+            <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center gap-3">
+              <Link to="/register" data-testid="hero-cta-get-started" className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 bg-sky-500 px-6 text-[#0B0F19] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-sky-400")}>
+                Start free <ArrowRight className="size-4" />
+              </Link>
+              <Link to="/app/overview" data-testid="hero-cta-view-demo" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 border-slate-700 px-6")}>
+                Explore the demo dashboard
+              </Link>
+            </motion.div>
+            <motion.div variants={fadeUp} className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-slate-800 pt-6">
+              {[
+                ["5", "AI agents"],
+                ["₹0", "to start"],
+                ["GST", "ready invoices"],
+              ].map(([v, l]) => (
+                <div key={l}>
+                  <p className="font-heading text-2xl font-semibold text-white">{v}</p>
+                  <p className="text-xs text-slate-500">{l}</p>
+                </div>
+              ))}
+            </motion.div>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: "easeOut" }}>
+            <HeroVisual />
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Agents */}
+      <section id="agents" className="relative border-t border-slate-800/70 py-20 lg:py-28">
+        <div className="mx-auto max-w-7xl px-5 lg:px-8">
+          <div className="max-w-2xl">
+            <p className="eyebrow mb-3">Your AI workforce</p>
+            <h2 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">Five specialists. One business brain.</h2>
+            <p className="mt-4 text-slate-400">The Business Manager understands your whole business and hands work to the right specialist. Calculations stay in regular code — AI explains, drafts and recommends.</p>
+            <div className="mt-4"><PhaseTag phase={5} label="AI goes live" /></div>
+          </div>
+          <motion.div
+            variants={stagger}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-80px" }}
+            className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-6"
+          >
+            {agents.map((a, i) => (
+              <motion.div
+                key={a.key}
+                variants={fadeUp}
+                data-testid={`landing-agent-card-${a.key}`}
+                className={cn(
+                  "panel panel-hover group flex flex-col p-6 bg-[#131C31] border-[#223150]",
+                  i === 0 ? "lg:col-span-3 lg:row-span-2 lg:p-8" : i < 3 ? "lg:col-span-3" : "lg:col-span-3",
+                )}
+              >
+                <AgentIcon agent={a.key} className={i === 0 ? "size-12" : undefined} />
+                <h3 className={cn("mt-5 font-semibold text-slate-100", i === 0 ? "text-2xl" : "text-lg")}>AI {a.name}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-400">{a.role}</p>
+                <div className="mt-auto flex flex-wrap gap-2 pt-5">
+                  {a.skills.map((s) => (
+                    <span key={s} className="rounded-md border border-slate-800 bg-[#0F172A] px-2 py-1 text-[11px] text-slate-300">{s}</span>
+                  ))}
+                </div>
+                {i === 0 && (
+                  <div className="mt-6 rounded-xl border border-slate-800 bg-[#0F172A] p-4 text-sm">
+                    <p className="text-slate-500">You · sample</p>
+                    <p className="text-slate-200">“Who owes me money this week?”</p>
+                    <p className="mt-3 text-slate-500">Business Manager · sample</p>
+                    <p className="text-slate-300">“3 clients owe ₹2,15,940. Pixel Kart is 29 days overdue — I've drafted a reminder.”</p>
+                  </div>
+                )}
+              </motion.div>
+            ))}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section id="features" className="border-t border-slate-800/70 py-20 lg:py-28">
+        <div className="mx-auto grid max-w-7xl gap-12 px-5 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <p className="eyebrow mb-3">Everything in one place</p>
+            <h2 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">Simple for beginners. Powerful as you grow.</h2>
+            <p className="mt-4 text-slate-400">Each capability ships in a tested phase. Tags show exactly when it goes live.</p>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {features.map((f) => (
+              <div key={f.title} className="panel panel-hover p-6" data-testid={`feature-card-${f.title.toLowerCase().replace(/[^a-z]+/g, "-")}`}>
+                <div className="flex items-center justify-between">
+                  <f.icon className="size-5 text-sky-300" />
+                  {f.phase > 1 ? <PhaseTag phase={f.phase} /> : <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300">In preview</span>}
+                </div>
+                <h3 className="mt-5 text-lg font-semibold text-slate-100">{f.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-400">{f.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing */}
+      <section id="pricing" className="border-t border-slate-800/70 py-20 lg:py-28">
+        <div className="mx-auto max-w-7xl px-5 lg:px-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow mb-3">Pricing</p>
+              <h2 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">Fair prices in rupees.</h2>
+              <p className="mt-3 text-slate-400">Monthly plans, GST extra. Start free, upgrade when you grow.</p>
+            </div>
+            <PhaseTag phase={7} label="Payments coming in" />
+          </div>
+          <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            {plans.map((p) => {
+              const popular = "popular" in p && p.popular;
+              return (
+                <div
+                  key={p.key}
+                  data-testid={`pricing-card-${p.key}`}
+                  className={cn("panel relative flex flex-col p-6", popular ? "border-sky-500/50 bg-gradient-to-b from-sky-500/[0.08] to-[#111827] shadow-[0_0_40px_rgba(56,189,248,0.08)]" : "panel-hover")}
+                >
+                  {popular && <span className="absolute -top-3 left-6 rounded-full bg-sky-500 px-3 py-0.5 text-[11px] font-semibold text-[#0B0F19]">Most popular</span>}
+                  <h3 className="text-lg font-semibold text-slate-100">{p.name}</h3>
+                  <p className="text-sm text-slate-500">{p.tagline}</p>
+                  <p className="mt-5 flex items-baseline gap-1">
+                    <span className="font-heading text-4xl font-bold text-white" data-testid={`pricing-price-${p.key}`}>₹{p.price.toLocaleString("en-IN")}</span>
+                    <span className="text-sm text-slate-500">/month</span>
+                  </p>
+                  <ul className="mt-6 flex flex-col gap-2.5 text-sm">
+                    {p.features.map((f) => (
+                      <li key={f} className="flex gap-2 text-slate-300"><Check className="mt-0.5 size-4 shrink-0 text-sky-400" />{f}</li>
+                    ))}
+                  </ul>
+                  <Link
+                    to={`/register?plan=${p.key}`}
+                    data-testid={`pricing-cta-${p.key}`}
+                    className={cn(buttonVariants({ variant: popular ? "default" : "outline" }), "mt-8 w-full", popular && "bg-sky-500 text-[#0B0F19] hover:bg-sky-400")}
+                  >
+                    {p.price === 0 ? "Start free" : `Choose ${p.name}`}
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-6 flex items-center gap-2 text-xs text-slate-500"><Lock className="size-3.5" /> Usage limits are indicative and will be finalised before launch. Paid plans become purchasable in Phase 7.</p>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="border-t border-slate-800/70 py-20 lg:py-28">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
+          <div>
+            <p className="eyebrow mb-3">FAQ</p>
+            <h2 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">Honest answers.</h2>
+          </div>
+          <Accordion className="flex flex-col gap-3" data-testid="faq-accordion">
+            {faqs.map((f, i) => (
+              <AccordionItem key={f.q} value={`faq-${i}`} className="panel border-b-0 px-5">
+                <AccordionTrigger data-testid={`faq-trigger-${i}`} className="py-4 text-left text-[15px] text-slate-100 hover:no-underline">{f.q}</AccordionTrigger>
+                <AccordionContent className="pb-4 text-sm leading-relaxed text-slate-400">{f.a}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </div>
+      </section>
+
+      {/* CTA + footer */}
+      <footer className="border-t border-slate-800/70">
+        <div className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+          <div className="relative overflow-hidden rounded-3xl border border-slate-800 bg-[#111827] p-8 sm:p-12">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_100%_0%,rgba(167,139,250,0.14),transparent_60%),radial-gradient(ellipse_50%_70%_at_0%_100%,rgba(56,189,248,0.12),transparent_60%)]" />
+            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Hire your AI workforce.</h2>
+                <p className="mt-2 text-slate-400">Free to start. No card needed.</p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Link to="/register" data-testid="footer-cta-get-started" className={cn(buttonVariants({ size: "lg" }), "h-11 bg-sky-500 px-6 text-[#0B0F19] hover:bg-sky-400")}>Create free account</Link>
+                <Link to="/blueprint" data-testid="footer-cta-blueprint" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 gap-2 border-slate-700 px-6")}><BookOpen className="size-4" /> Read the blueprint</Link>
+              </div>
+            </div>
+          </div>
+          <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <Logo />
+              <p className="mt-3 text-sm text-slate-500">Your Business. Your AI Workforce.</p>
+            </div>
+            <div className="text-sm">
+              <p className="mb-3 font-medium text-slate-300">Product</p>
+              <div className="flex flex-col gap-2 text-slate-500">
+                <a href="#agents" className="hover:text-slate-200">AI agents</a>
+                <a href="#pricing" className="hover:text-slate-200">Pricing</a>
+                <Link to="/app/overview" className="hover:text-slate-200">Demo dashboard</Link>
+              </div>
+            </div>
+            <div className="text-sm">
+              <p className="mb-3 font-medium text-slate-300">Contact (planned)</p>
+              <div className="flex flex-col gap-2 text-slate-500">
+                <span>hello@maximumos.com</span>
+                <span>support@maximumos.com</span>
+                <span>billing@maximumos.com</span>
+              </div>
+            </div>
+            <div className="text-sm">
+              <p className="mb-3 font-medium text-slate-300">Company</p>
+              <div className="flex flex-col gap-2 text-slate-500">
+                <Link to="/blueprint" className="hover:text-slate-200">Blueprint Rev 3.1</Link>
+                <span>Privacy policy (before launch)</span>
+                <span>Terms (before launch)</span>
+              </div>
+            </div>
+          </div>
+          <p className="mt-12 border-t border-slate-800 pt-6 text-xs text-slate-600">© 2026 MAXIMUMOS · Phase 1 preview. All business data shown is fictional sample data.</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

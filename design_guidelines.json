@@ -1,0 +1,311 @@
+{
+  "theme": {
+    "mode": "dark",
+    "rationale": "Dark luxury interface tailored for Indian startup founders and MSME business operators. Deep navy backdrop (#0B0F19), electric sky blue (#38BDF8) and violet highlights (#A78BFA), crisp 1px borders, subtle glassmorphism, and command-center density. Aligned with Indian numbering format (₹ Lakhs / Crores), GST compliance workflows, and multi-agent AI workforce management."
+  },
+  "typography": {
+    "font_family_heading": "Outfit Variable, sans-serif",
+    "font_family_body": "Plus Jakarta Sans Variable, sans-serif",
+    "font_family_mono": "JetBrains Mono Variable, monospace",
+    "font_imports": [
+      "@import \"@fontsource-variable/outfit\";",
+      "@import \"@fontsource-variable/plus-jakarta-sans\";",
+      "@import \"@fontsource-variable/jetbrains-mono\";"
+    ],
+    "scale_px": {
+      "display": 56,
+      "h1": 44,
+      "h2": 32,
+      "h3": 22,
+      "body": 16,
+      "caption": 14
+    },
+    "hierarchy_rules": {
+      "display": "text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-100",
+      "h1": "text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-100",
+      "h2": "text-2xl sm:text-3xl font-semibold tracking-tight text-slate-100",
+      "h3": "text-xl sm:text-2xl font-semibold tracking-normal text-slate-100",
+      "h4": "text-lg font-medium text-slate-200",
+      "body": "text-base font-normal leading-relaxed text-slate-300",
+      "body_sm": "text-sm font-normal text-slate-400",
+      "caption": "text-xs font-mono uppercase tracking-widest text-slate-400"
+    }
+  },
+  "colors": {
+    "surfaces": [
+      {
+        "name": "page",
+        "kind": "solid",
+        "bg": "#0B0F19",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "border": "#1E293B",
+          "accent_blue": "#38BDF8",
+          "accent_violet": "#A78BFA",
+          "success": "#34D399",
+          "warning": "#FBBF24",
+          "error": "#F87171"
+        }
+      },
+      {
+        "name": "panel",
+        "kind": "solid",
+        "bg": "#111827",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "border": "#1F293D",
+          "border_hover": "#334155",
+          "link": "#60A5FA",
+          "highlight": "#1E293B"
+        }
+      },
+      {
+        "name": "card_elevated",
+        "kind": "solid",
+        "bg": "#161F33",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "border": "#24314D",
+          "metric_value": "#FFFFFF",
+          "badge_bg": "#1E293B"
+        }
+      },
+      {
+        "name": "glass_surface",
+        "kind": "glass",
+        "contrast_against": "#0F172A",
+        "guarantee": "scrim: bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "border": "#334155",
+          "glow": "#38BDF8"
+        }
+      },
+      {
+        "name": "hero",
+        "kind": "gradient",
+        "contrast_against": "#080C14",
+        "guarantee": "scrim: bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(56,189,248,0.15),rgba(167,139,250,0.1),rgba(11,15,25,1))]",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#CBD5E1",
+        "roles": {
+          "badge_bg": "#1E293B",
+          "badge_text": "#38BDF8",
+          "link": "#60A5FA"
+        }
+      },
+      {
+        "name": "badge_demo",
+        "kind": "solid",
+        "bg": "#1E1B4B",
+        "on_bg": "#C7D2FE",
+        "on_bg_muted": "#A5B4FC",
+        "roles": {
+          "border": "#4338CA"
+        }
+      },
+      {
+        "name": "badge_phase",
+        "kind": "solid",
+        "bg": "#18181B",
+        "on_bg": "#FCD34D",
+        "on_bg_muted": "#FBBF24",
+        "roles": {
+          "border": "#78350F"
+        }
+      },
+      {
+        "name": "agent_card",
+        "kind": "solid",
+        "bg": "#131C31",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "border": "#223150",
+          "active_indicator": "#10B981",
+          "tag_bg": "#0F172A"
+        }
+      },
+      {
+        "name": "sidebar",
+        "kind": "solid",
+        "bg": "#0E1424",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#818CF8",
+        "roles": {
+          "border_right": "#1E293B",
+          "active_item_bg": "#1E293B",
+          "active_item_text": "#38BDF8",
+          "hover_item_bg": "#141D33"
+        }
+      }
+    ],
+    "accent": "#2563EB",
+    "on_accent": "#FFFFFF",
+    "accent_glow": "#38BDF8",
+    "secondary_accent": "#8B5CF6",
+    "on_secondary_accent": "#FFFFFF"
+  },
+  "entry_surfaces": {
+    "/": "split hero with glowing grid background — positioning + CTA left, interactive AI agent live-orbit card visualizer right",
+    "/login": "branded split auth — value proposition & live Indian MSME metrics left, login form with demo credentials right",
+    "/register": "branded split auth — 5 AI Agents onboarding perks left, multistep registration form (Business Info, GSTIN, Password) right"
+  },
+  "spacing_and_layout": {
+    "grid_modes": {
+      "landing_features": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8",
+      "pricing_grid": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6",
+      "dashboard_kpis": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6",
+      "analytics_split": "grid grid-cols-1 lg:grid-cols-3 gap-6"
+    },
+    "shell_structure": {
+      "sidebar_desktop": "w-64 shrink-0 border-r border-slate-800 bg-[#0E1424] flex flex-col justify-between p-4",
+      "sidebar_tablet_rail": "w-20 shrink-0 border-r border-slate-800 bg-[#0E1424] flex flex-col items-center py-4",
+      "mobile_drawer": "fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md",
+      "top_bar": "h-16 border-b border-slate-800 bg-[#0B0F19]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30"
+    }
+  },
+  "motion": {
+    "transitions": {
+      "default": "transition-colors duration-200 ease-out",
+      "transform_hover": "transition-transform duration-200 ease-out hover:-translate-y-1",
+      "card_glow": "transition-all duration-300 ease-out hover:border-sky-500/50 hover:shadow-[0_0_25px_rgba(56,189,248,0.15)]"
+    },
+    "framer_motion_specs": {
+      "fade_in_up": {
+        "initial": { "opacity": 0, "y": 16 },
+        "animate": { "opacity": 1, "y": 0 },
+        "transition": { "duration": 0.35, "ease": "easeOut" }
+      },
+      "stagger_container": {
+        "animate": { "transition": { "staggerChildren": 0.08 } }
+      }
+    }
+  },
+  "chart_specifications": {
+    "theme": "Dark Command Center",
+    "colors": {
+      "revenue": "#38BDF8",
+      "profit": "#34D399",
+      "expense": "#F87171",
+      "forecast": "#A78BFA",
+      "grid_lines": "#1E293B",
+      "tooltip_bg": "#0F172A",
+      "tooltip_border": "#334155"
+    },
+    "recharts_rule": "Always wrap ResponsiveContainer in a div with explicit height (e.g. h-72 or h-80). Use custom Tooltip with Indian Rupee formatting (e.g., ₹1,23,456.00)."
+  },
+  "indian_localization_rules": {
+    "currency_formatter": "Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount)",
+    "date_formatter": "DD/MM/YYYY (e.g., 28/08/2026 or 15/09/2026)",
+    "gstin_format_pattern": "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$",
+    "business_types": [
+      "Retail & Wholesale",
+      "Manufacturing / MSME",
+      "Services & IT Consulting",
+      "E-commerce / D2C",
+      "Healthcare & Pharma",
+      "Logistics & Transport",
+      "F&B / Restaurant"
+    ]
+  },
+  "ui_components_to_build": [
+    {
+      "name": "LandingPage",
+      "path": "frontend/src/pages/LandingPage.tsx",
+      "description": "Hero with AI workforce tagline, 5 AI Agents interactive cards (Business Manager, Finance Manager, Customer Manager, Sales Analyst, Automation Agent), Feature showcase, Pricing Matrix (Free ₹0, Starter ₹299, Professional ₹599, Business ₹1,199), FAQ Accordion, and High-contrast CTA Footer."
+    },
+    {
+      "name": "AuthPages",
+      "path": "frontend/src/pages/Auth.tsx",
+      "description": "Login and Register views with business name, business type dropdown, simulated GSTIN validator, password strength bar, and quick demo-login buttons."
+    },
+    {
+      "name": "DashboardLayout",
+      "path": "frontend/src/components/layout/DashboardLayout.tsx",
+      "description": "App shell with responsive collapsible sidebar, top bar with Indian business switcher, global search modal trigger, notifications dropdown, persistent 'Demo mode · Sample data' badge, and navigation tabs."
+    },
+    {
+      "name": "OverviewTab",
+      "path": "frontend/src/components/dashboard/OverviewTab.tsx",
+      "description": "Core command center: 4 KPI summary cards (Monthly Revenue, Receivables, GST Payable, Active Customers), Recharts Area Chart for revenue vs expenses, Recent Invoices table, Follow-up alerts, and Live AI Workforce recommendations."
+    },
+    {
+      "name": "AIAssistantTab",
+      "path": "frontend/src/components/dashboard/AIAssistantTab.tsx",
+      "description": "Chat interface with 5 Agent switcher, pre-built prompt suggestions (e.g. 'Draft GST summary for Q2', 'Analyze churn risk'), conversational sample thread, disabled input bar with 'AI connects in Phase 5' badge, and token usage meter."
+    },
+    {
+      "name": "CustomersTab",
+      "path": "frontend/src/components/dashboard/CustomersTab.tsx",
+      "description": "Customer CRM data table with search, status filters (Active, At-Risk, Inactive, VIP), customer detail flyout sheet with purchase history and GSTIN, and 'Add Customer' dialog."
+    },
+    {
+      "name": "FinanceTab",
+      "path": "frontend/src/components/dashboard/FinanceTab.tsx",
+      "description": "Financial overview: GST Summary & tax liability, Invoices list with status badges (Paid, Pending, Overdue), full GST invoice preview dialog with HSN codes & CGST/SGST split, expense breakdown, and Ageing receivables chart."
+    },
+    {
+      "name": "SalesAnalyticsTab",
+      "path": "frontend/src/components/dashboard/SalesAnalyticsTab.tsx",
+      "description": "Sales performance charts: Monthly trends, Top revenue products/services, Customer acquisition channel breakdown, and 90-day AI Sales Forecast marked with 'Illustrative Forecast · AI model preview'."
+    },
+    {
+      "name": "AutomationsTab",
+      "path": "frontend/src/components/dashboard/AutomationsTab.tsx",
+      "description": "Workforce automation recipes: WhatsApp Payment Reminder, Auto GST Reconciliation, Low Stock Alert, Customer Birthday Discount, Auto Invoice Generation. Includes toggle switches, execution counts, and live activity log."
+    },
+    {
+      "name": "ReportsTab",
+      "path": "frontend/src/components/dashboard/ReportsTab.tsx",
+      "description": "Report library (P&L Statement, GST GSTR-1 & 3B Summary, Customer Ageing, Sales by Category) with period picker, preview table, and export button marked 'Planned · Phase 2 (PDF/Excel)'."
+    },
+    {
+      "name": "SettingsTab",
+      "path": "frontend/src/components/dashboard/SettingsTab.tsx",
+      "description": "Configuration tabs: Business Profile (GSTIN, Address, PAN, Currency), Team & Roles, Notification Preferences, AI Agent Autonomy levels, and API Integrations."
+    },
+    {
+      "name": "BlueprintViewer",
+      "path": "frontend/src/pages/BlueprintViewer.tsx",
+      "description": "Read-only Markdown/Structured system blueprint document viewer explaining MAXIMUMOS architecture, Phase roadmap (Phase 1 to Phase 5), Agent capabilities, and Tech stack."
+    }
+  ],
+  "testing_attributes": {
+    "rule": "Every interactive button, tab, link, search input, filter, form field, and modal trigger MUST contain a data-testid attribute in kebab-case format.",
+    "examples": [
+      "data-testid=\"nav-landing-pricing\"",
+      "data-testid=\"hero-cta-get-started\"",
+      "data-testid=\"sidebar-nav-overview\"",
+      "data-testid=\"sidebar-nav-ai-assistant\"",
+      "data-testid=\"sidebar-nav-customers\"",
+      "data-testid=\"sidebar-nav-finance\"",
+      "data-testid=\"sidebar-nav-sales-analytics\"",
+      "data-testid=\"sidebar-nav-automations\"",
+      "data-testid=\"sidebar-nav-reports\"",
+      "data-testid=\"sidebar-nav-settings\"",
+      "data-testid=\"sidebar-nav-blueprint\"",
+      "data-testid=\"demo-mode-badge\"",
+      "data-testid=\"kpi-monthly-revenue\"",
+      "data-testid=\"invoice-preview-button\"",
+      "data-testid=\"agent-select-finance-manager\"",
+      "data-testid=\"automation-toggle-whatsapp-reminder\"",
+      "data-testid=\"add-customer-btn\"",
+      "data-testid=\"login-submit-button\""
+    ]
+  },
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Follow dark luxury theme precisely: deep navy (#0B0F19, #111827), subtle glass panels with 1px border (#1E293B / #334155), electric sky-blue (#38BDF8) and soft violet (#A78BFA) accents.",
+    "Never use generic centered layouts or unstyled default components. Build deliberate visual hierarchy with asymmetric bento grids and rich density.",
+    "Apply persistent 'Demo mode · Sample data' badge on the dashboard header and 'Planned · Phase N' pill badges on mock integrations.",
+    "Format all monetary figures using Indian Numbering System (e.g., ₹1,23,456.00) and dates as DD/MM/YYYY.",
+    "Ensure all 5 AI Agents (Business Manager, Finance Manager, Customer Manager, Sales Analyst, Automation Agent) are visually distinct with unique icons and role descriptions across both Landing and AI Assistant tab.",
+    "Keep standard transitions smooth (150-250ms), avoiding over-the-top neon glows or dizzying keyframes.",
+    "Include high-fidelity mock data for Indian business scenarios (GSTINs, HSN codes, Mumbai/Bangalore/Delhi customer addresses, realistic rupee amounts).",
+    "Include data-testid on all interactive and key data display elements."
+  ]
+}
