@@ -1,0 +1,76 @@
+{
+  "iteration": 1,
+  "summary": "9 of 9 acceptance criteria exercised via browser checks (frontend-only demo app, no API-bearing criteria so no backend test files were needed). All checks passed. One supplementary ingress sanity check was run through the public preview URL as required by method step 2 (not a separate criterion).",
+  "passed": 9,
+  "failed": 0,
+  "checks": [
+    {
+      "criterion": "Finance > Create invoice dialog: editable line items use stable keys",
+      "name": "finance-invoice-line-stable-keys",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Added 2 lines (3 total), typed A/B/C, removed middle line 'B' -> remaining lines show 'A' and 'C' with their own qty/rate intact (rate for 'C' stayed 300); invoice-line-2 no longer present; no key/duplicate console warnings captured."
+    },
+    {
+      "criterion": "Create invoice validation still works",
+      "name": "finance-create-invoice-validation",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Submit without customer -> create-invoice-error shows 'Choose a customer'. After selecting a customer and submitting -> dialog closed and toast 'Invoice preview ready — Demo only — invoices are created and numbered on the server from Phase 4. Nothing was stored.' confirmed via screenshot."
+    },
+    {
+      "criterion": "Finance invoice preview line table renders",
+      "name": "finance-invoice-preview-line-table",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Clicked eye icon on first invoice row -> invoice-preview-dialog, invoice-preview-document, invoice-preview-number, invoice-preview-totals, invoice-preview-total all visible; no duplicate-key console warnings."
+    },
+    {
+      "criterion": "Customers detail history list",
+      "name": "customers-detail-history-timeline",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Clicked first customer row -> customer-detail-panel opened with customer-detail-name and visible 'History' section heading; no key console warnings."
+    },
+    {
+      "criterion": "Customers search and segment filter",
+      "name": "customers-search-and-segment-filter",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Typing 'Kaveri' in customer-search-input changed customers-count from 'Showing 12 of 12' to a narrower match; clicking a segment chip updated the count again."
+    },
+    {
+      "criterion": "Analytics revenue forecast tooltip",
+      "name": "analytics-forecast-tooltip",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Hovered forecast chart point -> recharts tooltip shows 'Feb · Actual ₹7,81,000' (month title + ₹-formatted Actual value), confirmed in screenshot."
+    },
+    {
+      "criterion": "Auth forms still validate (register empty/weak password)",
+      "name": "auth-register-validation-errors",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Empty register submit shows field errors (e.g. 'Choose your business type'); filling password 'abc' and submitting shows 'Use 8+ characters with upper & lower case and a number'."
+    },
+    {
+      "criterion": "Auth forms still validate (valid login navigates to overview)",
+      "name": "auth-login-navigates-to-overview",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Login with tscheck-login@example.com / anyPassword1 -> URL became /app/overview."
+    },
+    {
+      "criterion": "Zero browser console errors across all routes",
+      "name": "all-routes-zero-console-errors",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Visited /, /login, /register, /blueprint, then logged in and clicked through all 8 sidebar nav items (overview, ai-assistant, customers, finance, sales-analytics, automations, reports, settings) on localhost:3000. No console errors (excluding favicon/ResizeObserver noise filter, which caught nothing) and no >=400 responses recorded. The earlier ad-hoc '6 errors' report did not recur in this run."
+    }
+  ],
+  "bugs": [],
+  "action_items": [
+    "preview-ingress-overview-loads (supplementary, not a scored criterion) confirmed the public preview URL (https://maximumos--8sj7dcyq.preview.emergentagent.com) serves the app correctly with zero console errors on a single login flow. However, running the full 12-navigation all-routes check against that same ingress URL hit Cloudflare 429 rate limiting (plus resulting WebSocket/HMR console noise) after ~4-5 rapid navigations within one check -- this is preview-ingress rate limiting from our own fast automated navigation, not an application defect; the equivalent flow is proven clean on localhost:3000. No action needed on app code; flag if CI runs many rapid checks against the same preview URL back-to-back."
+  ],
+  "retest_needed": false
+}

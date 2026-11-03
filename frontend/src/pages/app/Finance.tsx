@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { FilePlus2, Eye, Plus, Trash2, TrendingUp, Wallet, AlertTriangle, Landmark } from "lucide-react";
 import { motion } from "motion/react";
@@ -13,6 +13,11 @@ import { ageingBuckets, computeTotals, demoApi, expensesByCategory, financeSumma
 import type { Invoice, InvoiceLine, InvoiceStatus } from "@/lib/demo-data";
 import { formatDate, formatINR, formatINR0, formatINRCompact } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+type DraftLine = { uid: string; description: string; sac: string; qty: string; rate: string; gst: string };
+let draftSeq = 0;
+const newDraftLine = (): DraftLine => ({ uid: `line-${++draftSeq}`, description: "", sac: "998361", qty: "1", rate: "", gst: "18" });
+const GST_OPTIONS = ["0", "5", "12", "18", "28"].map((r) => ({ value: r, label: `${r}%` }));
 
 const statusFilters: (InvoiceStatus | "all")[] = ["all", "paid", "partial", "overdue", "sent", "draft"];
 
@@ -66,8 +71,8 @@ function InvoicePreview({ invoice, onClose }: { invoice: Invoice | null; onClose
                     </tr>
                   </thead>
                   <tbody>
-                    {invoice.lines.map((l, i) => (
-                      <tr key={i} className="border-t border-slate-800/70 text-slate-300">
+                    {invoice.lines.map((l) => (
+                      <tr key={`${l.sac}-${l.description}`} className="border-t border-slate-800/70 text-slate-300">
                         <td className="py-2">{l.description}</td>
                         <td className="py-2 font-mono">{l.sac}</td>
                         <td className="py-2 text-right font-mono">{l.qty}</td>
@@ -118,9 +123,11 @@ function CreateInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const customers = useDemo("customers", demoApi.customers);
   const org = useDemo("organization", demoApi.organization);
   const [customerId, setCustomerId] = useState("");
-  const [lines, setLines] = useState<{ description: string; sac: string; qty: string; rate: string; gst: string }[]>([
-    { description: "", sac: "998361", qty: "1", rate: "", gst: "18" },
-  ]);
+  const [lines, setLines] = useState<DraftLine[]>(() => [newDraftLine()]);
+  const customerOptions = useMemo(
+    () => customers.filter((c) => c.segment !== "inactive").map((c) => ({ value: c.id, label: c.name })),
+    [customers],
+  );
   const [error, setError] = useState("");
   const cust = customers.find((c) => c.id === customerId);
   const intra = cust ? cust.state === org.state : true;
@@ -132,7 +139,7 @@ function CreateInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     gst_rate: Number(l.gst) || 0,
   }));
   const t = computeTotals(parsed, intra);
-  const upd = (i: number, k: keyof (typeof lines)[number], v: string) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
+  const upd = (i: number, k: Exclude<keyof DraftLine, "uid">, v: string) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -152,17 +159,17 @@ function CreateInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         </DialogHeader>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4" data-testid="create-invoice-form">
           <Field label="Customer" htmlFor="inv-customer" hint={cust ? `${cust.state} · ${intra ? "CGST + SGST" : "IGST"}` : undefined}>
-            <SimpleSelect id="inv-customer" value={customerId} onChange={setCustomerId} options={customers.filter((c) => c.segment !== "inactive").map((c) => ({ value: c.id, label: c.name }))} placeholder="Choose customer" testId="invoice-customer-select" />
+            <SimpleSelect id="inv-customer" value={customerId} onChange={setCustomerId} options={customerOptions} placeholder="Choose customer" testId="invoice-customer-select" />
           </Field>
           <div className="flex flex-col gap-3">
             {lines.map((l, i) => (
-              <div key={i} className="grid grid-cols-6 gap-2 rounded-lg border border-slate-800 p-3 sm:grid-cols-12" data-testid={`invoice-line-${i}`}>
+              <div key={l.uid} className="grid grid-cols-6 gap-2 rounded-lg border border-slate-800 p-3 sm:grid-cols-12" data-testid={`invoice-line-${i}`}>
                 <input className={cn(inputCls, "col-span-6 sm:col-span-5")} placeholder="Description" value={l.description} onChange={(e) => upd(i, "description", e.target.value)} data-testid={`invoice-line-${i}-description`} />
                 <input className={cn(inputCls, "col-span-2 font-mono sm:col-span-2")} placeholder="SAC" value={l.sac} onChange={(e) => upd(i, "sac", e.target.value)} data-testid={`invoice-line-${i}-sac`} />
                 <input className={cn(inputCls, "col-span-1 font-mono sm:col-span-1")} inputMode="numeric" placeholder="Qty" value={l.qty} onChange={(e) => upd(i, "qty", e.target.value)} data-testid={`invoice-line-${i}-qty`} />
                 <input className={cn(inputCls, "col-span-3 font-mono sm:col-span-2")} inputMode="decimal" placeholder="Rate ₹" value={l.rate} onChange={(e) => upd(i, "rate", e.target.value)} data-testid={`invoice-line-${i}-rate`} />
                 <div className="col-span-6 flex gap-2 sm:col-span-2">
-                  <SimpleSelect value={l.gst} onChange={(v) => upd(i, "gst", v)} options={["0", "5", "12", "18", "28"].map((r) => ({ value: r, label: `${r}%` }))} testId={`invoice-line-${i}-gst`} />
+                  <SimpleSelect value={l.gst} onChange={(v) => upd(i, "gst", v)} options={GST_OPTIONS} testId={`invoice-line-${i}-gst`} />
                   {lines.length > 1 && (
                     <button type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} className="grid size-10 shrink-0 place-items-center rounded-lg border border-slate-800 text-slate-500 hover:text-red-300" data-testid={`invoice-line-${i}-remove`} aria-label="Remove line">
                       <Trash2 className="size-4" />
@@ -171,7 +178,7 @@ function CreateInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 </div>
               </div>
             ))}
-            <Button type="button" variant="outline" size="sm" className="self-start gap-1.5" onClick={() => setLines((ls) => [...ls, { description: "", sac: "998361", qty: "1", rate: "", gst: "18" }])} data-testid="invoice-add-line">
+            <Button type="button" variant="outline" size="sm" className="self-start gap-1.5" onClick={() => setLines((ls) => [...ls, newDraftLine()])} data-testid="invoice-add-line">
               <Plus className="size-3.5" /> Add line
             </Button>
           </div>

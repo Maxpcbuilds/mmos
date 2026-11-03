@@ -121,8 +121,8 @@ function CustomerDetail({ customer, onClose }: { customer: Customer | null; onCl
                 <p className="eyebrow mb-3">History</p>
                 {customer.history.length ? (
                   <ol className="relative ml-2 border-l border-slate-800">
-                    {customer.history.map((h, i) => (
-                      <li key={i} className="mb-4 ml-4">
+                    {customer.history.map((h) => (
+                      <li key={`${h.date}-${h.type}-${h.note}`} className="mb-4 ml-4">
                         <span className="absolute -left-[5px] mt-1.5 size-2.5 rounded-full border border-slate-700 bg-sky-400/80" />
                         <p className="text-[11px] text-slate-500">{formatDate(h.date)} · <span className="capitalize">{h.type}</span></p>
                         <p className="text-sm text-slate-200">{h.note}</p>

@@ -7,6 +7,20 @@ import { demoApi, forecast, leadSources, revenueByService, topClients, useDemo }
 import { formatINR0, formatINRCompact, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+type ForecastTooltipProps = {
+  active?: boolean;
+  label?: string | number;
+  payload?: ReadonlyArray<{ name?: string | number; value?: unknown; color?: string }>;
+};
+
+function renderForecastTooltip({ active, payload, label }: ForecastTooltipProps) {
+  if (!active || !payload?.length) return null;
+  const rows = payload
+    .filter((p) => p.value != null && !Array.isArray(p.value))
+    .map((p) => ({ label: String(p.name), value: formatINR0(Number(p.value) * 100), color: String(p.color) }));
+  return <ChartTooltipBox title={String(label)} rows={rows} />;
+}
+
 const ranges = [
   { key: "6m", label: "Last 6 months", n: 6 },
   { key: "12m", label: "FY to date", n: 12 },
@@ -116,7 +130,7 @@ export default function Analytics() {
                 <CartesianGrid stroke={chartColors.grid} vertical={false} />
                 <XAxis dataKey="month" stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={12} />
                 <YAxis stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={11} tickFormatter={(v: number) => formatINRCompact(v * 100)} width={60} domain={["dataMin - 50000", "dataMax + 50000"]} />
-                <Tooltip content={({ active, payload, label }) => active && payload?.length ? <ChartTooltipBox title={String(label)} rows={payload.filter((p) => p.value != null && !Array.isArray(p.value)).map((p) => ({ label: String(p.name), value: formatINR0(Number(p.value) * 100), color: String(p.color) }))} /> : null} />
+                <Tooltip content={renderForecastTooltip} />
                 <Area dataKey="band" name="Range" stroke="none" fill={chartColors.forecast} fillOpacity={0.12} connectNulls />
                 <Line dataKey="actual" name="Actual" stroke={chartColors.revenue} strokeWidth={2} dot={{ r: 3 }} connectNulls />
                 <Line dataKey="forecast" name="Forecast" stroke={chartColors.forecast} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls />
