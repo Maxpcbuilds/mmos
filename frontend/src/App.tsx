@@ -4,6 +4,7 @@ import AppShell from "@/components/AppShell";
 import Landing from "@/pages/Landing";
 import Auth from "@/pages/Auth";
 import Blueprint from "@/pages/Blueprint";
+import { ForgotPassword, ResetPassword, VerifyEmail } from "@/pages/Recovery";
 import Overview from "@/pages/app/Overview";
 import Assistant from "@/pages/app/Assistant";
 import Customers from "@/pages/app/Customers";
@@ -21,6 +22,9 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Auth key="login" mode="login" />} />
         <Route path="/register" element={<Auth key="register" mode="register" />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/blueprint" element={<Blueprint />} />
         <Route path="/app" element={<AppShell />}>
           <Route index element={<Navigate to="overview" replace />} />

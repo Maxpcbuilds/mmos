@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { AgentIcon, DemoBadge, Logo, PhaseTag, fadeUp, stagger } from "@/components/common";
+import { AgentIcon, Logo, PhaseTag, fadeUp, stagger } from "@/components/common";
 import { agents, plans } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
@@ -114,7 +114,7 @@ export default function Landing() {
               <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs text-sky-300">
                 <Sparkles className="size-3.5" /> Made for Indian small businesses
               </span>
-              <DemoBadge />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/40 px-3 py-1 font-mono text-[11px] text-slate-300" data-testid="hero-early-access-badge">Early access · Customers & accounts live</span>
             </motion.div>
             <motion.h1 variants={fadeUp} className="text-4xl font-bold leading-[1.05] tracking-tight text-slate-50 sm:text-5xl lg:text-6xl" data-testid="hero-title">
               Your Business.<br />
@@ -127,8 +127,8 @@ export default function Landing() {
               <Link to="/register" data-testid="hero-cta-get-started" className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 bg-sky-500 px-6 text-[#0B0F19] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-sky-400")}>
                 Start free <ArrowRight className="size-4" />
               </Link>
-              <Link to="/app/overview" data-testid="hero-cta-view-demo" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 border-slate-700 px-6")}>
-                Explore the demo dashboard
+              <Link to="/login" data-testid="hero-cta-login" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 border-slate-700 px-6")}>
+                Log in
               </Link>
             </motion.div>
             <motion.div variants={fadeUp} className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-slate-800 pt-6">
@@ -312,7 +312,7 @@ export default function Landing() {
               <div className="flex flex-col gap-2 text-slate-500">
                 <a href="#agents" className="hover:text-slate-200">AI agents</a>
                 <a href="#pricing" className="hover:text-slate-200">Pricing</a>
-                <Link to="/app/overview" className="hover:text-slate-200">Demo dashboard</Link>
+                <Link to="/login" className="hover:text-slate-200">Log in</Link>
               </div>
             </div>
             <div className="text-sm">

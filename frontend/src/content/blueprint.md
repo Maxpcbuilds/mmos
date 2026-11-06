@@ -273,8 +273,8 @@ MAXIMUMOS will be compliant **before** the 18-month date: clear privacy notice, 
 |---|---|---|
 | 0 | Product architecture & blueprint | Founder approval ✅ |
 | **1** | **Landing page, design system, dashboard UI with sample data, /blueprint viewer** | **All screens, navigation and forms work on desktop/tablet/mobile with zero console errors — Built** |
-| 2 | Authentication, database, multi-tenant foundation, roles, audit log | Cross-tenant tests pass; sign-up → verify → login → logout |
-| 3 | Customers & CRM (customers, leads, follow-ups, segments) | CRUD + search + isolation tests |
+| **2** | **Authentication, database, multi-tenant foundation, owner role, audit log, email verification & password reset (Emergent-managed email)** | **Cross-tenant tests pass; sign-up → verify → login → logout — Built (team invites & extra roles deferred to Phase 3)** |
+| 3 | Customers & CRM (customers, leads, follow-ups, segments), team invites & roles | CRUD + search + isolation tests — **customer CRUD, search, segments, follow-up dates and activity notes Built early in Phase 2**; invites & roles pending |
 | 4 | Finance: GST invoices, numbering, payments, expenses, P&L, exports | Tax/total unit tests; numbering concurrency test |
 | 5 | AI Business Assistant + specialised agents, usage limits, fallbacks | Limit enforcement, fallback and no-leak tests |
 | 6 | Sales analytics & forecasting | Aggregation accuracy vs fixtures; baseline-beating forecast |

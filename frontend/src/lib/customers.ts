@@ -1,0 +1,44 @@
+// Mirrors backend/models/customer.py — keep in sync by hand.
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "./api";
+
+export type Segment = "retainer" | "project" | "lead" | "inactive";
+export type NoteType = "call" | "email" | "meeting" | "note";
+
+export interface CustomerNote {
+  id: string;
+  date: string;
+  type: NoteType;
+  note: string;
+}
+
+export interface CustomerIn {
+  name: string;
+  contact_person: string;
+  email: string;
+  phone: string;
+  city: string;
+  state_code: string;
+  gstin: string | null;
+  segment: Segment;
+  source: string;
+  next_follow_up: string | null;
+}
+
+export interface CustomerOut extends CustomerIn {
+  id: string;
+  notes: CustomerNote[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NoteIn {
+  type: NoteType;
+  note: string;
+}
+
+export const CUSTOMERS_KEY = ["customers"] as const;
+
+export function useCustomers() {
+  return useQuery({ queryKey: CUSTOMERS_KEY, queryFn: () => apiGet<CustomerOut[]>("/customers") });
+}

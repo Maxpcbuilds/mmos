@@ -1,25 +1,42 @@
-# MAXIMUMOS — Living Spec (Phase 1)
+# MAXIMUMOS — Living Spec (Phase 2)
 
 "Your Business. Your AI Workforce." AI business-management SaaS for Indian small businesses.
 Full architecture: `frontend/src/content/blueprint.md` (Blueprint Rev 3.1), rendered read-only at `/blueprint`.
 
-## Phase 1 scope (current)
-Frontend-only UI on clearly labelled **sample data**. No auth, no DB writes, no AI, no payments, no email.
-Backend is the untouched template (`GET /api/` hello). Nothing is saved anywhere.
+## Status by phase
+- Phase 1 (Built): landing, design system, 8 dashboard sections, /blueprint.
+- Phase 2 (Built): real email+password accounts, MongoDB, strict per-business data isolation, owner role, audit log,
+  email verification + password reset via Emergent-managed email (Resend). Team invites/extra roles deferred to Phase 3.
+- Built early (Phase 3 scope): Customers CRUD, search, segment filters, follow-up dates, activity notes.
+- Still SAMPLE data (labelled): Overview KPIs/chart/AI recs/recent invoices, AI Assistant, Finance, Sales Analytics,
+  Automations, Reports, Settings → billing/notifications. Topbar badge `sample-sections-badge`.
 
-## Routes
-- `/` landing (hero, 5 agents, features, pricing ₹0/₹299/₹599/₹1,199, FAQ, footer)
-- `/login`, `/register` (validation: email, password strength ≥3/4, business name, type, optional GSTIN regex; `?plan=` shows chosen plan). Submit → `/app/overview` + toast "Demo mode — no account was created."
-- `/blueprint` markdown viewer with TOC
-- `/app/*` shell: overview, assistant, customers, finance, analytics, automations, reports, settings. `/app` → overview; unknown → `/`.
+## Auth
+- `POST /api/auth/register` creates organization + owner user, sets httpOnly Secure SameSite=Lax cookie `mx_session` (JWT HS256, 7 days, carries user id + token_version). Fires verification email in background.
+- `POST /api/auth/login` (5 failures / 15 min per email → 429), `POST /api/auth/logout`, `GET /api/auth/me` → `{user, organization, today}` (today = server date Asia/Kolkata).
+- `POST /api/auth/forgot-password` (always generic 200; max 3 emails/hour/user), `POST /api/auth/reset-password {token,password}` (single-use, 30 min; bumps token_version → all sessions signed out; marks email verified).
+- `POST /api/auth/verify-email {token}` (single-use, 24 h), `POST /api/auth/resend-verification` (auth).
+- `GET /api/auth/activity` → last 25 audit events for the caller's org.
+- Tokens stored only as sha256 in `password_resets` (field `kind`: reset|verify, TTL on expires_at). Links use `APP_URL` from backend/.env.
+- Password rule: 8+ chars, upper, lower, digit (server + client). bcrypt via passlib.
+- Frontend: `useMe()` (`lib/auth.ts`) guards `/app/*` in AppShell → redirect `/login` on 401. `/login` & `/register` redirect to overview if signed in. Pages: `/forgot-password`, `/reset-password?token=`, `/verify-email?token=`.
 
-## Data layer
-`frontend/src/lib/demo-data.ts` — typed shapes mirroring Rev 3.1 model (org_id, *_paise integers, currency "INR", invoice no. `NPS/2025-26/####` per GSTIN+FY, reserved `einvoice` block). Screens read via `useDemo(key, getter)` (TanStack Query) so Phase 2+ swaps getters for `apiGet`.
-Demo org: Nimbus Pixel Studio, Bengaluru, Karnataka, GSTIN 29ABCPN1234F1Z5, FY 2025-26, demo "today" 15/03/2026.
-Seed facts: 12 customers (5 retainer, 4 project, 2 lead, 1 inactive), 10 invoices (#0039–#0048; 3 overdue = ₹2,15,940), 9 March expenses, 5 automations, 6 sample runs, 4 team members.
+## Data isolation
+`org_id` is read from the user record in Mongo on every request (never from the client). Every customer query filters `{id, org_id}`; another org's id → 404. Responses never include org_id.
 
-## Honesty rules
-`data-testid="demo-mode-badge"` on top bar/auth/landing; "Planned · Phase N" tags (`phase-tag-*`) on every not-live feature; chat input disabled ("AI connects in Phase 5"); forecast labelled illustrative (Phase 6).
+## Data model (Mongo, string uuid `id`)
+- users: id, org_id, name, email (unique, lowercase), role "owner", email_verified, password_hash, token_version, created_at
+- organizations: id, name, legal_name, gstin, pan, state_code, city, address, business_type, plan, owner_user_id, created_at (+ computed fy_label)
+- customers: id, org_id, name, contact_person, email, phone (10 digits), city, state_code, gstin, segment (retainer|project|lead|inactive), source, next_follow_up (YYYY-MM-DD|null), notes[{id,date,type(call|email|meeting|note),note}], created_at, updated_at
+- audit_logs: id, org_id, user_id, action, detail, at
+- login_attempts (TTL 1 day), password_resets (TTL)
 
-## Auth roles
-None in Phase 1 (no login). Real auth arrives in Phase 2.
+## Other endpoints
+- `GET/PUT /api/organization` — business profile (GSTIN/PAN/state validation).
+- `GET/POST /api/customers`, `GET/PUT/DELETE /api/customers/{id}`, `POST /api/customers/{id}/notes`.
+
+## Screens wired to real data
+Overview (greeting, getting-started checklist, upcoming follow-ups), Customers (all), Settings → Business profile, Team (owner only), Security (activity log), top bar (business name, state, FY, GSTIN, user initials, sign out), verify-email banner.
+
+## Email
+Emergent managed Resend; `EMERGENT_EMAIL_KEY`, `EMAIL_FROM_NAME=MAXIMUMOS` in backend/.env. Only verification + reset templates, server-side, recipient = account email. Note: `@example.com` recipients are blocked by the provider (logged, flow still returns 200); `delivered@resend.dev` works for tests.

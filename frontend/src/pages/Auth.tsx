@@ -1,25 +1,30 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { ArrowRight, Eye, EyeOff, ShieldCheck, Info } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, ShieldCheck, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { AgentIcon, DemoBadge, Logo, PhaseTag } from "@/components/common";
+import { AgentIcon, Logo, PhaseTag } from "@/components/common";
 import { Field, SimpleSelect, businessTypes, inputCls } from "@/components/fields";
 import { agents, plans } from "@/lib/demo-data";
 import { EMAIL_REGEX, GSTIN_REGEX, passwordStrength } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { apiPost } from "@/lib/api";
+import { ME_KEY, errorMessage, useMe } from "@/lib/auth";
+import type { MeOut, RegisterIn } from "@/lib/auth";
+import { beginSession } from "@/lib/session";
 
 const strengthLabel = ["Too weak", "Weak", "Fair", "Good", "Strong"];
 const strengthColor = ["bg-red-400", "bg-red-400", "bg-amber-400", "bg-sky-400", "bg-emerald-400"];
 
-function DemoNotice() {
+export function FormError({ message, testId }: { message: string; testId: string }) {
   return (
-    <div className="flex gap-2.5 rounded-xl border border-indigo-600/50 bg-[#1E1B4B]/60 p-3 text-xs text-indigo-200" data-testid="auth-demo-notice">
-      <Info className="mt-0.5 size-4 shrink-0" />
-      <p>This is a preview. Submitting opens the demo dashboard — <b>no account is created</b> and nothing is stored. Real sign-in arrives in Phase 2.</p>
+    <div role="alert" className="flex gap-2.5 rounded-xl border border-red-500/40 bg-red-500/[0.08] p-3 text-xs text-red-200" data-testid={testId}>
+      <AlertCircle className="mt-0.5 size-4 shrink-0" />
+      <p>{message}</p>
     </div>
   );
 }
@@ -53,7 +58,7 @@ function SidePanel({ mode }: { mode: "login" | "register" }) {
           ))}
         </div>
       </div>
-      <p className="relative flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="size-4 text-emerald-300" /> Passwords will be hashed server-side; data isolated per business (Phase 2).</p>
+      <p className="relative flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="size-4 text-emerald-300" /> Passwords are hashed on the server. Each business only ever sees its own data.</p>
     </div>
   );
 }
@@ -62,7 +67,7 @@ function PasswordInput({ id, value, onChange, invalid, testId, placeholder }: { 
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <input id={id} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} data-testid={testId} className={cn(inputCls, "pr-10")} placeholder={placeholder} autoComplete="off" />
+      <input id={id} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} data-testid={testId} className={cn(inputCls, "pr-10")} placeholder={placeholder} autoComplete={id === "password" && testId.startsWith("login") ? "current-password" : "new-password"} />
       <button type="button" onClick={() => setShow((v) => !v)} data-testid={`${testId}-toggle`} aria-label="Toggle password visibility" className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded text-slate-500 hover:text-slate-200">
         {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>
@@ -78,7 +83,31 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
 
   const [f, setF] = useState({ business: "", owner: "", email: "", type: "", gstin: "", password: "", confirm: "", terms: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submitting, setSubmitting] = useState(false);
+  const qc = useQueryClient();
+  const me = useMe();
+  const auth = useMutation({
+    mutationFn: () => {
+      if (mode === "login") return apiPost<MeOut>("/auth/login", { email: f.email.trim(), password: f.password });
+      const body: RegisterIn = {
+        business_name: f.business.trim(),
+        owner_name: f.owner.trim(),
+        email: f.email.trim(),
+        business_type: f.type,
+        gstin: f.gstin.trim() ? f.gstin.trim().toUpperCase() : null,
+        password: f.password,
+        plan: plan ? (plan.key as RegisterIn["plan"]) : "free",
+      };
+      return apiPost<MeOut>("/auth/register", body);
+    },
+    onSuccess: (data) => {
+      beginSession();
+      qc.setQueryData(ME_KEY, data);
+      toast.success(mode === "login" ? `Welcome back, ${data.user.name.split(" ")[0]}` : `${data.organization.name} is ready`, {
+        description: mode === "login" ? undefined : "Your account is created. Start by adding your first customer.",
+      });
+      navigate("/app/overview", { replace: true });
+    },
+  });
   const set = (k: keyof typeof f) => (v: string | boolean) => setF((s) => ({ ...s, [k]: v }));
   const strength = passwordStrength(f.password);
 
@@ -104,12 +133,10 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) return;
-    setSubmitting(true);
-    setTimeout(() => {
-      toast("Demo mode — no account was created.", { description: "Real sign-in arrives in Phase 2. You're viewing sample data." });
-      navigate("/app/overview");
-    }, 500);
+    auth.mutate();
   };
+
+  if (me.data) return <Navigate to="/app/overview" replace />;
 
   return (
     <div className="grid min-h-screen bg-[#0B0F19] lg:grid-cols-[1fr_1.05fr]">
@@ -117,7 +144,7 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
       <div className="flex flex-col px-5 py-8 sm:px-10 lg:px-16">
         <div className="flex items-center justify-between">
           <div className="lg:hidden"><Logo /></div>
-          <DemoBadge className="ml-auto" />
+          <Link to="/" data-testid="auth-back-home" className="ml-auto text-xs text-slate-400 hover:text-slate-200">Back to home</Link>
         </div>
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="mx-auto my-auto w-full max-w-md py-10">
           <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="auth-title">{mode === "login" ? "Log in" : "Create your account"}</h1>
@@ -188,12 +215,12 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
             )}
             {mode === "login" && (
               <div className="flex justify-end">
-                <button type="button" data-testid="login-forgot-password" onClick={() => toast("Password recovery arrives in Phase 2", { description: "Recovery emails will be sent via the email service." })} className="text-xs text-slate-400 hover:text-sky-300">Forgot password?</button>
+                <Link to="/forgot-password" data-testid="login-forgot-password" className="text-xs text-slate-400 hover:text-sky-300">Forgot password?</Link>
               </div>
             )}
-            <DemoNotice />
-            <Button type="submit" disabled={submitting} data-testid={`${mode}-submit-button`} className="h-11 gap-2 bg-sky-500 text-[#0B0F19] hover:bg-sky-400">
-              {submitting ? "Opening demo…" : mode === "login" ? "Log in to demo" : "Create account (demo)"} <ArrowRight className="size-4" />
+            {auth.isError && <FormError message={errorMessage(auth.error)} testId={`${mode}-server-error`} />}
+            <Button type="submit" disabled={auth.isPending} data-testid={`${mode}-submit-button`} className="h-11 gap-2 bg-sky-500 text-[#0B0F19] hover:bg-sky-400">
+              {auth.isPending ? (mode === "login" ? "Logging in…" : "Creating account…") : mode === "login" ? "Log in" : "Create account"} <ArrowRight className="size-4" />
             </Button>
           </form>
         </motion.div>

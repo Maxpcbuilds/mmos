@@ -1,18 +1,25 @@
 import { useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "motion/react";
+import { useMutation } from "@tanstack/react-query";
+import { apiPost } from "@/lib/api";
+import type { MessageOut } from "@/lib/auth";
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { motion } from "motion/react";
 import {
   LayoutDashboard, Bot, Users, Wallet, BarChart3, Workflow, FileText, Settings, Bell, Search,
-  PanelLeftClose, PanelLeftOpen, Menu, BookOpen, LogOut, MoreHorizontal,
+  PanelLeftClose, PanelLeftOpen, Menu, BookOpen, LogOut, MoreHorizontal, Loader2, FlaskConical, MailWarning,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { DemoBadge, Logo } from "@/components/common";
+import { Logo } from "@/components/common";
 import { cn } from "@/lib/utils";
-import { demoApi, notifications, useDemo } from "@/lib/demo-data";
+import { notifications } from "@/lib/demo-data";
+import { errorMessage, useMe } from "@/lib/auth";
+import { endSession } from "@/lib/session";
+import { initials } from "@/lib/format";
+import { stateName } from "@/components/fields";
 import { toast } from "sonner";
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; id: string }
@@ -82,16 +89,44 @@ function SidebarFooter({ collapsed, prefix, onNavigate }: { collapsed: boolean; 
 }
 
 export default function AppShell() {
+  const me = useMe();
+  if (me.isPending) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#0B0F19]" data-testid="app-auth-loading">
+        <Loader2 className="size-6 animate-spin text-sky-400" />
+      </div>
+    );
+  }
+  if (me.isError || !me.data) return <Navigate to="/login" replace />;
+  return <ShellLayout orgName={me.data.organization.name} orgMeta={[stateName(me.data.organization.state_code), me.data.organization.fy_label, me.data.organization.gstin ? `GSTIN ${me.data.organization.gstin}` : "GSTIN not added"].filter(Boolean).join(" · ")} userName={me.data.user.name} userEmail={me.data.user.email} emailVerified={me.data.user.email_verified} />;
+}
+
+function VerifyBanner({ email }: { email: string }) {
+  const resend = useMutation({
+    mutationFn: () => apiPost<MessageOut>("/auth/resend-verification"),
+    onSuccess: (d) => toast.success(d.message),
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  return (
+    <div className="mx-auto mb-6 flex max-w-[1400px] flex-wrap items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-4 py-3 text-sm text-amber-100" data-testid="verify-email-banner">
+      <MailWarning className="size-4 shrink-0 text-amber-300" />
+      <p className="min-w-0 flex-1">Please verify <b className="font-medium">{email}</b> using the link we emailed you.</p>
+      <button type="button" disabled={resend.isPending} onClick={() => resend.mutate()} className="text-xs font-medium text-amber-300 transition-colors hover:text-amber-200 disabled:opacity-60" data-testid="verify-email-resend">
+        {resend.isPending ? "Sending…" : "Resend email"}
+      </button>
+    </div>
+  );
+}
+
+function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: { orgName: string; orgMeta: string; userName: string; userEmail: string; emailVerified: boolean }) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [search, setSearch] = useState("");
-  const org = useDemo("organization", demoApi.organization);
   const location = useLocation();
   const navigate = useNavigate();
 
   const signOut = () => {
-    toast("Signed out of demo", { description: "No real session existed — real sign-in arrives in Phase 2." });
-    navigate("/");
+    void endSession("/login");
   };
 
   return (
@@ -151,8 +186,8 @@ export default function AppShell() {
             <Menu className="size-4" />
           </button>
           <div className="min-w-0">
-            <p data-testid="topbar-business-name" className="truncate font-heading text-[15px] font-semibold text-slate-100">{org.name}</p>
-            <p className="hidden truncate text-[11px] text-slate-500 sm:block">{org.city} · {org.fy_label} · GSTIN {org.gstin}</p>
+            <p data-testid="topbar-business-name" className="truncate font-heading text-[15px] font-semibold text-slate-100">{orgName}</p>
+            <p className="hidden truncate text-[11px] text-slate-500 sm:block" data-testid="topbar-org-meta">{orgMeta}</p>
           </div>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <div className="relative hidden md:block">
@@ -161,15 +196,16 @@ export default function AppShell() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && search.trim()) toast("Search is a demo", { description: "Global search across your data arrives with the real database in Phase 2–3." });
+                  if (e.key === "Enter" && search.trim()) toast("Global search arrives in Phase 3", { description: "Use the search box on the Customers page for now." });
                 }}
                 placeholder="Search customers, invoices…"
                 data-testid="topbar-search-input"
                 className="h-9 w-56 rounded-lg border border-slate-800 bg-[#111827] pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-500 outline-none transition-[border-color,width] duration-200 focus:w-72 focus:border-sky-500/60 lg:w-64"
               />
             </div>
-            <DemoBadge className="hidden sm:inline-flex" />
-            <DemoBadge compact className="sm:hidden" />
+            <span data-testid="sample-sections-badge" title="Customers and Business profile are live. Other sections show sample data until their phase ships." className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-indigo-600/50 bg-[#1E1B4B]/70 px-2.5 py-1 font-mono text-[11px] text-indigo-200 lg:inline-flex">
+              <FlaskConical className="size-3" /> Some sections use sample data
+            </span>
             <DropdownMenu>
               <DropdownMenuTrigger
                 data-testid="notifications-button"
@@ -180,7 +216,9 @@ export default function AppShell() {
                 <span className="absolute right-2 top-2 size-1.5 rounded-full bg-sky-400 animate-pulse-dot" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72 border-slate-800 bg-[#0F172A]">
-                <DropdownMenuLabel className="text-xs text-slate-400">Notifications · sample</DropdownMenuLabel>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="text-xs text-slate-400">Notifications · sample</DropdownMenuLabel>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 {notifications.map((n) => (
                   <DropdownMenuItem key={n.id} data-testid={`notification-item-${n.id}`} className="flex flex-col items-start gap-0.5 py-2">
@@ -195,32 +233,33 @@ export default function AppShell() {
                 data-testid="user-menu-button"
                 className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-sky-500/30 to-violet-500/30 text-xs font-semibold text-slate-100 ring-1 ring-slate-700"
               >
-                AR
+                {initials(userName)}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 border-slate-800 bg-[#0F172A]">
-                <DropdownMenuLabel className="text-xs text-slate-400">{org.owner_name} · Owner (sample)</DropdownMenuLabel>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="flex flex-col text-xs text-slate-400" data-testid="user-menu-identity"><span className="text-slate-200">{userName} · Owner</span><span className="truncate">{userEmail}</span></DropdownMenuLabel>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem data-testid="user-menu-settings" onClick={() => navigate("/app/settings")}><Settings className="size-4" /> Settings</DropdownMenuItem>
                 <DropdownMenuItem data-testid="user-menu-blueprint" onClick={() => navigate("/blueprint")}><BookOpen className="size-4" /> Blueprint</DropdownMenuItem>
-                <DropdownMenuItem data-testid="user-menu-signout" onClick={signOut}><LogOut className="size-4" /> Exit demo</DropdownMenuItem>
+                <DropdownMenuItem data-testid="user-menu-signout" onClick={signOut}><LogOut className="size-4" /> Sign out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </header>
 
         <main className="flex-1 px-4 pb-28 pt-6 sm:px-6 md:pb-10 lg:px-8">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              className="mx-auto max-w-[1400px]"
-            >
-              <Outlet />
-            </motion.div>
-          </AnimatePresence>
+          {!emailVerified && <VerifyBanner email={userEmail} />}
+          {/* Enter-only transition: an exit animation would render the next route's <Outlet /> inside the leaving node. */}
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="mx-auto max-w-[1400px]"
+          >
+            <Outlet />
+          </motion.div>
         </main>
       </div>
 
