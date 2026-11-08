@@ -1,6 +1,8 @@
 import asyncio
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, Request
+from fastapi.responses import JSONResponse
+from pymongo.errors import PyMongoError, DuplicateKeyError
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 import os
@@ -16,63 +18,44 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
-from lib.db import client, db, ensure_indexes
+from lib.db import client, db, initialize_database
+from lib.http_security import public_origin, security_headers
+from models.auth import RootOut
 
 
 # Startup runs before the yield, shutdown after it. Add your own setup/teardown here.
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.index_task = asyncio.create_task(ensure_indexes())  # background: a big index build must not block boot
+    public_origin()
+    await initialize_database()
     yield
     client.close()
 
 
 # Create the main app without a prefix
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, docs_url='/api/docs', openapi_url='/api/openapi.json', redoc_url=None)
+app.middleware('http')(security_headers)
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
+# No public writable skeleton collections.
+@api_router.get('/', response_model=RootOut)
 async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.model_dump())
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+    return RootOut(message='MAXIMUMOS API', version='v1')
 
 from routers import auth as auth_routes, customers as customer_routes, org as org_routes  # noqa: E402
+from routers import memberships
 
-api_router.include_router(auth_routes.router)
-api_router.include_router(org_routes.router)
-api_router.include_router(customer_routes.router)
-
-# Include the router in the main app
-app.include_router(api_router)
+for router in (auth_routes.router, org_routes.router, customer_routes.router, memberships.router):
+    api_router.include_router(router, prefix='/v1')
+    api_router.include_router(router, include_in_schema=False)  # compatibility aliases; same protection
 
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=list({public_origin(), *(s.strip() for s in os.environ.get('CORS_ORIGINS', '').split(',') if s.strip() and s.strip() != '*')}),
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -83,3 +66,14 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+
+@app.exception_handler(PyMongoError)
+async def database_error(request: Request, exc: PyMongoError):
+    logger.error('Database operation failed: %s', type(exc).__name__)
+    if isinstance(exc, DuplicateKeyError):
+        return JSONResponse({'detail': 'This record already exists.'}, status_code=409)
+    return JSONResponse({'detail': 'Database temporarily unavailable. Please try again.'}, status_code=503)
+
+
+app.include_router(api_router)

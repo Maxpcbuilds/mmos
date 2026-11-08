@@ -54,6 +54,9 @@ async def test_reset_password_valid_token_single_use():
         first_use = client.post("/auth/reset-password", json={"token": token, "password": new_password})
         assert first_use.status_code == 200, first_use.text
 
+        # Reset revokes the session (and its csrf double-submit cookie) as designed; refresh it
+        # before the single-use-token replay check below (that rejection is a 400, not a 403).
+        client.get("/auth/csrf")
         second_use = client.post("/auth/reset-password", json={"token": token, "password": "AnotherPass1"})
         assert second_use.status_code == 400, second_use.text
 

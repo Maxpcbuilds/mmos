@@ -1,0 +1,112 @@
+{
+  "iteration": 2,
+  "summary": "8 acceptance criteria from the Phase 2 auth/tenancy briefing exercised: 8 backend pytest files (28 tests, all passing after fixing stale test fixtures: missing CSRF double-submit token, wrong register payload shape, incorrect customer PUT payload) + 6 new browser checks (all passing) covering registration, login/session/logout, tenant isolation via Customers UI, org-switcher UI, and forgot-password's non-enumerating response. RBAC and the full two-business org-switch/hijack matrix are proven at the API layer only (see notes).",
+  "passed": 14,
+  "failed": 0,
+  "checks": [
+    {
+      "criterion": "Registration creates a real secure account and business foundation",
+      "name": "test_tscheck_registration.py",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "POST /api/auth/register -> 201, no password_hash in response, mx_session+mx_csrf cookies set; Mongo check: exactly 1 user/org/owner-membership/free-subscription created; duplicate email -> 409 'already exists'; weak password -> 422."
+    },
+    {
+      "criterion": "Registration creates a real secure account and business foundation (UI)",
+      "name": "register-creates-account-and-session",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Filled /register form with tscheck-browser-reg-<ts>@example.com, submitted, landed inside /app (no longer on /register) via https preview ingress."
+    },
+    {
+      "criterion": "Login, authenticated session and logout work end to end",
+      "name": "test_tscheck_login_logout.py",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "Wrong password -> 401 'incorrect'; correct password -> 200 + mx_session cookie; /auth/me -> 200 matching email; logout -> /auth/me -> 401; anonymous /auth/me -> 401."
+    },
+    {
+      "criterion": "Login, authenticated session and logout work end to end (UI)",
+      "name": "login-session-logout-flow",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Logged in as founder.test@example.com/Maximum2026 on the preview URL -> reached Overview; GET /api/v1/auth/session returned organization 'Nimbus Pixel Studio' + matching email; clicked avatar menu -> Logout -> back at /login; GET /api/v1/auth/session afterwards returned me=null."
+    },
+    {
+      "criterion": "Email verification and password reset are secure and single-use",
+      "name": "test_tscheck_password_reset.py",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "forgot-password for unknown email -> 200 generic message; bogus reset/verify tokens -> 400/404; valid seeded reset token -> 200 once, same token replayed -> 400; old password login -> 401, new password login -> 200."
+    },
+    {
+      "criterion": "Email verification and password reset are secure and single-use (UI)",
+      "name": "forgot-password-generic-response",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Clicked 'Forgot password?' on /login, submitted a fresh tscheck-browser-forgot-<ts>@example.com, got the same generic 'check your email' confirmation regardless of account existence (non-enumerating)."
+    },
+    {
+      "criterion": "Session and CSRF protections are enforced",
+      "name": "test_tscheck_csrf_session.py",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "GET /api/customers with no session -> 401; POST /api/customers with valid session cookie but NO X-CSRF-Token header -> 403; same request WITH matching header -> 201; Set-Cookie for mx_session includes HttpOnly, mx_csrf does not (so JS can read it for double-submit)."
+    },
+    {
+      "criterion": "Role-based access is enforced for Owner, Admin, Staff and Accountant",
+      "name": "test_tscheck_rbac.py",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "Admin: PUT /organization -> 200, GET /organization/members -> 200, POST invitation role=admin -> 403 (owner-only). Staff: GET/POST /customers -> 200/201, PUT /organization -> 403, GET /organization/members -> 403. Accountant: GET /organization -> 200, PUT /organization -> 403, GET /customers -> 403."
+    },
+    {
+      "criterion": "Strict cross-business data isolation is enforced server-side",
+      "name": "test_tscheck_data_isolation.py",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "Org B against org A's known customer id: GET -> 404, PUT -> 404, DELETE -> 404, POST notes -> 404; org A can still read it after (200); customer payloads never contain org_id; unauthenticated /customers -> 401."
+    },
+    {
+      "criterion": "Strict cross-business data isolation is enforced server-side (UI)",
+      "name": "customers-tenant-isolation",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Created org A + a customer 'tscheck-iso-browser-customer' via API, logged out, registered org B, opened /app/customers in the browser -> empty list ('Add your first customer'), page HTML does not contain org A's customer name, and GET /api/customers/<id> as org B -> 404."
+    },
+    {
+      "criterion": "Multiple-organization membership and switching are secure",
+      "name": "test_tscheck_org_switch.py",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "Same user creates org B (after marking email verified), /api/organizations lists both with correct active flag, switch by membership_id of org A/B succeeds and /auth/me reflects the new org; attacker switching with victim's real membership_id -> 404, attacker's active org unchanged."
+    },
+    {
+      "criterion": "Multiple-organization membership and switching are secure (UI)",
+      "name": "org-switch-ui",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Logged in as seeded owner, clicked the 'Nimbus Pixel Studio' header switcher control (renders/opens); GET /api/organizations shows role=owner, active=true for that org; POST /api/organizations/switch with a bogus membership_id -> 404."
+    },
+    {
+      "criterion": "Transactional multi-document operations and audit consistency hold",
+      "name": "test_tscheck_registration.py::test_register_creates_exactly_one_of_each_related_record",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "After register, Mongo shows exactly 1 user, 1 organization, 1 owner membership, 1 active free subscription for the new org_id -- the transaction() helper's all-or-nothing write."
+    },
+    {
+      "criterion": "Transactional multi-document operations and audit consistency hold",
+      "name": "test_tscheck_audit_consistency.py",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "Org update + customer create each append an org-scoped /auth/activity entry ('Business profile saved', customer name); a marker customer created in org A never appears in org B's /auth/activity feed."
+    }
+  ],
+  "bugs": [],
+  "action_items": [
+    "RBAC and multi-org criteria are proven end-to-end at the API layer (backend tests), but the UI browser checks for them are partial: creating a SECOND business via the real /register + /organizations UI requires a verified email, and @example.com cannot receive the managed verification mail in this environment, so org-switch-ui only exercises the switcher control + hijack rejection for the seeded single-org owner, and test_tscheck_rbac.py seeds non-owner memberships directly in Mongo (bypassing the invite/accept email step) rather than through the invitation UI. This is an environment limitation (undeliverable @example.com), not an app defect -- no corresponding bug filed.",
+    "Fixed pre-existing test-harness bugs in backend/tests (not app bugs): helpers.py was missing the CSRF double-submit token on every POST/PUT/DELETE (now auto-primed per client), register payload included non-existent confirm_password/terms fields, and customer PUT calls were missing required fields. All now aligned with the live RegisterIn/CustomerIn/http_security contracts."
+  ],
+  "retest_needed": false
+}

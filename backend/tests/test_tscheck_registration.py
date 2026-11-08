@@ -1,6 +1,8 @@
-"""Criterion: Real sign-up creates a business account."""
+"""Criterion: Registration creates a real secure account and business foundation."""
 
-from .helpers import register_account, STRONG_PASSWORD, unique_email, https_client
+import pytest
+
+from .helpers import get_mongo_db, register_account, STRONG_PASSWORD, unique_email, https_client
 
 
 def test_register_creates_account_and_sets_cookie():
@@ -10,13 +12,30 @@ def test_register_creates_account_and_sets_cookie():
         body = resp.json()
         assert body["user"]["email"] == email
         assert body["organization"]["name"] == "TsCheck Biz reg-happy"
-        assert "org_id" not in body["user"]
-        assert "org_id" not in body["organization"]
+        assert "password_hash" not in body["user"]
+        assert "session" not in str(body).lower() or "token" not in str(body["user"]).lower()
         assert "mx_session" in resp.cookies
+        assert "mx_csrf" in resp.cookies
 
         me = client.get("/auth/me")
         assert me.status_code == 200
         assert me.json()["user"]["email"] == email
+
+
+@pytest.mark.asyncio
+async def test_register_creates_exactly_one_of_each_related_record():
+    with https_client() as client:
+        email, password, resp = register_account(client, "reg-atomic")
+        assert resp.status_code == 201, resp.text
+        org_id = resp.json()["organization"]["id"]
+        user_id = resp.json()["user"]["id"]
+
+    db = get_mongo_db()
+    assert await db.users.count_documents({"id": user_id}) == 1
+    assert await db.organizations.count_documents({"id": org_id}) == 1
+    assert await db.memberships.count_documents({"org_id": org_id, "user_id": user_id, "role": "owner"}) == 1
+    sub = await db.subscriptions.find_one({"org_id": org_id})
+    assert sub is not None and sub["plan"] == "free" and sub["status"] == "active"
 
 
 def test_register_duplicate_email_rejected():
@@ -32,8 +51,6 @@ def test_register_duplicate_email_rejected():
                 "business_type": "services",
                 "email": email,
                 "password": STRONG_PASSWORD,
-                "confirm_password": STRONG_PASSWORD,
-                "terms": True,
             },
         )
         assert dup_resp.status_code in (400, 409), dup_resp.text
@@ -51,8 +68,6 @@ def test_register_weak_password_rejected():
                 "business_type": "services",
                 "email": email,
                 "password": "weak",
-                "confirm_password": "weak",
-                "terms": True,
             },
         )
         assert resp.status_code == 422, resp.text

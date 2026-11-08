@@ -38,7 +38,7 @@ function SidePanel({ mode }: { mode: "login" | "register" }) {
       <div className="relative">
         <p className="eyebrow mb-4">{mode === "login" ? "Welcome back" : "Hire your AI workforce"}</p>
         <h2 className="max-w-md text-4xl font-semibold leading-tight tracking-tight text-white">
-          {mode === "login" ? "Your dashboard is waiting." : "Five AI specialists, ready on day one."}
+          {mode === "login" ? "Your dashboard is waiting." : "One business. A smarter foundation."}
         </h2>
         <div className="mt-8 flex flex-col gap-3">
           {agents.map((a, i) => (
@@ -80,6 +80,8 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
   const [params] = useSearchParams();
   const planKey = params.get("plan");
   const plan = plans.find((p) => p.key === planKey);
+  const requestedNext = params.get('next') ?? '';
+  const next = requestedNext.startsWith('/join?token=') ? requestedNext : '/app/overview';
 
   const [f, setF] = useState({ business: "", owner: "", email: "", type: "", gstin: "", password: "", confirm: "", terms: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -105,7 +107,7 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
       toast.success(mode === "login" ? `Welcome back, ${data.user.name.split(" ")[0]}` : `${data.organization.name} is ready`, {
         description: mode === "login" ? undefined : "Your account is created. Start by adding your first customer.",
       });
-      navigate("/app/overview", { replace: true });
+      navigate(next, { replace: true });
     },
   });
   const set = (k: keyof typeof f) => (v: string | boolean) => setF((s) => ({ ...s, [k]: v }));
@@ -136,7 +138,7 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
     auth.mutate();
   };
 
-  if (me.data) return <Navigate to="/app/overview" replace />;
+  if (me.data) return <Navigate to={next} replace />;
 
   return (
     <div className="grid min-h-screen bg-[#0B0F19] lg:grid-cols-[1fr_1.05fr]">
@@ -150,13 +152,13 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
           <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="auth-title">{mode === "login" ? "Log in" : "Create your account"}</h1>
           <p className="mt-2 text-sm text-slate-400">
             {mode === "login" ? "New to MAXIMUMOS? " : "Already have an account? "}
-            <Link to={mode === "login" ? "/register" : "/login"} data-testid="auth-switch-link" className="text-sky-400 hover:text-sky-300">
+            <Link to={`${mode === 'login' ? '/register' : '/login'}${requestedNext ? `?next=${encodeURIComponent(next)}` : ''}`} data-testid="auth-switch-link" className="text-sky-400 hover:text-sky-300">
               {mode === "login" ? "Create a free account" : "Log in"}
             </Link>
           </p>
           {plan && mode === "register" && (
             <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-[#111827] px-3 py-2 text-xs text-slate-300" data-testid="register-selected-plan">
-              Selected plan: <b className="text-white">{plan.name} · ₹{plan.price.toLocaleString("en-IN")}/month</b>
+              Plan interest: <b className="text-white">{plan.name} · ₹{plan.price.toLocaleString("en-IN")}/month</b><span data-testid="registration-free-plan-note">Your account starts on Free; no payment is taken.</span>
               {plan.price > 0 && <PhaseTag phase={7} label="Billing in" />}
             </div>
           )}

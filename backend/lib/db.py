@@ -2,6 +2,8 @@
 
 import logging
 import os
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -11,7 +13,7 @@ from pymongo import ASCENDING, DESCENDING, IndexModel
 load_dotenv(Path(__file__).parent.parent / ".env")
 
 mongo_url = os.environ["MONGO_URL"]
-client = AsyncIOMotorClient(mongo_url)
+client = AsyncIOMotorClient(mongo_url, tz_aware=True, serverSelectionTimeoutMS=10000)
 db = client[os.environ["DB_NAME"]]
 
 logger = logging.getLogger(__name__)
@@ -24,20 +26,67 @@ INDEXES: dict[str, list[IndexModel]] = {
     "customers": [
         IndexModel([("id", ASCENDING)], name="id_unique", unique=True),
         IndexModel([("org_id", ASCENDING), ("created_at", DESCENDING)], name="org_created"),
+        IndexModel([('org_id', ASCENDING), ('id', ASCENDING)], name='org_id'),
     ],
     "login_attempts": [IndexModel([("email", ASCENDING), ("at", DESCENDING)], name="email_at"), IndexModel([("at", ASCENDING)], name="at_ttl", expireAfterSeconds=86400)],
     "audit_logs": [IndexModel([("org_id", ASCENDING), ("at", DESCENDING)], name="org_at")],
     "password_resets": [
         IndexModel([("token_hash", ASCENDING)], name="token_unique", unique=True),
         IndexModel([("expires_at", ASCENDING)], name="expires_ttl", expireAfterSeconds=0),
+        IndexModel([('user_id', ASCENDING), ('kind', ASCENDING), ('created_at', DESCENDING)], name='user_kind_created'),
     ],
+    'memberships': [IndexModel([('id', ASCENDING)], unique=True, name='id_unique'), IndexModel([('org_id', ASCENDING), ('user_id', ASCENDING)], unique=True, name='org_user_unique'), IndexModel([('user_id', ASCENDING)], name='user')],
+    'sessions': [IndexModel([('token_hash', ASCENDING)], unique=True, name='token_unique'), IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry'), IndexModel([('user_id', ASCENDING), ('org_id', ASCENDING)], name='user_org')],
+    'invitations': [IndexModel([('id', ASCENDING)], unique=True, name='id_unique'), IndexModel([('token_hash', ASCENDING)], unique=True, name='token_unique'), IndexModel([('org_id', ASCENDING), ('status', ASCENDING), ('expires_at', ASCENDING)], name='org_status_expiry'), IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry')],
+    'subscriptions': [IndexModel([('org_id', ASCENDING)], unique=True, name='org_unique')],
+    'rate_limits': [IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry')],
 }
 
 
 async def ensure_indexes() -> None:
     for collection, models in INDEXES.items():
-        for model in models:  # one at a time so a bad spec skips only itself
-            try:
-                await db[collection].create_indexes([model])
-            except Exception as exc:  # never block boot on an index; the log line names what to fix
-                logger.error("ensure_indexes(%s.%s): %s", collection, model.document["name"], exc)
+        await db[collection].create_indexes(models)
+
+
+async def transaction(callback):
+    async with await client.start_session() as session:
+        return await session.with_transaction(callback)
+
+
+async def initialize_database():
+    hello = await db.command('hello')
+    if not hello.get('setName') and hello.get('msg') != 'isdbgrid':
+        raise RuntimeError('MongoDB replica set required. See ops/mongodb-replica.md')
+    await ensure_indexes()
+    # Additive, idempotent legacy migration; never re-grants a removed membership.
+    async for user in db.users.find({'memberships_migrated': {'$ne': True}, 'org_id': {'$exists': True}}):
+        async def migrate(session, user=user):
+            if not await db.organizations.find_one({'id': user['org_id']}, session=session):
+                raise RuntimeError('Legacy user has no organization; repair before migration')
+            await db.memberships.update_one({'org_id': user['org_id'], 'user_id': user['id']}, {'$setOnInsert': {'id': str(uuid.uuid4()), 'role': 'owner', 'created_at': datetime.now(timezone.utc).isoformat()}}, upsert=True, session=session)
+            await db.users.update_one({'id': user['id']}, {'$set': {'memberships_migrated': True}}, session=session)
+        await transaction(migrate)
+    async for org in db.organizations.find({}):
+        defaults = {
+            key: value for key, value in {'currency': 'INR', 'timezone': 'Asia/Kolkata', 'plan': 'free'}.items()
+            if key not in org
+        }
+        if defaults:
+            await db.organizations.update_one({'id': org['id']}, {'$set': defaults})
+        await db.subscriptions.update_one({'org_id': org['id']}, {'$setOnInsert': {'id': str(uuid.uuid4()), 'plan': 'free', 'status': 'active', 'currency': 'INR', 'gateway': None, 'current_period_end': None, 'cancel_at_period_end': False}}, upsert=True)
+    # Database-level checks complement Pydantic. Do not claim full accounting schemas yet.
+    specs = {
+        'users': {'id': 'string', 'email': 'string', 'password_hash': 'string'},
+        'organizations': {'id': 'string', 'name': 'string', 'owner_user_id': 'string'},
+        'memberships': {'id': 'string', 'org_id': 'string', 'user_id': 'string', 'role': 'string'},
+        'customers': {'id': 'string', 'org_id': 'string', 'name': 'string'},
+        'sessions': {'token_hash': 'string', 'user_id': 'string', 'org_id': 'string', 'csrf_hash': 'string', 'expires_at': 'date'},
+        'invitations': {'id': 'string', 'org_id': 'string', 'email': 'string', 'role': 'string', 'expires_at': 'date'},
+        'subscriptions': {'org_id': 'string', 'plan': 'string', 'status': 'string'},
+        'audit_logs': {'org_id': 'string', 'action': 'string', 'at': 'string'},
+    }
+    for collection, fields in specs.items():
+        properties = {key: {'bsonType': kind} for key, kind in fields.items()}
+        if 'role' in fields:
+            properties['role']['enum'] = ['owner', 'admin', 'staff', 'accountant']
+        await db.command('collMod', collection, validator={'$jsonSchema': {'bsonType': 'object', 'required': list(fields), 'properties': properties}}, validationLevel='strict', validationAction='error')

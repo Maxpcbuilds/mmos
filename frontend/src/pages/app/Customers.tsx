@@ -382,7 +382,7 @@ export default function Customers() {
         )}
       </Panel>
       <CustomerDetail customer={selected} onClose={() => setSelectedId(null)} onEdit={openEdit} />
-      <CustomerFormDialog open={formOpen} onOpenChange={setFormOpen} editing={editing} onSaved={(c) => setSelectedId(c.id)} />
+      <CustomerFormDialog open={formOpen} onOpenChange={setFormOpen} editing={editing} onSaved={() => setSelectedId(null)} />
     </div>
   );
 }

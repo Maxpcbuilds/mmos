@@ -14,6 +14,8 @@ import { ME_KEY, errorMessage, useMe } from "@/lib/auth";
 import type { AuditEvent, MeOut, OrgUpdate, Organization } from "@/lib/auth";
 import { GSTIN_REGEX } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import TeamPanel from '@/components/TeamPanel';
+import { OrganizationPanel } from '@/components/OrganizationControls';
 
 const roleDesc: Record<string, string> = {
   Owner: "Everything, including billing and deleting the business",
@@ -29,6 +31,8 @@ function BusinessProfile() {
 }
 
 function BusinessProfileForm({ org }: { org: Organization }) {
+  const role = useMe().data?.user.role;
+  const canEdit = role === 'owner' || role === 'admin';
   const qc = useQueryClient();
   const [f, setF] = useState({
     name: org.name, legal: org.legal_name, gstin: org.gstin ?? "", pan: org.pan, state: org.state_code,
@@ -64,6 +68,8 @@ function BusinessProfileForm({ org }: { org: Organization }) {
     <Panel testId="settings-business-profile">
       <PanelTitle title="Business profile" sub="Used on invoices and reports · saved to your account" />
       <form onSubmit={submit} noValidate className="grid gap-4 md:grid-cols-2" data-testid="business-profile-form">
+        {!canEdit && <p className="text-sm text-amber-300 md:col-span-2" data-testid="profile-readonly-notice">Your profile is read-only. An Owner or Admin can make changes.</p>}
+        <fieldset disabled={!canEdit} className="contents" data-testid="business-profile-fields">
         <Field label="Display name" htmlFor="bp-name" error={errors.name}><input id="bp-name" value={f.name} onChange={(e) => set("name")(e.target.value)} aria-invalid={!!errors.name} className={inputCls} data-testid="settings-business-name-input" /></Field>
         <Field label="Legal name" htmlFor="bp-legal"><input id="bp-legal" value={f.legal} onChange={(e) => set("legal")(e.target.value)} className={inputCls} data-testid="settings-legal-name-input" /></Field>
         <Field label="GSTIN (optional)" htmlFor="bp-gstin" error={errors.gstin}><input id="bp-gstin" value={f.gstin} maxLength={15} onChange={(e) => set("gstin")(e.target.value.toUpperCase())} aria-invalid={!!errors.gstin} className={cn(inputCls, "font-mono")} data-testid="settings-gstin-input" /></Field>
@@ -78,7 +84,8 @@ function BusinessProfileForm({ org }: { org: Organization }) {
           <div><p className="text-[11px] text-slate-500">Invoice series</p><p className="flex items-center gap-2 text-sm text-slate-100">Set up with invoicing <PhaseTag phase={4} /></p></div>
         </div>
         {save.isError && <p role="alert" className="text-xs text-red-300 md:col-span-2" data-testid="settings-profile-error">{errorMessage(save.error)}</p>}
-        <div className="md:col-span-2"><Button type="submit" disabled={save.isPending} className="bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="settings-profile-save">{save.isPending ? "Saving…" : "Save profile"}</Button></div>
+        <div className="md:col-span-2"><Button type="submit" disabled={save.isPending || !canEdit} className="bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="settings-profile-save">{save.isPending ? "Saving…" : "Save profile"}</Button></div>
+        </fieldset>
       </form>
     </Panel>
   );
@@ -99,10 +106,12 @@ const actionLabel: Record<string, string> = {
 };
 
 function ActivityLog() {
-  const { data, isPending } = useQuery({ queryKey: ["auth", "activity"], queryFn: () => apiGet<AuditEvent[]>("/auth/activity") });
+  const me = useMe().data;
+  const { data, isPending, error } = useQuery({ queryKey: ["auth", "activity", me?.organization.id], queryFn: () => apiGet<AuditEvent[]>("/auth/activity") });
   return (
     <Panel testId="settings-activity-log" className="mt-4">
       <PanelTitle title="Recent activity" sub="Sign-ins and changes in your business account · last 25" />
+      {error && <p role="alert" className="text-sm text-red-300" data-testid="activity-load-error">{errorMessage(error)}</p>}
       {isPending ? <p className="text-sm text-slate-500">Loading…</p> : (
         <div className="divide-y divide-slate-800/80">
           {(data ?? []).map((e) => (
@@ -118,32 +127,8 @@ function ActivityLog() {
   );
 }
 
-function TeamPanel() {
-  const me = useMe().data;
-  if (!me) return null;
-  return (
-    <Panel testId="settings-team">
-      <PanelTitle title="Team & roles" sub="Only the owner can sign in for now" right={<PhaseTag phase={3} label="Invites in" />} />
-      <div className="flex flex-wrap items-center gap-3 py-3" data-testid="team-member-owner">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm text-slate-100">{me.user.name}</p>
-          <p className="text-xs text-slate-500">{me.user.email}</p>
-        </div>
-        <div className="text-right">
-          <span className="rounded-full border border-slate-700 px-2.5 py-0.5 text-[11px] text-slate-200">Owner</span>
-          <p className="mt-1 hidden text-[11px] text-slate-500 sm:block">{roleDesc.Owner}</p>
-        </div>
-      </div>
-      <div className="mt-2 grid gap-2 rounded-xl border border-dashed border-slate-800 p-4 sm:grid-cols-3">
-        {(["Admin", "Accountant", "Staff"] as const).map((r) => (
-          <div key={r}><p className="text-xs font-medium text-slate-300">{r}</p><p className="text-[11px] text-slate-500">{roleDesc[r]}</p></div>
-        ))}
-      </div>
-    </Panel>
-  );
-}
-
 export default function SettingsPage() {
+  const me = useMe().data;
   const [notif, setNotif] = useState({ overdue: true, payments: true, leads: true, weekly: false });
   const flip = (k: keyof typeof notif) => (v: boolean) => {
     setNotif((s) => ({ ...s, [k]: v }));
@@ -152,7 +137,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Settings" title="Settings" description="Business profile is saved to your account. Team, billing and notifications show planned features." />
+      <PageHeader eyebrow="Settings" title="Settings" description="Manage your businesses, team access and security. Billing and automation preferences remain planned." />
       <Tabs defaultValue="profile">
         <div className="overflow-x-auto pb-1">
           <TabsList className="bg-[#111827]" data-testid="settings-tabs">
@@ -165,7 +150,7 @@ export default function SettingsPage() {
           </TabsList>
         </div>
 
-        <TabsContent value="profile" className="mt-4"><BusinessProfile /></TabsContent>
+        <TabsContent value="profile" className="mt-4"><OrganizationPanel /><BusinessProfile /></TabsContent>
 
         <TabsContent value="team" className="mt-4"><TeamPanel /></TabsContent>
 
@@ -218,11 +203,11 @@ export default function SettingsPage() {
                 <x.icon className="size-5 text-sky-300" />
                 <h3 className="mt-3 text-base font-semibold text-slate-100">{x.title}</h3>
                 <p className="mt-1 text-sm text-slate-400">{x.text}</p>
-                <div className="mt-4">{x.live ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300" data-testid="security-live-tag"><Check className="size-3" /> Live</span> : <PhaseTag phase={9} />}</div>
+                <div className="mt-4">{x.live ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300" data-testid={`security-live-${x.title.toLowerCase()}`}><Check className="size-3" /> Live</span> : <PhaseTag phase={10} />}</div>
               </Panel>
             ))}
           </div>
-          <ActivityLog />
+          {(me?.user.role === 'owner' || me?.user.role === 'admin') ? <ActivityLog /> : <p className="mt-4 text-sm text-slate-400" data-testid="security-activity-restricted">Organization security activity is visible to Owners and Admins only.</p>}
         </TabsContent>
 
         <TabsContent value="data" className="mt-4">

@@ -1,7 +1,17 @@
 import re
 from typing import Literal, Optional
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+
+Role = Literal['owner', 'admin', 'staff', 'accountant']
+
+class StrictInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    @field_validator('*', mode='before')
+    @classmethod
+    def trim_text(cls, v, info):
+        return v.strip() if isinstance(v, str) and info.field_name not in ('password', 'token') else v
 
 GSTIN_RE = re.compile(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
 PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
@@ -23,7 +33,7 @@ def clean_gstin(v: Optional[str]) -> Optional[str]:
     return v
 
 
-class RegisterIn(BaseModel):
+class RegisterIn(StrictInput):
     business_name: str = Field(min_length=2, max_length=120)
     owner_name: str = Field(min_length=2, max_length=120)
     email: EmailStr
@@ -36,16 +46,16 @@ class RegisterIn(BaseModel):
     _gst = field_validator("gstin")(clean_gstin)
 
 
-class LoginIn(BaseModel):
+class LoginIn(StrictInput):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
 
 
-class ForgotIn(BaseModel):
+class ForgotIn(StrictInput):
     email: EmailStr
 
 
-class ResetIn(BaseModel):
+class ResetIn(StrictInput):
     token: str = Field(min_length=20, max_length=200)
     password: str = Field(max_length=128)
 
@@ -56,7 +66,7 @@ class UserOut(BaseModel):
     id: str
     name: str
     email: str
-    role: Literal["owner"]
+    role: Role
     org_id: str
     email_verified: bool = False
 
@@ -72,6 +82,8 @@ class Organization(BaseModel):
     address: str = ""
     business_type: str = ""
     plan: str = "free"
+    currency: Literal['INR'] = 'INR'
+    timezone: str = 'Asia/Kolkata'
     fy_label: str
     created_at: str
 
@@ -87,7 +99,7 @@ class SessionOut(BaseModel):
     me: Optional[MeOut] = None
 
 
-class OrgUpdate(BaseModel):
+class OrgUpdate(StrictInput):
     name: str = Field(min_length=2, max_length=120)
     legal_name: str = Field(default="", max_length=160)
     gstin: Optional[str] = None
@@ -98,6 +110,14 @@ class OrgUpdate(BaseModel):
     business_type: str = Field(default="", max_length=60)
 
     _gst = field_validator("gstin")(clean_gstin)
+
+    @model_validator(mode='after')
+    def gst_matches_profile(self):
+        if self.gstin and self.state_code and self.gstin[:2] != self.state_code:
+            raise ValueError('GSTIN state code must match your state')
+        if self.gstin and self.pan and self.gstin[2:12] != self.pan:
+            raise ValueError('PAN must match your GSTIN')
+        return self
 
     @field_validator("pan")
     @classmethod
@@ -115,7 +135,7 @@ class OrgUpdate(BaseModel):
         return v
 
 
-class TokenIn(BaseModel):
+class TokenIn(StrictInput):
     token: str = Field(min_length=20, max_length=200)
 
 
@@ -128,3 +148,12 @@ class AuditEvent(BaseModel):
 
 class MessageOut(BaseModel):
     message: str
+
+
+class CsrfOut(BaseModel):
+    token: str
+
+
+class RootOut(BaseModel):
+    message: str
+    version: str

@@ -104,7 +104,7 @@ export default function Overview() {
         actions={<Link to="/app/customers" data-testid="overview-go-customers" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5 border-slate-700")}>Open customers <ArrowRight className="size-3.5" /></Link>}
       />
 
-      <YourBusiness me={me} />
+      {me.user.role === 'accountant' ? <Panel testId="accountant-workspace" className="mb-6"><PanelTitle title="Your accountant workspace" sub="Business profile is read-only. Finance and accounting tools arrive in Phase 4." /></Panel> : <YourBusiness me={me} />}
 
       <div className="mb-4 flex flex-wrap items-center gap-3 border-t border-slate-800 pt-6" data-testid="overview-sample-divider">
         <h2 className="font-heading text-lg font-semibold text-slate-100">Preview of what's coming</h2>

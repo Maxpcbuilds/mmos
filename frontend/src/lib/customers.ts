@@ -1,6 +1,7 @@
 // Mirrors backend/models/customer.py — keep in sync by hand.
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "./api";
+import { useMe } from './auth';
 
 export type Segment = "retainer" | "project" | "lead" | "inactive";
 export type NoteType = "call" | "email" | "meeting" | "note";
@@ -40,5 +41,6 @@ export interface NoteIn {
 export const CUSTOMERS_KEY = ["customers"] as const;
 
 export function useCustomers() {
-  return useQuery({ queryKey: CUSTOMERS_KEY, queryFn: () => apiGet<CustomerOut[]>("/customers") });
+  const me = useMe().data;
+  return useQuery({ queryKey: [...CUSTOMERS_KEY, me?.user.id, me?.organization.id], queryFn: () => apiGet<CustomerOut[]>("/customers"), enabled: !!me && me.user.role !== 'accountant' });
 }

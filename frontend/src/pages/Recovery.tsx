@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -68,6 +68,7 @@ export function ForgotPassword() {
 }
 
 export function ResetPassword() {
+  const qc = useQueryClient();
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
   const navigate = useNavigate();
@@ -76,6 +77,8 @@ export function ResetPassword() {
   const reset = useMutation({
     mutationFn: () => apiPost<MessageOut>("/auth/reset-password", { token, password: f.password }),
     onSuccess: (d) => {
+      qc.clear();
+      qc.setQueryData(ME_KEY, null);
       toast.success(d.message);
       navigate("/login", { replace: true });
     },
@@ -126,14 +129,6 @@ export function VerifyEmail() {
     mutationFn: () => apiPost<MessageOut>("/auth/verify-email", { token }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ME_KEY }),
   });
-  const started = useRef(false);
-  const { mutate } = verify;
-  useEffect(() => {
-    if (token && !started.current) {
-      started.current = true;
-      mutate();
-    }
-  }, [token, mutate]);
 
   return (
     <Shell title="Verify your email" sub="Confirming the link from your welcome email.">
@@ -151,7 +146,7 @@ export function VerifyEmail() {
           <Link to="/app/overview" className="text-sm text-sky-400 hover:text-sky-300" data-testid="verify-continue">Continue to your dashboard</Link>
         </div>
       ) : (
-        <p className="flex items-center gap-2 text-sm text-slate-400" data-testid="verify-pending"><Loader2 className="size-4 animate-spin" /> Verifying…</p>
+        <Button disabled={verify.isPending} onClick={() => verify.mutate()} className="bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="verify-confirm-button">{verify.isPending ? 'Verifying…' : 'Verify my email'}</Button>
       )}
     </Shell>
   );

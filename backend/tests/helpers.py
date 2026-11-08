@@ -7,6 +7,7 @@ import uuid
 
 import httpx
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo import MongoClient as PyMongoClient
 
 BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8001")
 API_URL = f"{BACKEND_URL}/api"
@@ -23,9 +24,36 @@ HTTPS_API_URL = os.environ.get(
 )
 
 
+def _attach_csrf(client: httpx.Client) -> None:
+    """Fetch the mx_csrf cookie and auto-inject it as X-CSRF-Token on every state-changing
+    request. The backend's double-submit CSRF middleware requires this on ALL non-GET /api
+    calls, even the public register/login/forgot-password endpoints.
+
+    Uses a throwaway client to prime the token so the returned client's httpx state machine
+    stays UNOPENED (callers use it as `with https_client() as client:`)."""
+    with httpx.Client(base_url=HTTPS_API_URL, timeout=10.0) as primer:
+        primer.get("/auth/csrf")
+        for cookie in primer.cookies.jar:
+            client.cookies.jar.set_cookie(cookie)
+
+    def _add_csrf_header(request: httpx.Request) -> None:
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            token = client.cookies.get("mx_csrf")
+            if token:
+                request.headers["X-CSRF-Token"] = token
+
+    client.event_hooks["request"].append(_add_csrf_header)
+
+
 def https_client(timeout: float = 30.0) -> httpx.Client:
-    """httpx.Client rooted at the https preview ingress — use for any flow needing cookies."""
-    return httpx.Client(base_url=HTTPS_API_URL, timeout=timeout)
+    """httpx.Client rooted at the https preview ingress — use for any flow needing cookies.
+
+    Automatically primes and attaches the CSRF double-submit token so POST/PUT/DELETE calls
+    against the live backend succeed without every test needing to know about it.
+    """
+    client = httpx.Client(base_url=HTTPS_API_URL, timeout=timeout)
+    _attach_csrf(client)
+    return client
 
 
 def unique_email(slug: str) -> str:
@@ -41,8 +69,6 @@ def register_account(client: httpx.Client, slug: str, password: str = STRONG_PAS
         "business_type": "services",
         "email": email,
         "password": password,
-        "confirm_password": password,
-        "terms": True,
     }
     resp = client.post("/auth/register", json=payload)
     return email, password, resp
@@ -51,6 +77,13 @@ def register_account(client: httpx.Client, slug: str, password: str = STRONG_PAS
 def get_mongo_db():
     client = AsyncIOMotorClient(MONGO_URL)
     return client[DB_NAME]
+
+
+def get_mongo_db_sync():
+    """Synchronous pymongo handle — use this for ad-hoc test-fixture mutations (membership/
+    session seeding) so we don't fight motor's one-event-loop-per-client rule across
+    multiple isolated `asyncio.run()` calls in plain sync test functions."""
+    return PyMongoClient(MONGO_URL)[DB_NAME]
 
 
 def sha256_hex(value: str) -> str:

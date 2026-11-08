@@ -4,14 +4,14 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from models.auth import STATE_CODE_RE, clean_gstin
+from models.auth import STATE_CODE_RE, StrictInput, clean_gstin
 
 Segment = Literal["retainer", "project", "lead", "inactive"]
 NoteType = Literal["call", "email", "meeting", "note"]
 PHONE_RE = re.compile(r"^(\+91)?[6-9][0-9]{9}$")
 
 
-class CustomerIn(BaseModel):
+class CustomerIn(StrictInput):
     name: str = Field(min_length=2, max_length=120)
     contact_person: str = Field(min_length=2, max_length=120)
     email: EmailStr
@@ -48,7 +48,7 @@ class CustomerNote(BaseModel):
     note: str
 
 
-class NoteIn(BaseModel):
+class NoteIn(StrictInput):
     type: NoteType = "note"
     note: str = Field(min_length=1, max_length=1000)
 

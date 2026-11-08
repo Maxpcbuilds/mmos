@@ -13,6 +13,7 @@ import Analytics from "@/pages/app/Analytics";
 import Automations from "@/pages/app/Automations";
 import Reports from "@/pages/app/Reports";
 import SettingsPage from "@/pages/app/Settings";
+import JoinOrganization from '@/pages/JoinOrganization';
 
 // One <Route> per page in src/pages; BrowserRouter already wraps this in main.tsx.
 export default function App() {
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/join" element={<JoinOrganization />} />
         <Route path="/blueprint" element={<Blueprint />} />
         <Route path="/app" element={<AppShell />}>
           <Route index element={<Navigate to="overview" replace />} />

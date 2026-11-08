@@ -33,11 +33,23 @@ def test_cross_org_customer_isolation():
         get_b = client_b.get(f"/customers/{cust_id}")
         assert get_b.status_code == 404, get_b.text
 
-        put_b = client_b.put(f"/customers/{cust_id}", json={"name": "hacked"})
+        put_b = client_b.put(
+            f"/customers/{cust_id}",
+            json={
+                "name": "hacked",
+                "contact_person": "Hacker",
+                "phone": "9876543210",
+                "email": "hacker@example.com",
+                "state_code": "29",
+            },
+        )
         assert put_b.status_code == 404, put_b.text
 
         del_b = client_b.delete(f"/customers/{cust_id}")
         assert del_b.status_code == 404, del_b.text
+
+        note_b = client_b.post(f"/customers/{cust_id}/notes", json={"type": "note", "note": "hacked note"})
+        assert note_b.status_code == 404, note_b.text
 
         get_a = client_a.get(f"/customers/{cust_id}")
         assert get_a.status_code == 200

@@ -1,85 +1,64 @@
-# MAXIMUMOS — Product Phase 1: UI/UX Development
+# MAXIMUMOS: Finishing Phase 2 (Accounts, Businesses and Data Separation)
 
-## What it is
-Phase 1 builds the full front-end experience of MAXIMUMOS ("Your Business. Your AI Workforce."). It covers the landing page, sign-in screens and all eight dashboard sections. Every screen runs on clearly labelled Indian demo data in ₹, with no real backend features, payments or AI. It also delivers the finalised Blueprint Revision 3.1 document, with the founder's four clarifications.
+MAXIMUMOS is an AI-powered business management platform for Indian small businesses. Its tagline is "Your Business. Your AI Workforce."
+**The project is in Phase 2.** The Phase 2 work is built, and only the final checks are left before it can be called done.
 
 ## Who it's for
-- **The founder:** to review the look, feel and flow of the product before Phase 2 (authentication and database).
-- **Prospective users and investors:** viewing the preview link. The demo business is **"Nimbus Pixel Studio"**, a fictional digital agency in Bengaluru.
+- Owners of small retail shops, coaching centres, freelancers, agencies and service companies who run their business from one dashboard.
+- Their team members (Admin, Staff, Accountant), who each get their own level of access.
 
-## Core features and experience
+## Where the project stands
+| Phase | Status |
+|---|---|
+| Phase 0: Blueprint | Done and approved |
+| Phase 1: Landing page, design system, dashboard look | Done. The dark navy look with blue and violet accents is kept as it is |
+| **Phase 2: Sign-in, database, data separation between businesses** | **Built. Final checks in progress** |
+| Phases 3 to 10 | Not started. Dashboard numbers for those modules are still sample data |
 
-**Honesty rules on every screen**
-- A persistent **"Demo mode · Sample data"** badge appears on the screens. Any feature that isn't live yet carries a **"Planned · Phase N"** tag.
-- No screen implies that saving, emailing, payments or AI actually work.
-- No API keys and no payment gateway are connected.
+## Core features and experience (Phase 2)
+- **Real accounts:** sign up, sign in and sign out, with passwords stored securely.
+- **Email verification and password reset:** emails go out through the managed email service.
+- **Sessions:** a signed-in session stays secure, and signing out or resetting the password ends it.
+- **Businesses (organizations):** each business has its own private space. One person can belong to several businesses and switch between them.
+- **Roles:** Owner, Admin, Staff and Accountant, each with its own permissions.
+- **Strict data separation:** the server works out which business a request belongs to. One business can never see or change another business's records.
+- **Reliable saving:** actions that touch several records at once, such as creating a business together with its owner membership, either save completely or not at all.
 
-**Landing page**
-- Hero with tagline, "Your AI Workforce" agent section (the 5 agents), feature highlights, a pricing section (Free ₹0, Starter ₹299, Professional ₹599, Business ₹1,199 per month), FAQ and footer.
-- The pricing buttons lead to sign-up. Payments are marked "Coming in Phase 7".
+## User flow
+1. A visitor signs up, verifies their email and creates their business.
+2. The owner lands on the dashboard (the existing Phase 1 design) and adds customers.
+3. The owner invites team members and gives each one a role.
+4. A team member signs in and sees only what their role allows, and only for that business.
+5. Anyone who forgets their password resets it by email. Their old sessions are signed out.
 
-**Login and registration**
-- Polished forms with field validation: email, password strength, business name, business type, and a GSTIN format check.
-- Submitting opens the demo dashboard with a notice: *"Demo mode — no account was created. Real sign-in arrives in Phase 2."*
+## UI/UX feel
+- No changes to the design. The Phase 1 look (deep navy, blue and violet accents, light glass effect, premium type) stays exactly as it is.
+- Sign-in, sign-up, reset and business-switching screens use the same design system.
 
-**App shell**
-- Collapsible sidebar on desktop, compact rail on tablet and a bottom/drawer menu on mobile.
-- Top bar with the business name, a search field (demo only) and a notifications icon.
-- Navigation: Overview, AI Assistant, Customers, Finance, Sales Analytics, Automations, Reports, Settings.
+## Implementation phases
+**Phase 1 (now): close out Phase 2**
+- Re-run the end-to-end browser check on the customer flow: create, view, then delete. The last fix addressed a timing glitch on the Customers page.
+- Run a full independent verification of Phase 2:
+  - Sign-up, sign-in and sign-out
+  - Email verification and password reset
+  - Sessions ending at the right times
+  - Each role's permissions
+  - Data separation, tested by having one business try to reach another business's records
+  - Switching between businesses
+- Fix anything the checks find, then mark Phase 2 complete.
 
-**Overview**
-- Key figures for revenue this month, outstanding amount, expenses and profit.
-- Revenue trend chart, recent invoices, follow-ups due today and an "AI recommendations" card (labelled as sample insights).
+**Phase 2 (next): Phase 3, Customers and CRM**
+- A full customer database with contact history.
+- Leads, follow-up tracking and customer groups.
 
-**AI Assistant**
-- Chat layout with the agent picker (Business Manager, Finance, Customer, Sales, Automation) and a **labelled sample conversation**.
-- The message box is disabled, with *"AI connects in Phase 5"*. The usage meter shows a sample plan limit.
+**Phase 3 (after): Phase 4, Finance**
+- Invoices and expenses.
+- Payment tracking and money still owed.
+- Profit-and-loss summaries.
 
-**Customers**
-- Searchable, filterable customer and lead table, with segments such as Retainer, Project, Lead and Inactive.
-- Customer detail panel showing contact details, history and follow-ups.
-- "Add customer" form that validates input, then explains saving arrives in Phase 3.
-
-**Finance**
-- Summary cards and invoice list with statuses (Paid, Partially paid, Overdue, Draft).
-- GST-style invoice preview: GSTIN, HSN/SAC code, CGST/SGST or IGST split, round-off line.
-- Expense list by category, outstanding payments ageing chart and a simple P&L summary.
-- "Create invoice" is a demo form whose totals are previewed only. Real calculation runs on the server from Phase 4.
-
-**Sales Analytics**
-- Revenue by month, comparison with the previous period, revenue by service, and top clients.
-- A forecast chart labelled **"Illustrative sample forecast — Planned Phase 6"**.
-
-**Automations**
-- Cards for payment reminders, follow-ups, scheduled reports and welcome emails, each with on/off toggles (demo only, nothing is sent).
-- Activity log of sample runs.
-
-**Reports**
-- Report library: P&L, GST summary, outstanding payments, sales and customer reports, each with a period picker.
-- Export buttons marked "Planned · Phase 4/6".
-
-**Settings**
-- Tabs for Business profile (GSTIN, state, financial year starting 1 April), Team and roles, Plan and billing (shows Free plan; upgrade marked Phase 7), Notifications, Security (sessions and 2FA marked Phase 2) and Data and privacy.
-
-**Indian formats and design**
-- Numbers in ₹ use Indian grouping (₹1,23,456.00). Dates use DD/MM/YYYY and the financial year label FY 2025-26.
-- Dark luxury design: deep navy background, electric-blue and violet accents, subtle glass cards, premium typography and calm motion. Charts are clean and lightly styled.
-- One consistent design system is reused across every screen.
-
-**Ready for later phases**
-- All demo data sits behind one data layer whose shapes match the Revision 3 model: organisation ID on each record, amounts in paise with a currency code, invoice numbers per GSTIN and financial year.
-- Phases 2–6 can then swap in the real APIs screen by screen without redesigning anything.
-
-**Blueprint Revision 3.1**
-- The final blueprint document is saved in the project and viewable on a read-only **/blueprint** page. Revision 3.1 makes four clarifications:
-  1. **India's data protection law:** the Act (2023) and the Rules (notified 13 Nov 2025) are listed separately. Their phased start dates are shown as immediate, 12 months and 18 months (about May 2027).
-  2. **8-year financial retention:** described as a conservative platform policy. The legal requirements for each type of record (GST, Companies Act, Income-tax) still apply.
-  3. **GST e-invoicing:** the invoice design stays extensible, so the government e-invoice portal format, registration numbers and QR codes can be added later without a rebuild.
-  4. **Operating costs:** each figure is labelled Estimated or Confirmed, and every assumption is listed.
-
-## Phase 1: what gets built now
-- **Front end:** all ten screens above (landing, login and sign-up, plus the eight dashboard sections) with Bengaluru agency demo data, working navigation, responsive layouts and form validation.
-- **Blueprint:** the Revision 3.1 document and its /blueprint viewer page.
-- **Testing:** every page and navigation link checked on desktop, tablet and mobile, plus forms and interactions, with zero browser console errors.
-- **Completion report:** screenshots and the preview link.
-- **Stop point:** work stops after Phase 1. Phase 2 (real authentication, database and business data separation) starts only after the founder's explicit approval.
+## Assumptions
+- The goal right now is to finish and verify Phase 2, not to start new features.
+- Phase 2 is not called complete until the full independent verification passes.
+- The Phase 1 design stays untouched.
+- Email uses the managed email service, so you don't need to provide an email key.
+- Data for the other modules (finance, analytics, AI) stays as sample data until each of those phases is built.

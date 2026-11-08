@@ -35,7 +35,17 @@ def test_customer_crud_lifecycle():
         notes = detail.json().get("notes", [])
         assert any("tscheck first call" in n.get("note", "") for n in notes)
 
-        edit = client.put(f"/customers/{cust_id}", json={"name": "tscheck-crud-customer-edited"})
+        edit = client.put(
+            f"/customers/{cust_id}",
+            json={
+                "name": "tscheck-crud-customer-edited",
+                "contact_person": "Jane Doe",
+                "phone": "9123456780",
+                "email": "jane.doe@example.com",
+                "state_code": "29",
+                "segment": "lead",
+            },
+        )
         assert edit.status_code == 200, edit.text
         assert edit.json()["name"] == "tscheck-crud-customer-edited"
 

@@ -1,9 +1,20 @@
 # MAXIMUMOS — Master Development Blueprint
 
-**Revision 3.1 · Phase 1 delivery copy**
+**Revision 3.1 · Phase 2 continuation addendum**
 *Tagline: “Your Business. Your AI Workforce.”*
 
-> **Status legend.** **Built** = exists in the current preview. **Planned · Phase N** = designed, not yet built. Nothing in this document claims an integration is live unless it is marked Built. In the Phase 1 preview, *only the front-end with sample data is built*.
+> **Status legend.** **Implemented** = code exists, not a promise of completed testing or production readiness. **Planned · Phase N** = designed, not yet built. Phase 1 design is preserved. Phase 2 continuation adds real accounts, multi-organization memberships, roles, CSRF protection and transactions. Verification results are recorded in `memory/PHASE2_REPORT.md`. Finance, AI, analytics, reports and automations remain labelled sample/demo features.
+
+### Phase 2 implementation addendum
+
+- API calls use `/api/v1`. Protected legacy aliases retain the same checks; they do not bypass security.
+- Opaque seven-day sessions are stored hashed in MongoDB and revoked on logout/reset. A session selects a live membership; every private query derives its organization from that server-side session.
+- Registration creates an Owner, organization, membership and Free subscription atomically. Business profiles remain embedded in organizations to avoid unnecessary migration. INR and Asia/Kolkata are defaults.
+- One user can create or join multiple organizations and switch explicitly. Invitations expire after three days and require the invited, verified email. Owner/Admin/Staff/Accountant roles are implemented now, not deferred to Phase 3. Owners cannot be removed or demoted by team controls; Admins cannot manage other Admins.
+- Verification/reset/invitation email uses the managed Resend integration and its platform sender, not `noreply@maximumos.com`. Human inboxes and custom sender-domain configuration are still planned. Provider acceptance is not proof of inbox delivery.
+- Passwords use bcrypt-SHA256 prehashing; existing bcrypt hashes remain usable. Reset invalidates all sessions and earlier reset links. Login abuse limits and signed CSRF tokens are enforced server-side.
+- Replica-set MongoDB is required for transactions. A single-node development replica set is not a production high-availability deployment. Backups, restore drills, independent security audit and production load testing remain launch gates.
+- Existing customer functionality is retained only; this continuation does not start additional Phase 3 CRM work. Subscription payments and paid entitlements remain Phase 7.
 
 ## Revision 3.1 — what changed
 
@@ -273,15 +284,15 @@ MAXIMUMOS will be compliant **before** the 18-month date: clear privacy notice, 
 |---|---|---|
 | 0 | Product architecture & blueprint | Founder approval ✅ |
 | **1** | **Landing page, design system, dashboard UI with sample data, /blueprint viewer** | **All screens, navigation and forms work on desktop/tablet/mobile with zero console errors — Built** |
-| **2** | **Authentication, database, multi-tenant foundation, owner role, audit log, email verification & password reset (Emergent-managed email)** | **Cross-tenant tests pass; sign-up → verify → login → logout — Built (team invites & extra roles deferred to Phase 3)** |
-| 3 | Customers & CRM (customers, leads, follow-ups, segments), team invites & roles | CRUD + search + isolation tests — **customer CRUD, search, segments, follow-up dates and activity notes Built early in Phase 2**; invites & roles pending |
+| **2** | **Authentication, transactional database, multi-organization memberships, four roles, invitations, audit log, email verification & password reset** | **Must pass authentication, RBAC, transaction and cross-tenant tests before Phase 3 approval** |
+| 3 | Customers & CRM (leads, pipeline, follow-ups, segments) | Preserve existing customer CRUD; expand only after Phase 2 passes |
 | 4 | Finance: GST invoices, numbering, payments, expenses, P&L, exports | Tax/total unit tests; numbering concurrency test |
 | 5 | AI Business Assistant + specialised agents, usage limits, fallbacks | Limit enforcement, fallback and no-leak tests |
 | 6 | Sales analytics & forecasting | Aggregation accuracy vs fixtures; baseline-beating forecast |
 | 7 | Razorpay payments & subscriptions | Test-mode lifecycle incl. failed payment & webhooks |
 | 8 | Email (Resend), automations, WhatsApp (if approved) | Delivery logs, retries, unsubscribe |
-| 9 | Security audit, performance testing, bug fixing | No high/critical findings; load targets met |
-| 10 | Production deployment & launch | Backups, monitoring, runbooks, legal pages live |
+| 9 | Separate Admin Console | Platform roles, admin MFA and audited support access |
+| 10 | Security audit, performance testing, production deployment & launch | No high/critical findings; backups, monitoring, runbooks and legal pages live |
 
 Each phase is independently testable and does not rebuild working modules.
 

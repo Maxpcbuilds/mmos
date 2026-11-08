@@ -7,15 +7,18 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from html import escape
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
+from pymongo.errors import DuplicateKeyError
 
 from lib.audit import audit
 from lib.dates import today_iso
-from lib.db import db
+from lib.db import db, transaction
+from lib.http_security import public_origin
+from lib.tenancy import manage_business
 from lib.email import EMAIL_FROM_NAME, send_email
-from lib.security import SESSION_COOKIE, clear_session_cookie, get_current_user, hash_password, set_session_cookie, verify_password
+from lib.security import SESSION_COOKIE, CSRF_COOKIE, csrf_cookie, new_csrf, valid_csrf, digest, rate_limit, clear_session_cookie, get_current_user, hash_password, set_session_cookie, verify_password
 from models.auth import (
-    AuditEvent, ForgotIn, LoginIn, MeOut, MessageOut, Organization, RegisterIn, ResetIn, SessionOut, TokenIn, UserOut,
+    AuditEvent, CsrfOut, ForgotIn, LoginIn, MeOut, MessageOut, Organization, RegisterIn, ResetIn, SessionOut, TokenIn, UserOut,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -55,8 +58,9 @@ def _hash(token: str) -> str:
 
 async def _issue_token(user: dict, kind: str) -> str | None:
     """Create a single-use emailed token; returns None when the hourly email limit is hit."""
-    recent = await db.password_resets.count_documents({"user_id": user["id"], "kind": kind, "created_at": {"$gte": _now() - timedelta(hours=1)}})
-    if recent >= MAX_EMAILS_PER_HOUR:
+    try:
+        await rate_limit(f'email:{kind}:{user["id"]}', MAX_EMAILS_PER_HOUR, 3600)
+    except HTTPException:
         return None
     token = secrets.token_urlsafe(32)
     await db.password_resets.insert_one({
@@ -66,10 +70,11 @@ async def _issue_token(user: dict, kind: str) -> str | None:
     return token
 
 
-async def _consume_token(token: str, kind: str) -> dict:
+async def _consume_token(token: str, kind: str, session) -> dict:
     rec = await db.password_resets.find_one_and_update(
         {"token_hash": _hash(token), "kind": kind, "used": False, "expires_at": {"$gt": _now()}},
         {"$set": {"used": True}},
+        session=session,
     )
     if not rec:
         raise HTTPException(status_code=400, detail="This link is invalid or has expired. Please request a new one.")
@@ -90,7 +95,7 @@ def _email_html(name: str, intro: str, button: str, link: str, footnote: str) ->
 
 
 def _link(path: str, token: str) -> str:
-    return f"{os.environ['APP_URL'].rstrip('/')}{path}?token={token}"
+    return f"{public_origin()}{path}?token={token}"
 
 
 async def _send_verification(user: dict) -> bool:
@@ -109,11 +114,13 @@ async def _send_verification(user: dict) -> bool:
         return True
     except HTTPException as e:
         logger.warning("Verification email not sent: %s", e.detail)
+        await db.users.update_one({'id': user['id']}, {'$set': {'verification_delivery': 'failed'}})
         return False
 
 
 @router.post("/register", response_model=MeOut, status_code=201)
-async def register(body: RegisterIn, response: Response):
+async def register(body: RegisterIn, request: Request, response: Response, background: BackgroundTasks):
+    await rate_limit(f'register-ip:{request.client.host}', 100, 3600)
     email = body.email.lower()
     if await db.users.find_one({"email": email}, {"_id": 1}):
         raise HTTPException(status_code=409, detail="An account with this email already exists. Try logging in.")
@@ -122,42 +129,50 @@ async def register(body: RegisterIn, response: Response):
     org = {
         "id": org_id, "name": body.business_name.strip(), "legal_name": "", "gstin": body.gstin,
         "pan": body.gstin[2:12] if body.gstin else "", "state_code": body.gstin[:2] if body.gstin else "",
-        "city": "", "address": "", "business_type": body.business_type, "plan": body.plan,
+        "city": "", "address": "", "business_type": body.business_type, "plan": 'free', 'currency': 'INR', 'timezone': 'Asia/Kolkata',
         "owner_user_id": user_id, "created_at": now,
     }
     user = {
         "id": user_id, "org_id": org_id, "name": body.owner_name.strip(), "email": email, "role": "owner",
-        "email_verified": False, "password_hash": hash_password(body.password), "token_version": 0, "created_at": now,
+        "email_verified": False, "password_hash": await asyncio.to_thread(hash_password, body.password), "token_version": 0, "created_at": now, 'memberships_migrated': True,
     }
+    async def create(session):
+        await db.users.insert_one(dict(user), session=session)
+        await db.organizations.insert_one(dict(org), session=session)
+        await db.memberships.insert_one({'id': str(uuid.uuid4()), 'user_id': user_id, 'org_id': org_id, 'role': 'owner', 'created_at': now}, session=session)
+        await db.subscriptions.insert_one({'id': str(uuid.uuid4()), 'org_id': org_id, 'plan': 'free', 'status': 'active', 'currency': 'INR', 'gateway': None, 'current_period_end': None, 'cancel_at_period_end': False}, session=session)
+        await audit(org_id, user_id, 'account.created', f"Business '{org['name']}' created", session=session)
+        await set_session_cookie(response, user, session=session)
     try:
-        await db.users.insert_one(dict(user))
-    except Exception:  # unique-index race
+        await transaction(create)
+    except DuplicateKeyError:
         raise HTTPException(status_code=409, detail="An account with this email already exists. Try logging in.")
-    await db.organizations.insert_one(dict(org))
-    await audit(org_id, user_id, "account.created", f"Business '{org['name']}' created")
-    task = asyncio.create_task(_send_verification(user))  # don't make sign-up wait on email delivery
-    _background.add(task)
-    task.add_done_callback(_background.discard)
-    set_session_cookie(response, user)
+    background.add_task(_send_verification, user)
     return await me_out(user)
 
 
 @router.post("/login", response_model=MeOut)
-async def login(body: LoginIn, response: Response):
+async def login(body: LoginIn, request: Request, response: Response):
+    await rate_limit(f'login-ip:{request.client.host}', 150, 900)
     email = body.email.lower()
     since = _now() - timedelta(minutes=LOCK_MINUTES)
     failures = await db.login_attempts.count_documents({"email": email, "at": {"$gte": since}})
     if failures >= MAX_FAILED_LOGINS:
         raise HTTPException(status_code=429, detail=f"Too many attempts. Please wait {LOCK_MINUTES} minutes or reset your password.")
     user = await db.users.find_one({"email": email}, {"_id": 0})
-    if not user or not verify_password(body.password, user["password_hash"]):
+    if not user or not await asyncio.to_thread(verify_password, body.password, user['password_hash']):
         await db.login_attempts.insert_one({"email": email, "at": _now()})
         if user:
             await audit(user["org_id"], user["id"], "login.failed", "Wrong password")
         raise HTTPException(status_code=401, detail="Email or password is incorrect")
     await db.login_attempts.delete_many({"email": email})
+    membership = await db.memberships.find_one({'user_id': user['id']}, sort=[('created_at', 1)])
+    if not membership:
+        raise HTTPException(403, 'No business membership is available. Contact your business owner.')
+    user.update(org_id=membership['org_id'], role=membership['role'])
     await audit(user["org_id"], user["id"], "login.success")
-    set_session_cookie(response, user)
+    await db.sessions.delete_one({'token_hash': digest(request.cookies.get(SESSION_COOKIE, ''))})
+    await set_session_cookie(response, user)
     return await me_out(user)
 
 
@@ -167,8 +182,10 @@ async def logout(request: Request, response: Response):
         try:
             user = await get_current_user(request)
             await audit(user["org_id"], user["id"], "logout")
-        except HTTPException:
-            pass
+        except HTTPException as exc:
+            if exc.status_code != 401:
+                raise
+        await db.sessions.delete_one({'token_hash': digest(request.cookies[SESSION_COOKIE])})
     clear_session_cookie(response)
     return MessageOut(message="Signed out")
 
@@ -176,6 +193,17 @@ async def logout(request: Request, response: Response):
 @router.get("/me", response_model=MeOut)
 async def me(user: dict = Depends(get_current_user)):
     return await me_out(user)
+
+
+@router.get('/csrf', response_model=CsrfOut)
+async def csrf(request: Request, response: Response):
+    token = request.cookies.get(CSRF_COOKIE, '')
+    if not valid_csrf(token):
+        token = new_csrf()
+        csrf_cookie(response, token)
+        if request.cookies.get(SESSION_COOKIE):
+            await db.sessions.update_one({'token_hash': digest(request.cookies[SESSION_COOKIE]), 'expires_at': {'$gt': _now()}}, {'$set': {'csrf_hash': digest(token)}})
+    return CsrfOut(token=token)
 
 
 @router.get("/session", response_model=SessionOut)
@@ -189,11 +217,15 @@ async def session(request: Request):
 
 
 @router.post("/verify-email", response_model=MessageOut)
-async def verify_email(body: TokenIn):
-    rec = await _consume_token(body.token, "verify")
-    user = await db.users.find_one_and_update({"id": rec["user_id"]}, {"$set": {"email_verified": True}})
-    if user:
-        await audit(user["org_id"], user["id"], "email.verified")
+async def verify_email(body: TokenIn, request: Request):
+    await rate_limit(f'token-ip:{request.client.host}', 100, 900)
+    async def consume(session):
+        rec = await _consume_token(body.token, 'verify', session)
+        user = await db.users.find_one_and_update({'id': rec['user_id']}, {'$set': {'email_verified': True}}, session=session)
+        if not user:
+            raise HTTPException(400, 'Account no longer exists.')
+        await audit(user['org_id'], user['id'], 'email.verified', session=session)
+    await transaction(consume)
     return MessageOut(message="Email verified. Thank you!")
 
 
@@ -207,7 +239,8 @@ async def resend_verification(user: dict = Depends(get_current_user)):
 
 
 @router.post("/forgot-password", response_model=MessageOut)
-async def forgot_password(body: ForgotIn):
+async def forgot_password(body: ForgotIn, request: Request, background: BackgroundTasks):
+    await rate_limit(f'recovery-ip:{request.client.host}', 100, 900)
     generic = MessageOut(message="If an account exists for this email, a reset link is on its way.")
     user = await db.users.find_one({"email": body.email.lower()}, {"_id": 0})
     if not user:
@@ -222,27 +255,34 @@ async def forgot_password(body: ForgotIn):
         _link("/reset-password", token),
         f"This link works once and expires in {TOKEN_MINUTES['reset']} minutes. If you did not ask for this, ignore this email — your password stays the same.",
     )
-    try:
-        await send_email(to=user["email"], subject=f"Reset your {EMAIL_FROM_NAME} password", html=html)
-        await audit(user["org_id"], user["id"], "password.reset_requested")
-    except HTTPException as e:
-        logger.warning("Password reset email not sent: %s", e.detail)
+    async def deliver():
+        try:
+            await send_email(to=user['email'], subject=f'Reset your {EMAIL_FROM_NAME} password', html=html)
+            await audit(user['org_id'], user['id'], 'password.reset_requested')
+        except HTTPException as e:
+            logger.warning('Password reset email not sent: %s', e.detail)
+    background.add_task(deliver)
     return generic
 
 
 @router.post("/reset-password", response_model=MessageOut)
-async def reset_password(body: ResetIn):
-    rec = await _consume_token(body.token, "reset")
-    user = await db.users.find_one_and_update(
-        {"id": rec["user_id"]},
-        {"$set": {"password_hash": hash_password(body.password), "email_verified": True}, "$inc": {"token_version": 1}},
-    )
-    if user:
-        await db.login_attempts.delete_many({"email": user["email"]})
-        await audit(user["org_id"], user["id"], "password.reset", "All sessions signed out")
+async def reset_password(body: ResetIn, request: Request, response: Response):
+    await rate_limit(f'token-ip:{request.client.host}', 100, 900)
+    hashed = await asyncio.to_thread(hash_password, body.password)
+    async def consume(session):
+        rec = await _consume_token(body.token, 'reset', session)
+        user = await db.users.find_one_and_update({'id': rec['user_id']}, {'$set': {'password_hash': hashed, 'email_verified': True}, '$inc': {'token_version': 1}}, session=session)
+        if not user:
+            raise HTTPException(400, 'Account no longer exists.')
+        await db.sessions.delete_many({'user_id': user['id']}, session=session)
+        await db.password_resets.update_many({'user_id': user['id'], 'kind': 'reset'}, {'$set': {'used': True}}, session=session)
+        await db.login_attempts.delete_many({'email': user['email']}, session=session)
+        await audit(user['org_id'], user['id'], 'password.reset', 'All sessions signed out', session=session)
+    await transaction(consume)
+    clear_session_cookie(response)
     return MessageOut(message="Password updated. Please log in with your new password.")
 
 
 @router.get("/activity", response_model=list[AuditEvent])
-async def activity(user: dict = Depends(get_current_user)):
+async def activity(user: dict = Depends(manage_business)):
     return await db.audit_logs.find({"org_id": user["org_id"]}, {"_id": 0, "org_id": 0, "user_id": 0}).sort("at", -1).to_list(25)

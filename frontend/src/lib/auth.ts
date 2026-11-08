@@ -6,7 +6,7 @@ export interface UserOut {
   id: string;
   name: string;
   email: string;
-  role: "owner";
+  role: Role;
   org_id: string;
   email_verified: boolean;
 }
@@ -29,6 +29,8 @@ export interface Organization {
   address: string;
   business_type: string;
   plan: string;
+  currency: "INR";
+  timezone: string;
   fy_label: string;
   created_at: string;
 }
@@ -68,6 +70,14 @@ export interface SessionOut {
   me: MeOut | null;
 }
 
+export type Role = "owner" | "admin" | "staff" | "accountant";
+export interface LoginIn { email: string; password: string }
+export interface ForgotIn { email: string }
+export interface TokenIn { token: string }
+export interface ResetIn extends TokenIn { password: string }
+export interface CsrfOut { token: string }
+export interface RootOut { message: string; version: string }
+
 export const ME_KEY = ["auth", "me"] as const;
 
 /** Current session: `data` is the signed-in MeOut, or null when signed out. */
@@ -77,6 +87,7 @@ export function useMe() {
     queryFn: async () => (await apiGet<SessionOut>("/auth/session")).me,
     retry: false,
     staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 }
 

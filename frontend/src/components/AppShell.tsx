@@ -21,6 +21,7 @@ import { endSession } from "@/lib/session";
 import { initials } from "@/lib/format";
 import { stateName } from "@/components/fields";
 import { toast } from "sonner";
+import { OrganizationSwitcher } from './OrganizationControls';
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; id: string }
 export const NAV: NavItem[] = [
@@ -97,8 +98,9 @@ export default function AppShell() {
       </div>
     );
   }
-  if (me.isError || !me.data) return <Navigate to="/login" replace />;
-  return <ShellLayout orgName={me.data.organization.name} orgMeta={[stateName(me.data.organization.state_code), me.data.organization.fy_label, me.data.organization.gstin ? `GSTIN ${me.data.organization.gstin}` : "GSTIN not added"].filter(Boolean).join(" · ")} userName={me.data.user.name} userEmail={me.data.user.email} emailVerified={me.data.user.email_verified} />;
+  if (me.isError) return <div className="min-h-screen bg-[#0B0F19] p-8" data-testid="session-unavailable"><Logo /><p className="mt-8 text-sm text-slate-300" data-testid="session-unavailable-message">We couldn't reach your secure session. Your private data remains hidden.</p><button onClick={() => me.refetch()} className="mt-4 text-sky-300" data-testid="session-retry">Try again</button></div>;
+  if (!me.data) return <Navigate to="/login" replace />;
+  return <ShellLayout key={`${me.data.user.id}:${me.data.organization.id}`} orgName={me.data.organization.name} orgMeta={[stateName(me.data.organization.state_code), me.data.organization.fy_label, me.data.organization.gstin ? `GSTIN ${me.data.organization.gstin}` : "GSTIN not added"].filter(Boolean).join(" · ")} userName={me.data.user.name} userEmail={me.data.user.email} emailVerified={me.data.user.email_verified} />;
 }
 
 function VerifyBanner({ email }: { email: string }) {
@@ -110,7 +112,7 @@ function VerifyBanner({ email }: { email: string }) {
   return (
     <div className="mx-auto mb-6 flex max-w-[1400px] flex-wrap items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-4 py-3 text-sm text-amber-100" data-testid="verify-email-banner">
       <MailWarning className="size-4 shrink-0 text-amber-300" />
-      <p className="min-w-0 flex-1">Please verify <b className="font-medium">{email}</b> using the link we emailed you.</p>
+      <p className="min-w-0 flex-1" data-testid="verify-email-message">Verify <b className="font-medium">{email}</b> to create another business, invite teammates, or join a team. Check your inbox, or request a fresh link.</p>
       <button type="button" disabled={resend.isPending} onClick={() => resend.mutate()} className="text-xs font-medium text-amber-300 transition-colors hover:text-amber-200 disabled:opacity-60" data-testid="verify-email-resend">
         {resend.isPending ? "Sending…" : "Resend email"}
       </button>
@@ -119,6 +121,7 @@ function VerifyBanner({ email }: { email: string }) {
 }
 
 function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: { orgName: string; orgMeta: string; userName: string; userEmail: string; emailVerified: boolean }) {
+  const role = useMe().data?.user.role;
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [search, setSearch] = useState("");
@@ -126,7 +129,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
   const navigate = useNavigate();
 
   const signOut = () => {
-    void endSession("/login");
+    void endSession("/login").catch((e) => toast.error(errorMessage(e, 'Sign-out failed. Please try again.')));
   };
 
   return (
@@ -147,7 +150,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
             </div>
           </div>
           {/* Tablet always rail; desktop toggles */}
-          <div className="lg:hidden"><NavItems collapsed prefix="sidebar" /></div>
+          <div className="lg:hidden"><NavItems collapsed prefix="sidebar-rail" /></div>
           <div className="hidden lg:block"><NavItems collapsed={collapsed} prefix="sidebar" /></div>
         </div>
         <div>
@@ -186,7 +189,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
             <Menu className="size-4" />
           </button>
           <div className="min-w-0">
-            <p data-testid="topbar-business-name" className="truncate font-heading text-[15px] font-semibold text-slate-100">{orgName}</p>
+            <OrganizationSwitcher name={orgName} />
             <p className="hidden truncate text-[11px] text-slate-500 sm:block" data-testid="topbar-org-meta">{orgMeta}</p>
           </div>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
@@ -237,7 +240,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 border-slate-800 bg-[#0F172A]">
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel className="flex flex-col text-xs text-slate-400" data-testid="user-menu-identity"><span className="text-slate-200">{userName} · Owner</span><span className="truncate">{userEmail}</span></DropdownMenuLabel>
+                  <DropdownMenuLabel className="flex flex-col text-xs text-slate-400" data-testid="user-menu-identity"><span className="capitalize text-slate-200">{userName} · {role}</span><span className="truncate">{userEmail}</span></DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem data-testid="user-menu-settings" onClick={() => navigate("/app/settings")}><Settings className="size-4" /> Settings</DropdownMenuItem>
@@ -258,7 +261,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
             transition={{ duration: 0.25, ease: "easeOut" }}
             className="mx-auto max-w-[1400px]"
           >
-            <Outlet />
+            {role === 'accountant' && location.pathname === '/app/customers' ? <div className="rounded-xl border border-slate-800 bg-[#111827] p-6" data-testid="customers-role-restricted"><h1 className="text-xl text-white" data-testid="customers-role-title">Customer access is restricted</h1><p className="mt-2 text-sm text-slate-400" data-testid="customers-role-description">Your Accountant role has a read-only business profile. Finance tools arrive in Phase 4.</p></div> : <Outlet />}
           </motion.div>
         </main>
       </div>
