@@ -1,0 +1,56 @@
+{
+  "iteration": 3,
+  "summary": "5 acceptance criteria from the stale mx_csrf cookie recovery bugfix briefing exercised: 2 backend pytest files (2 tests, passing) covering stale-cookie recovery + CSRF-missing rejection, and 2 browser checks (passing) covering the stale-cookie login recovery flow on the public preview and the normal login/session/logout flow. All 5 passed; 0 bugs found.",
+  "passed": 4,
+  "failed": 0,
+  "checks": [
+    {
+      "criterion": "Standard email login recovers from a stale or invalid mx_csrf browser cookie",
+      "name": "test_tscheck_csrf_stale_cookie_recovery.py::test_login_recovers_from_stale_invalid_csrf_cookie",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "httpx client seeded with mx_csrf=stale.invalid, then GET /auth/csrf refreshed the cookie to a new value, POST /auth/login with the fresh X-CSRF-Token -> 200 (no 'security token' text in body); GET /auth/session afterwards -> 200 with user.email=founder.test@example.com, role=owner, organization.name=Nimbus Pixel Studio."
+    },
+    {
+      "criterion": "Standard email login recovers from a stale or invalid mx_csrf browser cookie (UI)",
+      "name": "login-recovers-from-stale-csrf-cookie",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "On the public preview, injected cookie mx_csrf=stale.invalid via page.context().addCookies, submitted founder.test@example.com/Maximum2026 at /login; observed POST /api/v1/auth/login network response status 200 (not 403), body had no 'security token' text; page navigated to /app/overview; GET /api/v1/auth/session confirmed user email/role + org name."
+    },
+    {
+      "criterion": "Normal standard email login still works",
+      "name": "login-session-logout-flow",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Clean browser (no injected cookies) at /login submitted founder.test@example.com/Maximum2026 on the preview URL, navigated to /app/overview, greeting banner matched /Good (morning|afternoon|evening), Ananya/ (fixed a time-of-day-brittle exact-text selector from a prior iteration -> flaky, not a bug, confirmed via screenshot showing successful login under 'Good evening, Ananya')."
+    },
+    {
+      "criterion": "CSRF enforcement remains active for unprepared writes",
+      "name": "test_tscheck_csrf_stale_cookie_recovery.py::test_login_without_csrf_cookie_or_header_still_rejected",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "POST /auth/login with no mx_csrf cookie/header at all -> 403, detail contains 'security token'/'csrf'."
+    },
+    {
+      "criterion": "Authenticated session remains available after recovered login",
+      "name": "test_tscheck_csrf_stale_cookie_recovery.py::test_login_recovers_from_stale_invalid_csrf_cookie",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "Same test as above asserts GET /auth/session -> 200 with me.user.email=founder.test@example.com, me.user.role=owner, organization.name=Nimbus Pixel Studio after the stale-cookie recovery login."
+    },
+    {
+      "criterion": "Other state-changing browser actions continue to use valid CSRF protection",
+      "name": "login-session-logout-flow",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "After login, clicked avatar menu -> Logout; browser returned to /login (input[type=email] visible); GET /api/v1/auth/session afterwards returned me=null; no security-token error observed anywhere in the flow (logout is itself a CSRF-protected POST that succeeded)."
+    }
+  ],
+  "bugs": [],
+  "action_items": [
+    "Removed 3 stale .backup files left in /app/.emergent/scripts/checks/ from a prior session (login-session-logout-flow.mjs.backup, org-switch-ui.mjs.backup, register-creates-account-and-session.mjs.backup) per cleanliness rule.",
+    "Fixed login-session-logout-flow.mjs to match a time-of-day-agnostic greeting regex instead of a hardcoded 'Good afternoon' string, which was flaky depending on time of day it runs."
+  ],
+  "retest_needed": false
+}

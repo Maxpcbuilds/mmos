@@ -21,9 +21,11 @@ type JsonBody = unknown;
 async function request<T>(method: string, path: string, body?: JsonBody): Promise<T> {
   const headers: Record<string, string> = body === undefined ? {} : { 'Content-Type': 'application/json' };
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    let csrf = document.cookie.split('; ').find((c) => c.startsWith('mx_csrf='))?.slice(8);
-    if (!csrf) csrf = (await request<import('./auth').CsrfOut>('GET', '/auth/csrf')).token;
-    headers['X-CSRF-Token'] = csrf;
+    // Always reconcile the double-submit token before a write. A signed CSRF cookie can
+    // outlive a backend secret rotation or an older session; blindly reusing it traps the
+    // user in a 403 loop because refreshing the page does not clear persistent cookies.
+    const csrf = await request<import('./auth').CsrfOut>('GET', '/auth/csrf');
+    headers['X-CSRF-Token'] = csrf.token;
   }
   // Auth rides the httpOnly session cookie automatically — never add auth headers here.
   const res = await fetch(`${BASE}${path}`, {
