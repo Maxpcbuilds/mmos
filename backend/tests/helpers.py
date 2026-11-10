@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import secrets
 import time
 import uuid
 
@@ -14,7 +15,13 @@ API_URL = f"{BACKEND_URL}/api"
 MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
 DB_NAME = os.environ.get("DB_NAME", "app")
 
-STRONG_PASSWORD = "Passw0rdX9"
+def test_password(purpose: str = "strong") -> str:
+    """Read an optional test credential from the environment or generate an ephemeral one."""
+    configured = os.getenv(f"TEST_{purpose.upper()}_PASSWORD") or os.getenv("TEST_STRONG_PASSWORD")
+    return configured or f"Tst9-{secrets.token_urlsafe(18)}-Aa"
+
+
+STRONG_PASSWORD = test_password()
 
 # The session cookie (mx_session) is Secure, so httpx against plain http://localhost:8001
 # never resends it on subsequent requests. Cookie-dependent flows must go through the

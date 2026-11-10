@@ -27,12 +27,12 @@ const periods = [
 
 function Preview({ k }: { k: string }) {
   const s = financeSummary();
-  const rows: [string, string][] =
-    k === "pnl" ? [["Revenue", formatINR0(s.fy_revenue_paise)], ["Expenses", formatINR0(s.fy_expenses_paise)], ["Net profit", formatINR0(s.fy_profit_paise)]]
-    : k === "gst" ? [["Output GST (CGST+SGST+IGST)", formatINR0(s.output_gst_paise)], ["Input tax credit", formatINR0(s.input_gst_paise)], ["Net payable (indicative)", formatINR0(s.output_gst_paise - s.input_gst_paise)]]
-    : k === "outstanding" ? ageingBuckets().map((b) => [b.bucket, formatINR0(b.amount_paise)])
-    : k === "sales" ? revenueByService.map((r) => [r.service, formatINR0(r.revenue_paise)])
-    : (["retainer", "project", "lead", "inactive"] as const).map((seg) => [seg[0].toUpperCase() + seg.slice(1), `${customers.filter((c) => c.segment === seg).length} customers`]);
+  let rows: [string, string][];
+  if (k === "pnl") rows = [["Revenue", formatINR0(s.fy_revenue_paise)], ["Expenses", formatINR0(s.fy_expenses_paise)], ["Net profit", formatINR0(s.fy_profit_paise)]];
+  else if (k === "gst") rows = [["Output GST (CGST+SGST+IGST)", formatINR0(s.output_gst_paise)], ["Input tax credit", formatINR0(s.input_gst_paise)], ["Net payable (indicative)", formatINR0(s.output_gst_paise - s.input_gst_paise)]];
+  else if (k === "outstanding") rows = ageingBuckets().map((bucket) => [bucket.bucket, formatINR0(bucket.amount_paise)]);
+  else if (k === "sales") rows = revenueByService.map((service) => [service.service, formatINR0(service.revenue_paise)]);
+  else rows = (["retainer", "project", "lead", "inactive"] as const).map((segment) => [segment[0].toUpperCase() + segment.slice(1), `${customers.filter((customer) => customer.segment === segment).length} customers`]);
   return (
     <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800" data-testid={`report-preview-${k}`}>
       {rows.map(([a, b]) => (

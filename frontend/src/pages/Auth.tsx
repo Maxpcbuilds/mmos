@@ -3,31 +3,16 @@ import type { FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { ArrowRight, Eye, EyeOff, ShieldCheck, AlertCircle } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { AgentIcon, Logo, PhaseTag } from "@/components/common";
-import { Field, SimpleSelect, businessTypes, inputCls } from "@/components/fields";
+import { AgentIcon, Logo } from "@/components/common";
+import { EMPTY_AUTH_FORM, LoginForm, RegisterForm } from "@/components/auth/AuthForms";
 import { agents, plans } from "@/lib/demo-data";
 import { EMAIL_REGEX, GSTIN_REGEX, passwordStrength } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { apiPost } from "@/lib/api";
 import { ME_KEY, errorMessage, useMe } from "@/lib/auth";
 import type { MeOut, RegisterIn } from "@/lib/auth";
 import { beginSession } from "@/lib/session";
-
-const strengthLabel = ["Too weak", "Weak", "Fair", "Good", "Strong"];
-const strengthColor = ["bg-red-400", "bg-red-400", "bg-amber-400", "bg-sky-400", "bg-emerald-400"];
-
-export function FormError({ message, testId }: { message: string; testId: string }) {
-  return (
-    <div role="alert" className="flex gap-2.5 rounded-xl border border-red-500/40 bg-red-500/[0.08] p-3 text-xs text-red-200" data-testid={testId}>
-      <AlertCircle className="mt-0.5 size-4 shrink-0" />
-      <p>{message}</p>
-    </div>
-  );
-}
 
 function SidePanel({ mode }: { mode: "login" | "register" }) {
   return (
@@ -63,18 +48,6 @@ function SidePanel({ mode }: { mode: "login" | "register" }) {
   );
 }
 
-function PasswordInput({ id, value, onChange, invalid, testId, placeholder }: { id: string; value: string; onChange: (v: string) => void; invalid?: boolean; testId: string; placeholder?: string }) {
-  const [show, setShow] = useState(false);
-  return (
-    <div className="relative">
-      <input id={id} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} data-testid={testId} className={cn(inputCls, "pr-10")} placeholder={placeholder} autoComplete={id === "password" && testId.startsWith("login") ? "current-password" : "new-password"} />
-      <button type="button" onClick={() => setShow((v) => !v)} data-testid={`${testId}-toggle`} aria-label="Toggle password visibility" className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded text-slate-500 hover:text-slate-200">
-        {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-      </button>
-    </div>
-  );
-}
-
 export default function Auth({ mode }: { mode: "login" | "register" }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -83,7 +56,7 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
   const requestedNext = params.get('next') ?? '';
   const next = requestedNext.startsWith('/join?token=') ? requestedNext : '/app/overview';
 
-  const [f, setF] = useState({ business: "", owner: "", email: "", type: "", gstin: "", password: "", confirm: "", terms: false });
+  const [f, setF] = useState({ ...EMPTY_AUTH_FORM });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const qc = useQueryClient();
   const me = useMe();
@@ -156,75 +129,11 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
               {mode === "login" ? "Create a free account" : "Log in"}
             </Link>
           </p>
-          {plan && mode === "register" && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-[#111827] px-3 py-2 text-xs text-slate-300" data-testid="register-selected-plan">
-              Plan interest: <b className="text-white">{plan.name} · ₹{plan.price.toLocaleString("en-IN")}/month</b><span data-testid="registration-free-plan-note">Your account starts on Free; no payment is taken.</span>
-              {plan.price > 0 && <PhaseTag phase={7} label="Billing in" />}
-            </div>
+          {mode === "login" ? (
+            <LoginForm form={f} errors={errors} set={set} onSubmit={onSubmit} pending={auth.isPending} serverError={auth.isError ? errorMessage(auth.error) : null} />
+          ) : (
+            <RegisterForm form={f} errors={errors} set={set} onSubmit={onSubmit} pending={auth.isPending} serverError={auth.isError ? errorMessage(auth.error) : null} plan={plan} />
           )}
-          <form onSubmit={onSubmit} noValidate className="mt-6 flex flex-col gap-4" data-testid={`${mode}-form`}>
-            {mode === "register" && (
-              <>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Business name" htmlFor="business" error={errors.business}>
-                    <input id="business" value={f.business} onChange={(e) => set("business")(e.target.value)} aria-invalid={!!errors.business} data-testid="register-business-input" className={inputCls} placeholder="e.g. Sharma Coaching" />
-                  </Field>
-                  <Field label="Your name" htmlFor="owner" error={errors.owner}>
-                    <input id="owner" value={f.owner} onChange={(e) => set("owner")(e.target.value)} aria-invalid={!!errors.owner} data-testid="register-owner-input" className={inputCls} placeholder="Full name" />
-                  </Field>
-                </div>
-                <Field label="Business type" htmlFor="type" error={errors.type}>
-                  <SimpleSelect id="type" value={f.type} onChange={set("type")} options={businessTypes} placeholder="Choose a type" testId="register-type-select" invalid={!!errors.type} />
-                </Field>
-              </>
-            )}
-            <Field label="Email" htmlFor="email" error={errors.email}>
-              <input id="email" type="email" value={f.email} onChange={(e) => set("email")(e.target.value)} aria-invalid={!!errors.email} data-testid={`${mode}-email-input`} className={inputCls} placeholder="you@business.in" />
-            </Field>
-            {mode === "register" && (
-              <Field label="GSTIN (optional)" htmlFor="gstin" error={errors.gstin} hint="15 characters — format check only; verification with the GST portal is not connected.">
-                <input id="gstin" value={f.gstin} onChange={(e) => set("gstin")(e.target.value.toUpperCase())} maxLength={15} aria-invalid={!!errors.gstin} data-testid="register-gstin-input" className={cn(inputCls, "font-mono tracking-wider")} placeholder="29ABCPN1234F1Z5" />
-              </Field>
-            )}
-            <Field
-              label="Password"
-              htmlFor="password"
-              error={errors.password}
-              hint={mode === "register" && f.password ? (
-                <div className="flex items-center gap-2" data-testid="password-strength">
-                  <div className="flex flex-1 gap-1">
-                    {[0, 1, 2, 3].map((i) => <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors duration-200", i < strength ? strengthColor[strength] : "bg-slate-800")} />)}
-                  </div>
-                  <span data-testid="password-strength-label">{strengthLabel[strength]}</span>
-                </div>
-              ) : undefined}
-            >
-              <PasswordInput id="password" value={f.password} onChange={set("password")} invalid={!!errors.password} testId={`${mode}-password-input`} placeholder={mode === "register" ? "Min. 8 characters" : "Your password"} />
-            </Field>
-            {mode === "register" && (
-              <>
-                <Field label="Confirm password" htmlFor="confirm" error={errors.confirm}>
-                  <PasswordInput id="confirm" value={f.confirm} onChange={set("confirm")} invalid={!!errors.confirm} testId="register-confirm-input" />
-                </Field>
-                <div>
-                  <label className="flex items-start gap-2.5 text-xs text-slate-400">
-                    <Checkbox checked={f.terms} onCheckedChange={(v) => set("terms")(v === true)} data-testid="register-terms-checkbox" className="mt-0.5" />
-                    I agree to the Terms and Privacy Policy (to be published before launch).
-                  </label>
-                  {errors.terms && <p className="mt-1 text-xs text-red-300" data-testid="terms-error">{errors.terms}</p>}
-                </div>
-              </>
-            )}
-            {mode === "login" && (
-              <div className="flex justify-end">
-                <Link to="/forgot-password" data-testid="login-forgot-password" className="text-xs text-slate-400 hover:text-sky-300">Forgot password?</Link>
-              </div>
-            )}
-            {auth.isError && <FormError message={errorMessage(auth.error)} testId={`${mode}-server-error`} />}
-            <Button type="submit" disabled={auth.isPending} data-testid={`${mode}-submit-button`} className="h-11 gap-2 bg-sky-500 text-[#0B0F19] hover:bg-sky-400">
-              {auth.isPending ? (mode === "login" ? "Logging in…" : "Creating account…") : mode === "login" ? "Log in" : "Create account"} <ArrowRight className="size-4" />
-            </Button>
-          </form>
         </motion.div>
       </div>
     </div>

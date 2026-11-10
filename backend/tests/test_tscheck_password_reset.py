@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from .helpers import register_account, sha256_hex, get_mongo_db, https_client
+from .helpers import register_account, sha256_hex, get_mongo_db, https_client, test_password
 
 
 def test_forgot_password_generic_response():
@@ -50,14 +50,14 @@ async def test_reset_password_valid_token_single_use():
     )
 
     with https_client() as client:
-        new_password = "BrandNewPass1"
+        new_password = test_password("reset_new")
         first_use = client.post("/auth/reset-password", json={"token": token, "password": new_password})
         assert first_use.status_code == 200, first_use.text
 
         # Reset revokes the session (and its csrf double-submit cookie) as designed; refresh it
         # before the single-use-token replay check below (that rejection is a 400, not a 403).
         client.get("/auth/csrf")
-        second_use = client.post("/auth/reset-password", json={"token": token, "password": "AnotherPass1"})
+        second_use = client.post("/auth/reset-password", json={"token": token, "password": test_password("reset_replay")})
         assert second_use.status_code == 400, second_use.text
 
         with https_client() as anon:

@@ -23,6 +23,7 @@ Full architecture: `frontend/src/content/blueprint.md` (Blueprint Rev 3.1), rend
 - Password rule: 8+ chars, upper, lower, digit (server + client). bcrypt via passlib.
 - Frontend: `useMe()` (`lib/auth.ts`) guards `/app/*` in AppShell. `/login` & `/register` redirect to overview if signed in. Pages: `/forgot-password`, `/reset-password?token=`, `/verify-email?token=`, `/join?token=`.
 - The shared API client reconciles CSRF through `GET /api/v1/auth/csrf` before every state-changing request, so stale signed cookies cannot lock login or other writes in a persistent 403 loop.
+- Test credentials are read from `TEST_*_PASSWORD` environment variables when supplied; otherwise backend tests generate ephemeral strong passwords rather than storing reusable credentials in test source.
 
 ## Data isolation and roles
 - The active `org_id` is read from the opaque server session and revalidated against a live membership on every request; request bodies never choose tenant context.

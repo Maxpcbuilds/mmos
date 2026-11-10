@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { TrendingUp, Users, Target, Repeat } from "lucide-react";
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -25,23 +25,28 @@ const ranges = [
   { key: "6m", label: "Last 6 months", n: 6 },
   { key: "12m", label: "FY to date", n: 12 },
 ];
+const COMPARISON_MARGIN = { left: -8, right: 4 };
+const FORECAST_MARGIN = { left: -8, right: 8, top: 8 };
+const CHART_CURSOR = { fill: "rgba(148,163,184,0.06)" };
+const BAR_RADIUS: [number, number, number, number] = [4, 4, 0, 0];
+const FORECAST_DOMAIN = ["dataMin - 50000", "dataMax + 50000"];
 
 export default function Analytics() {
   const monthly = useDemo("monthly", demoApi.monthly);
   const [range, setRange] = useState("12m");
   const n = ranges.find((r) => r.key === range)!.n;
-  const data = monthly.slice(-n).map((m) => ({ month: m.month, current: m.revenue_paise / 100, previous: m.prev_revenue_paise / 100 }));
-  const full = monthly.slice(0, 11); // completed months Apr–Feb
-  const cur = full.reduce((s, m) => s + m.revenue_paise, 0);
-  const prev = full.reduce((s, m) => s + m.prev_revenue_paise, 0);
+  const data = useMemo(() => monthly.slice(-n).map((m) => ({ month: m.month, current: m.revenue_paise / 100, previous: m.prev_revenue_paise / 100 })), [monthly, n]);
+  const full = useMemo(() => monthly.slice(0, 11), [monthly]); // completed months Apr–Feb
+  const cur = useMemo(() => full.reduce((sum, month) => sum + month.revenue_paise, 0), [full]);
+  const prev = useMemo(() => full.reduce((sum, month) => sum + month.prev_revenue_paise, 0), [full]);
   const growth = ((cur - prev) / prev) * 100;
   const svcMax = Math.max(...revenueByService.map((r) => r.revenue_paise));
-  const fc = forecast.map((f) => ({
+  const fc = useMemo(() => forecast.map((f) => ({
     month: f.month,
     actual: f.actual_paise != null ? f.actual_paise / 100 : null,
     forecast: f.forecast_paise != null ? f.forecast_paise / 100 : null,
     band: f.low_paise != null && f.high_paise != null ? [f.low_paise / 100, f.high_paise / 100] : null,
-  }));
+  })), []);
 
   return (
     <div>
@@ -69,13 +74,13 @@ export default function Analytics() {
           <PanelTitle title="Revenue by month" sub="This FY vs previous FY · March is month to date" right={<SampleNote>Sample data</SampleNote>} />
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data} margin={{ left: -8, right: 4 }} barGap={2}>
+              <BarChart data={data} margin={COMPARISON_MARGIN} barGap={2}>
                 <CartesianGrid stroke={chartColors.grid} vertical={false} />
                 <XAxis dataKey="month" stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={12} />
                 <YAxis stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={11} tickFormatter={(v: number) => formatINRCompact(v * 100)} width={60} />
-                <Tooltip cursor={{ fill: "rgba(148,163,184,0.06)" }} content={({ active, payload, label }) => active && payload?.length ? <ChartTooltipBox title={String(label)} rows={payload.map((p) => ({ label: String(p.name), value: formatINR0(Number(p.value) * 100), color: String(p.color) }))} /> : null} />
-                <Bar dataKey="previous" name="FY 2024-25" fill="#334155" radius={[4, 4, 0, 0]} maxBarSize={18} />
-                <Bar dataKey="current" name="FY 2025-26" fill={chartColors.revenue} radius={[4, 4, 0, 0]} maxBarSize={18} />
+                <Tooltip cursor={CHART_CURSOR} content={({ active, payload, label }) => active && payload?.length ? <ChartTooltipBox title={String(label)} rows={payload.map((p) => ({ label: String(p.name), value: formatINR0(Number(p.value) * 100), color: String(p.color) }))} /> : null} />
+                <Bar dataKey="previous" name="FY 2024-25" fill="#334155" radius={BAR_RADIUS} maxBarSize={18} />
+                <Bar dataKey="current" name="FY 2025-26" fill={chartColors.revenue} radius={BAR_RADIUS} maxBarSize={18} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -126,10 +131,10 @@ export default function Analytics() {
           />
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={fc} margin={{ left: -8, right: 8, top: 8 }}>
+              <ComposedChart data={fc} margin={FORECAST_MARGIN}>
                 <CartesianGrid stroke={chartColors.grid} vertical={false} />
                 <XAxis dataKey="month" stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={12} />
-                <YAxis stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={11} tickFormatter={(v: number) => formatINRCompact(v * 100)} width={60} domain={["dataMin - 50000", "dataMax + 50000"]} />
+                <YAxis stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={11} tickFormatter={(v: number) => formatINRCompact(v * 100)} width={60} domain={FORECAST_DOMAIN} />
                 <Tooltip content={renderForecastTooltip} />
                 <Area dataKey="band" name="Range" stroke="none" fill={chartColors.forecast} fillOpacity={0.12} connectNulls />
                 <Line dataKey="actual" name="Actual" stroke={chartColors.revenue} strokeWidth={2} dot={{ r: 3 }} connectNulls />

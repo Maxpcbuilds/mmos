@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiPost } from "@/lib/api";
 import type { MessageOut } from "@/lib/auth";
@@ -91,6 +91,11 @@ function SidebarFooter({ collapsed, prefix, onNavigate }: { collapsed: boolean; 
 
 export default function AppShell() {
   const me = useMe();
+  const orgMeta = useMemo(() => {
+    if (!me.data) return "";
+    const organization = me.data.organization;
+    return [stateName(organization.state_code), organization.fy_label, organization.gstin ? `GSTIN ${organization.gstin}` : "GSTIN not added"].filter(Boolean).join(" · ");
+  }, [me.data]);
   if (me.isPending) {
     return (
       <div className="grid min-h-screen place-items-center bg-[#0B0F19]" data-testid="app-auth-loading">
@@ -100,7 +105,7 @@ export default function AppShell() {
   }
   if (me.isError) return <div className="min-h-screen bg-[#0B0F19] p-8" data-testid="session-unavailable"><Logo /><p className="mt-8 text-sm text-slate-300" data-testid="session-unavailable-message">We couldn't reach your secure session. Your private data remains hidden.</p><button onClick={() => me.refetch()} className="mt-4 text-sky-300" data-testid="session-retry">Try again</button></div>;
   if (!me.data) return <Navigate to="/login" replace />;
-  return <ShellLayout key={`${me.data.user.id}:${me.data.organization.id}`} orgName={me.data.organization.name} orgMeta={[stateName(me.data.organization.state_code), me.data.organization.fy_label, me.data.organization.gstin ? `GSTIN ${me.data.organization.gstin}` : "GSTIN not added"].filter(Boolean).join(" · ")} userName={me.data.user.name} userEmail={me.data.user.email} emailVerified={me.data.user.email_verified} />;
+  return <ShellLayout key={`${me.data.user.id}:${me.data.organization.id}`} orgName={me.data.organization.name} orgMeta={orgMeta} userName={me.data.user.name} userEmail={me.data.user.email} emailVerified={me.data.user.email_verified} />;
 }
 
 function VerifyBanner({ email }: { email: string }) {

@@ -66,46 +66,43 @@ function HeroVisual() {
   );
 }
 
-export default function Landing() {
-  const [open, setOpen] = useState(false);
+function LandingHeader({ open, onToggle, onClose }: { open: boolean; onToggle: () => void; onClose: () => void }) {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#0B0F19] text-slate-200">
-      {/* Nav */}
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-[#0B0F19]/75 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-5 lg:px-8">
-          <Logo />
-          <nav className="ml-6 hidden items-center gap-6 md:flex">
-            {navLinks.map((l) => (
-              <a key={l.id} href={l.href} data-testid={`nav-landing-${l.id}`} className="text-sm text-slate-400 transition-colors hover:text-white">{l.label}</a>
-            ))}
-            <Link to="/blueprint" data-testid="nav-landing-blueprint" className="text-sm text-slate-400 transition-colors hover:text-white">Blueprint</Link>
-          </nav>
-          <div className="ml-auto hidden items-center gap-3 md:flex">
-            <Link to="/login" data-testid="nav-landing-login" className={buttonVariants({ variant: "ghost", size: "sm" })}>Log in</Link>
-            <Link to="/register" data-testid="nav-landing-get-started" className={cn(buttonVariants({ size: "sm" }), "bg-sky-500 text-[#0B0F19] hover:bg-sky-400")}>Get started</Link>
-          </div>
-          <button className="ml-auto text-slate-300 md:hidden" onClick={() => setOpen((v) => !v)} data-testid="landing-mobile-menu-button" aria-label="Menu">
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-[#0B0F19]/75 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-5 lg:px-8">
+        <Logo />
+        <nav className="ml-6 hidden items-center gap-6 md:flex">
+          {navLinks.map((link) => <a key={link.id} href={link.href} data-testid={`nav-landing-${link.id}`} className="text-sm text-slate-400 transition-colors hover:text-white">{link.label}</a>)}
+          <Link to="/blueprint" data-testid="nav-landing-blueprint" className="text-sm text-slate-400 transition-colors hover:text-white">Blueprint</Link>
+        </nav>
+        <div className="ml-auto hidden items-center gap-3 md:flex">
+          <Link to="/login" data-testid="nav-landing-login" className={buttonVariants({ variant: "ghost", size: "sm" })}>Log in</Link>
+          <Link to="/register" data-testid="nav-landing-get-started" className={cn(buttonVariants({ size: "sm" }), "bg-sky-500 text-[#0B0F19] hover:bg-sky-400")}>Get started</Link>
         </div>
-        {open && (
-          <div className="border-t border-slate-800 bg-[#0B0F19] px-5 py-4 md:hidden" data-testid="landing-mobile-menu">
-            <div className="flex flex-col gap-3">
-              {navLinks.map((l) => (
-                <a key={l.id} href={l.href} onClick={() => setOpen(false)} className="text-sm text-slate-300">{l.label}</a>
-              ))}
-              <Link to="/blueprint" className="text-sm text-slate-300">Blueprint</Link>
-              <div className="flex gap-2 pt-2">
-                <Link to="/login" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "flex-1")}>Log in</Link>
-                <Link to="/register" className={cn(buttonVariants({ size: "sm" }), "flex-1 bg-sky-500 text-[#0B0F19]")}>Get started</Link>
-              </div>
+        <button className="ml-auto text-slate-300 md:hidden" onClick={onToggle} data-testid="landing-mobile-menu-button" aria-label="Menu">
+          {open ? <X className="size-5" /> : <Menu className="size-5" />}
+        </button>
+      </div>
+      {open && (
+        <div className="border-t border-slate-800 bg-[#0B0F19] px-5 py-4 md:hidden" data-testid="landing-mobile-menu">
+          <div className="flex flex-col gap-3">
+            {navLinks.map((link) => <a key={link.id} href={link.href} onClick={onClose} className="text-sm text-slate-300">{link.label}</a>)}
+            <Link to="/blueprint" className="text-sm text-slate-300">Blueprint</Link>
+            <div className="flex gap-2 pt-2">
+              <Link to="/login" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "flex-1")}>Log in</Link>
+              <Link to="/register" className={cn(buttonVariants({ size: "sm" }), "flex-1 bg-sky-500 text-[#0B0F19]")}>Get started</Link>
             </div>
           </div>
-        )}
-      </header>
+        </div>
+      )}
+    </header>
+  );
+}
 
-      {/* Hero */}
-      <section className="relative pt-28 pb-20 lg:pt-36 lg:pb-28">
+function HeroSection() {
+  const proofPoints = [["5", "AI agents"], ["₹0", "to start"], ["GST", "ready invoices"]];
+  return (
+    <section className="relative pt-28 pb-20 lg:pt-36 lg:pb-28">
         <div className="grid-bg absolute inset-0 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_70%_at_30%_-10%,rgba(56,189,248,0.14),transparent_60%),radial-gradient(ellipse_60%_50%_at_90%_10%,rgba(167,139,250,0.12),transparent_60%)]" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 lg:grid-cols-[1.1fr_1fr] lg:px-8">
@@ -132,11 +129,7 @@ export default function Landing() {
               </Link>
             </motion.div>
             <motion.div variants={fadeUp} className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-slate-800 pt-6">
-              {[
-                ["5", "AI agents"],
-                ["₹0", "to start"],
-                ["GST", "ready invoices"],
-              ].map(([v, l]) => (
+              {proofPoints.map(([v, l]) => (
                 <div key={l}>
                   <p className="font-heading text-2xl font-semibold text-white">{v}</p>
                   <p className="text-xs text-slate-500">{l}</p>
@@ -149,9 +142,12 @@ export default function Landing() {
           </motion.div>
         </div>
       </section>
+  );
+}
 
-      {/* Agents */}
-      <section id="agents" className="relative border-t border-slate-800/70 py-20 lg:py-28">
+function AgentsSection() {
+  return (
+    <section id="agents" className="relative border-t border-slate-800/70 py-20 lg:py-28">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
           <div className="max-w-2xl">
             <p className="eyebrow mb-3">Your AI workforce</p>
@@ -197,9 +193,12 @@ export default function Landing() {
           </motion.div>
         </div>
       </section>
+  );
+}
 
-      {/* Features */}
-      <section id="features" className="border-t border-slate-800/70 py-20 lg:py-28">
+function FeaturesSection() {
+  return (
+    <section id="features" className="border-t border-slate-800/70 py-20 lg:py-28">
         <div className="mx-auto grid max-w-7xl gap-12 px-5 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
           <div className="lg:sticky lg:top-28 lg:self-start">
             <p className="eyebrow mb-3">Everything in one place</p>
@@ -220,9 +219,12 @@ export default function Landing() {
           </div>
         </div>
       </section>
+  );
+}
 
-      {/* Pricing */}
-      <section id="pricing" className="border-t border-slate-800/70 py-20 lg:py-28">
+function PricingSection() {
+  return (
+    <section id="pricing" className="border-t border-slate-800/70 py-20 lg:py-28">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -267,9 +269,12 @@ export default function Landing() {
           <p className="mt-6 flex items-center gap-2 text-xs text-slate-500"><Lock className="size-3.5" /> Usage limits are indicative and will be finalised before launch. Paid plans become purchasable in Phase 7.</p>
         </div>
       </section>
+  );
+}
 
-      {/* FAQ */}
-      <section id="faq" className="border-t border-slate-800/70 py-20 lg:py-28">
+function FaqSection() {
+  return (
+    <section id="faq" className="border-t border-slate-800/70 py-20 lg:py-28">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
           <div>
             <p className="eyebrow mb-3">FAQ</p>
@@ -285,9 +290,12 @@ export default function Landing() {
           </Accordion>
         </div>
       </section>
+  );
+}
 
-      {/* CTA + footer */}
-      <footer className="border-t border-slate-800/70">
+function LandingFooter() {
+  return (
+    <footer className="border-t border-slate-800/70">
         <div className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
           <div className="relative overflow-hidden rounded-3xl border border-slate-800 bg-[#111827] p-8 sm:p-12">
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_100%_0%,rgba(167,139,250,0.14),transparent_60%),radial-gradient(ellipse_50%_70%_at_0%_100%,rgba(56,189,248,0.12),transparent_60%)]" />
@@ -335,6 +343,20 @@ export default function Landing() {
           <p className="mt-12 border-t border-slate-800 pt-6 text-xs text-slate-600">© 2026 MAXIMUMOS · Phase 1 preview. All business data shown is fictional sample data.</p>
         </div>
       </footer>
+  );
+}
+
+export default function Landing() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-[#0B0F19] text-slate-200">
+      <LandingHeader open={open} onToggle={() => setOpen((value) => !value)} onClose={() => setOpen(false)} />
+      <HeroSection />
+      <AgentsSection />
+      <FeaturesSection />
+      <PricingSection />
+      <FaqSection />
+      <LandingFooter />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Search, UserPlus, Phone, Mail, MapPin, Building2, CalendarClock, Info, Pencil, Trash2, Loader2 } from "lucide-react";
@@ -61,14 +61,12 @@ function CustomerFormDialog({ open, onOpenChange, editing, onSaved }: { open: bo
   const qc = useQueryClient();
   const [f, setF] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [lastOpen, setLastOpen] = useState(false);
-  if (open !== lastOpen) {
-    setLastOpen(open);
+  useEffect(() => {
     if (open) {
       setF(editing ? toForm(editing) : emptyForm);
       setErrors({});
     }
-  }
+  }, [editing, open]);
   const set = (k: keyof FormState) => (v: string) => setF((s) => ({ ...s, [k]: v }));
 
   const save = useMutation({
@@ -145,6 +143,7 @@ function CustomerDetail({ customer, onClose, onEdit }: { customer: CustomerOut |
   const [noteType, setNoteType] = useState<string>("note");
   const [note, setNote] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const location = useMemo(() => customer ? [customer.city, stateName(customer.state_code)].filter(Boolean).join(", ") : "", [customer]);
 
   const addNote = useMutation({
     mutationFn: (id: string) => apiPost<CustomerOut>(`/customers/${id}/notes`, { type: noteType, note: note.trim() }),
@@ -194,7 +193,7 @@ function CustomerDetail({ customer, onClose, onEdit }: { customer: CustomerOut |
               <div className="flex flex-col gap-2.5 text-sm text-slate-300">
                 <p className="flex items-center gap-2" data-testid="customer-detail-email"><Mail className="size-4 text-slate-500" />{customer.email}</p>
                 <p className="flex items-center gap-2" data-testid="customer-detail-phone"><Phone className="size-4 text-slate-500" />+91 {customer.phone.slice(0, 5)} {customer.phone.slice(5)}</p>
-                <p className="flex items-center gap-2" data-testid="customer-detail-location"><MapPin className="size-4 text-slate-500" />{[customer.city, stateName(customer.state_code)].filter(Boolean).join(", ")}</p>
+                <p className="flex items-center gap-2" data-testid="customer-detail-location"><MapPin className="size-4 text-slate-500" />{location}</p>
                 <p className="flex items-center gap-2"><Building2 className="size-4 text-slate-500" /><span className="font-mono text-xs">{customer.gstin ?? "Unregistered (no GSTIN)"}</span></p>
                 <p className="flex items-center gap-2" data-testid="customer-detail-followup"><CalendarClock className="size-4 text-slate-500" />Next follow-up: {customer.next_follow_up ? formatDate(customer.next_follow_up) : "—"}</p>
               </div>

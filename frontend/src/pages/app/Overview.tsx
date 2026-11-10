@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { TrendingUp, Wallet, Receipt, PiggyBank, ArrowRight, CalendarClock, CheckCircle2, Circle } from "lucide-react";
@@ -91,8 +92,8 @@ export default function Overview() {
   const org = useDemo("organization", demoApi.organization);
   const monthly = useDemo("monthly", demoApi.monthly);
   const invoices = useDemo("invoices", demoApi.invoices);
-  const s = financeSummary();
-  const chart = monthly.map((m) => ({ month: m.month, revenue: m.revenue_paise / 100, expenses: m.expenses_paise / 100 }));
+  const s = useMemo(() => financeSummary(), []);
+  const chart = useMemo(() => monthly.map((month) => ({ month: month.month, revenue: month.revenue_paise / 100, expenses: month.expenses_paise / 100 })), [monthly]);
   if (!me) return null;
 
   return (

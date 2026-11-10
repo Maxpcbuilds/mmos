@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/common";
 import { Field, inputCls } from "@/components/fields";
-import { FormError } from "@/pages/Auth";
+import { FormError } from "@/components/auth/AuthForms";
 import { apiPost } from "@/lib/api";
 import { ME_KEY, errorMessage } from "@/lib/auth";
 import type { MessageOut } from "@/lib/auth";

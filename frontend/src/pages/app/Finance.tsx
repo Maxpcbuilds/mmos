@@ -20,6 +20,9 @@ const newDraftLine = (): DraftLine => ({ uid: `line-${++draftSeq}`, description:
 const GST_OPTIONS = ["0", "5", "12", "18", "28"].map((r) => ({ value: r, label: `${r}%` }));
 
 const statusFilters: (InvoiceStatus | "all")[] = ["all", "paid", "partial", "overdue", "sent", "draft"];
+const AGE_COLORS = ["#38BDF8", "#A78BFA", "#FBBF24", "#FB923C", "#F87171"];
+const AGEING_CHART_MARGIN = { left: -8, right: 4 };
+const CHART_CURSOR = { fill: "rgba(148,163,184,0.06)" };
 
 function InvoicePreview({ invoice, onClose }: { invoice: Invoice | null; onClose: () => void }) {
   const org = useDemo("organization", demoApi.organization);
@@ -207,11 +210,12 @@ export default function Finance() {
   const [filter, setFilter] = useState<InvoiceStatus | "all">("all");
   const [preview, setPreview] = useState<Invoice | null>(null);
   const [creating, setCreating] = useState(false);
-  const ageing = ageingBuckets();
-  const byCat = expensesByCategory();
+  const ageing = useMemo(() => ageingBuckets(), []);
+  const byCat = useMemo(() => expensesByCategory(), []);
   const maxCat = Math.max(...byCat.map((c) => c.amount_paise));
-  const list = invoices.filter((i) => filter === "all" || i.status === filter);
-  const ageColors = ["#38BDF8", "#A78BFA", "#FBBF24", "#FB923C", "#F87171"];
+  const list = useMemo(() => invoices.filter((invoice) => filter === "all" || invoice.status === filter), [filter, invoices]);
+  const overdueInvoiceCount = useMemo(() => invoices.filter((invoice) => invoice.status === "overdue").length, [invoices]);
+  const ageingChartData = useMemo(() => ageing.map((bucket) => ({ ...bucket, amount: bucket.amount_paise / 100 })), [ageing]);
 
   return (
     <div>
@@ -223,7 +227,7 @@ export default function Finance() {
       />
       <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard testId="finance-fy-revenue" label={`Revenue · ${org.fy_label}`} value={formatINRCompact(s.fy_revenue_paise)} icon={TrendingUp} hint={formatINR0(s.fy_revenue_paise)} />
-        <StatCard testId="finance-outstanding" label="Outstanding receivables" value={formatINR0(s.outstanding_paise)} icon={Wallet} delta={`${invoices.filter((i) => i.status === "overdue").length} overdue invoices`} tone="warn" />
+        <StatCard testId="finance-outstanding" label="Outstanding receivables" value={formatINR0(s.outstanding_paise)} icon={Wallet} delta={`${overdueInvoiceCount} overdue invoices`} tone="warn" />
         <StatCard testId="finance-overdue" label="Overdue" value={formatINR0(s.overdue_paise)} icon={AlertTriangle} tone="down" delta="Needs follow-up" />
         <StatCard testId="finance-gst" label="GST · output vs input (sample)" value={formatINR0(s.output_gst_paise - s.input_gst_paise)} icon={Landmark} hint={`Out ${formatINRCompact(s.output_gst_paise)} · ITC ${formatINRCompact(s.input_gst_paise)}`} />
       </motion.div>
@@ -267,13 +271,13 @@ export default function Finance() {
               <PanelTitle title="Outstanding ageing" sub={`Days past due as of ${formatDate(org.as_of)}`} />
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={ageing.map((a) => ({ ...a, amount: a.amount_paise / 100 }))} margin={{ left: -8, right: 4 }}>
+                  <BarChart data={ageingChartData} margin={AGEING_CHART_MARGIN}>
                     <CartesianGrid stroke={chartColors.grid} vertical={false} />
                     <XAxis dataKey="bucket" stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={10} interval={0} />
                     <YAxis stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={10} tickFormatter={(v: number) => formatINRCompact(v * 100)} width={56} />
-                    <Tooltip cursor={{ fill: "rgba(148,163,184,0.06)" }} content={({ active, payload, label }) => active && payload?.length ? <ChartTooltipBox title={String(label)} rows={[{ label: "Due", value: formatINR0(Number(payload[0].value) * 100) }]} /> : null} />
+                    <Tooltip cursor={CHART_CURSOR} content={({ active, payload, label }) => active && payload?.length ? <ChartTooltipBox title={String(label)} rows={[{ label: "Due", value: formatINR0(Number(payload[0].value) * 100) }]} /> : null} />
                     <Bar dataKey="amount" radius={[6, 6, 0, 0]} maxBarSize={42}>
-                      {ageing.map((a, i) => <Cell key={a.bucket} fill={ageColors[i]} />)}
+                      {ageing.map((a, i) => <Cell key={a.bucket} fill={AGE_COLORS[i]} />)}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>

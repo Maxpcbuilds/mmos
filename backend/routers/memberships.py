@@ -172,8 +172,11 @@ async def accept(body: TokenIn, user=Depends(get_current_user)):
         await db.sessions.update_one({'token_hash': user['_session_hash']}, {'$set': {'org_id': row['org_id']}}, session=session)
         await audit(row['org_id'], user['id'], 'invitation.accepted', session=session)
         return {**user, 'org_id': row['org_id'], 'role': row['role']}
+    context = None
     try:
         context = await transaction(join)
     except DuplicateKeyError:
         raise HTTPException(409, 'You already belong to this business.')
+    if context is None:
+        raise HTTPException(500, 'Unable to activate this business membership.')
     return await me_out(context)
