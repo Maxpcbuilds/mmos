@@ -28,6 +28,17 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("org_id", ASCENDING), ("created_at", DESCENDING)], name="org_created"),
         IndexModel([('org_id', ASCENDING), ('id', ASCENDING)], name='org_id'),
     ],
+    'invoices': [
+        IndexModel([('id', ASCENDING)], name='id_unique', unique=True),
+        IndexModel([('org_id', ASCENDING), ('issue_date', DESCENDING)], name='org_issue_date'),
+        IndexModel([('org_id', ASCENDING), ('customer_id', ASCENDING), ('issue_date', DESCENDING)], name='org_customer_issue_date'),
+        IndexModel([('org_id', ASCENDING), ('number', ASCENDING)], name='org_number_unique', unique=True),
+    ],
+    'invoice_counters': [IndexModel([('org_id', ASCENDING), ('fy', ASCENDING)], name='org_fy_unique', unique=True)],
+    'expenses': [
+        IndexModel([('id', ASCENDING)], name='id_unique', unique=True),
+        IndexModel([('org_id', ASCENDING), ('date', DESCENDING)], name='org_date'),
+    ],
     "login_attempts": [
         IndexModel([("email", ASCENDING), ("client_ip", ASCENDING), ("at", DESCENDING)], name="email_client_ip_at"),
         IndexModel([("at", ASCENDING)], name="at_ttl", expireAfterSeconds=86400),
@@ -83,6 +94,8 @@ async def initialize_database():
         'organizations': {'id': 'string', 'name': 'string', 'owner_user_id': 'string'},
         'memberships': {'id': 'string', 'org_id': 'string', 'user_id': 'string', 'role': 'string'},
         'customers': {'id': 'string', 'org_id': 'string', 'name': 'string'},
+        'invoices': {'id': 'string', 'org_id': 'string', 'number': 'string', 'customer_id': 'string', 'total_paise': ['int', 'long']},
+        'expenses': {'id': 'string', 'org_id': 'string', 'vendor': 'string', 'amount_paise': ['int', 'long']},
         'sessions': {'token_hash': 'string', 'user_id': 'string', 'org_id': 'string', 'csrf_hash': 'string', 'expires_at': 'date'},
         'invitations': {'id': 'string', 'org_id': 'string', 'email': 'string', 'role': 'string', 'expires_at': 'date'},
         'subscriptions': {'org_id': 'string', 'plan': 'string', 'status': 'string'},

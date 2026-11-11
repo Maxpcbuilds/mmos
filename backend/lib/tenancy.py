@@ -13,3 +13,5 @@ def require_roles(*roles: str):
 
 manage_business = require_roles('owner', 'admin')
 manage_customers = require_roles('owner', 'admin', 'staff')
+manage_finance = require_roles('owner', 'admin', 'accountant')
+read_customers = require_roles('owner', 'admin', 'staff', 'accountant')

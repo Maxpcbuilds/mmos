@@ -9,7 +9,8 @@ Full architecture: `frontend/src/content/blueprint.md` (Blueprint Rev 3.1), rend
   strict per-business data isolation, multi-business membership, Owner/Admin/Staff/Accountant RBAC, audit log,
   email verification + password reset + team invitations via Emergent-managed email (Resend).
 - Phase 3 (Built): Customers CRUD, lead/retainer/project/inactive segmentation, search, follow-up dates, and customer activity notes.
-- Still SAMPLE data (labelled): Overview KPIs/chart/AI recs/recent invoices, AI Assistant, Finance, Sales Analytics,
+- Phase 4 (Built): tenant-scoped, server-numbered invoices with integer-paise GST calculations, send/payment state changes, expense records and cash/GST summaries. Statutory reporting, PDF/email delivery, e-invoicing and payment-gateway reconciliation remain future work.
+- Still SAMPLE data (labelled): Overview KPIs/chart/AI recs/recent invoices, AI Assistant, Sales Analytics,
   Automations, Reports, Settings → billing/notifications. Topbar badge `sample-sections-badge`.
 
 ## Auth
@@ -29,7 +30,7 @@ Full architecture: `frontend/src/content/blueprint.md` (Blueprint Rev 3.1), rend
 ## Data isolation and roles
 - The active `org_id` is read from the opaque server session and revalidated against a live membership on every request; request bodies never choose tenant context.
 - Every customer query filters by the server-verified `org_id`; a record ID from another organization returns 404. Customer responses never include `org_id`.
-- Owner: full business/team/customer management. Admin: business and customer management; manages Staff/Accountant access. Staff: customer management with read-only business profile. Accountant: read-only business profile; customer access denied until finance permissions ship.
+- Owner: full business/team/customer/finance management. Admin: business, customer and finance management; manages Staff/Accountant access. Staff: customer management with read-only business profile and no finance access. Accountant: read-only business profile, read-only customer access for invoice selection, and finance access; customer writes remain denied.
 - Users can belong to multiple organizations and switch only through a membership ID that is verified server-side against their user ID. Organization creation, switching, invitations, membership changes, registration, password reset, and customer write + audit pairs use MongoDB transactions.
 
 ## Data model (Mongo, string uuid `id`)
@@ -40,6 +41,8 @@ Full architecture: `frontend/src/content/blueprint.md` (Blueprint Rev 3.1), rend
 - invitations: id, org_id, normalized email, role, sha256 token hash, inviter_id, status, expiry, delivery
 - subscriptions: one row per org, prepared with Free plan and no live gateway until Phase 7
 - customers: id, org_id, name, contact_person, email, phone (10 digits), city, state_code, gstin, segment (retainer|project|lead|inactive), source, next_follow_up (YYYY-MM-DD|null), notes[{id,date,type(call|email|meeting|note),note}], created_at, updated_at
+- invoices: id, org_id, customer snapshot, FY-scoped sequential number, server-calculated integer-paise line/tax/totals, draft/sent/partial/paid/overdue status, and append-only recorded payments
+- expenses: id, org_id, date, vendor, category, amount/gst in integer paise, payment method, note, timestamps
 - audit_logs: id, org_id, user_id, action, detail, at
 - login_attempts: email, client_ip, at (TTL 1 day; lockout lookup index on email + client_ip + at), password_resets (TTL)
 
@@ -50,7 +53,7 @@ Full architecture: `frontend/src/content/blueprint.md` (Blueprint Rev 3.1), rend
 - `GET/POST /api/v1/customers`, `GET/PUT/DELETE /api/v1/customers/{id}`, `POST /api/v1/customers/{id}/notes`.
 
 ## Screens wired to real data
-Overview (greeting, getting-started checklist, upcoming follow-ups), Customers (role-gated), Settings → Organizations, Business profile, Team & roles, Security activity, top-bar organization switcher, user role/identity, sign out, verify-email banner, invitation acceptance.
+Overview (greeting, getting-started checklist, upcoming follow-ups), Customers (role-gated), Finance (live invoices, payments, expenses and summaries), Settings → Organizations, Business profile, Team & roles, Security activity, top-bar organization switcher, user role/identity, sign out, verify-email banner, invitation acceptance.
 
 ## Email
 Emergent managed Resend; `EMERGENT_EMAIL_KEY`, `EMAIL_FROM_NAME=MAXIMUMOS` in backend/.env. Only verification + reset templates, server-side, recipient = account email. Note: `@example.com` recipients are blocked by the provider (logged, flow still returns 200); `delivered@resend.dev` works for tests.

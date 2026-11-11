@@ -42,5 +42,5 @@ export const CUSTOMERS_KEY = ["customers"] as const;
 
 export function useCustomers() {
   const me = useMe().data;
-  return useQuery({ queryKey: [...CUSTOMERS_KEY, me?.user.id, me?.organization.id], queryFn: () => apiGet<CustomerOut[]>("/customers"), enabled: !!me && me.user.role !== 'accountant' });
+  return useQuery({ queryKey: [...CUSTOMERS_KEY, me?.user.id, me?.organization.id], queryFn: () => apiGet<CustomerOut[]>("/customers"), enabled: !!me });
 }

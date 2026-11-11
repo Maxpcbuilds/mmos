@@ -9,7 +9,7 @@ from lib.audit import audit
 from lib.dates import today_iso
 from lib.db import db, transaction
 from lib.security import get_current_user
-from lib.tenancy import manage_customers
+from lib.tenancy import manage_customers, read_customers
 from models.customer import CustomerIn, CustomerOut, NoteIn
 
 router = APIRouter(prefix="/customers", tags=["customers"])
@@ -33,7 +33,7 @@ async def _get_owned(customer_id: str, org_id: str) -> dict:
 
 
 @router.get("", response_model=list[CustomerOut])
-async def list_customers(user: dict = Depends(manage_customers)):
+async def list_customers(user: dict = Depends(read_customers)):
     return await db.customers.find({"org_id": user["org_id"]}, PROJ).sort("created_at", -1).to_list(2000)
 
 

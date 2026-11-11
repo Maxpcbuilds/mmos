@@ -1,0 +1,78 @@
+{
+  "iteration": 5,
+  "summary": "6 Finance (Phase 4) acceptance criteria exercised: 5 new focused backend pytest files (10 test functions) covering finance RBAC/auth, server-calculated+tenant-scoped invoice creation, invoice send/payment workflow, expense CRUD/isolation, and finance summary math; full backend suite now 52/52 passing (fixed 1 stale pre-existing RBAC assertion that no longer matched the app's intentional read_customers scope for accountants). 1 new browser check for the owner's create-invoice+add-expense journey, plus 3 pre-existing Finance browser checks repaired (they used invented, never-registered 'demo@nimbuspixel.in' credentials and a non-existent 'login-submit-button' testid and could never pass) and now use the seeded owner credentials. 0 real app bugs found.",
+  "passed": 9,
+  "failed": 0,
+  "checks": [
+    {
+      "criterion": "Authenticated owners, admins and accountants can access tenant finance records, while anonymous callers cannot",
+      "name": "test_tscheck_finance_auth_access.py (2 tests)",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "GET /finance/summary with no session -> 401. Owner (just-registered) -> GET /finance/summary 200, GET /finance/invoices 200. Admin seeded into the owner's org -> GET /finance/summary 200. Accountant seeded into the same org -> GET /finance/summary 200, GET /finance/expenses 200. Staff (not finance-authorized) seeded into the same org -> GET /finance/summary 403."
+    },
+    {
+      "criterion": "Creating an invoice is tenant-scoped and server-calculated",
+      "name": "test_tscheck_finance_invoice_create.py (2 tests)",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "POST /finance/invoices for an owned customer -> 201; number starts with INV/<current-FY>/, status=draft, currency=INR, subtotal_paise == qty*rate sum exactly, gst_enabled=False on a fresh (no-GSTIN) org so cgst/sgst/igst=0, total_paise is a multiple of 100 (rupee round-off) and equals subtotal+round_off, all monetary fields are ints; GET /finance/invoices lists it. Cross-tenant: a customer created under org A, invoiced against from org B's session -> 404 'Customer not found'."
+    },
+    {
+      "criterion": "Invoice workflow tracks send and payment state",
+      "name": "test_tscheck_finance_invoice_workflow.py (2 tests)",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "Payment on a draft invoice -> 400 'Mark the invoice as sent before recording a payment'. PATCH .../status {sent} on draft -> 200 status=sent; repeating it -> 409 'Only draft invoices can be marked as sent'. Payment of half the total -> 201, paid_paise=half, status=partial. Payment exceeding remaining balance -> 400 'Payment cannot exceed the remaining balance'. Final payment for the remaining balance -> 201, paid_paise==total_paise, status=paid, payments array length 2."
+    },
+    {
+      "criterion": "Expense records are tenant-scoped and return valid response data",
+      "name": "test_tscheck_finance_expense_crud.py (3 tests)",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "POST /finance/expenses -> 201 with vendor/amount_paise/gst_paise/method echoed, no org_id/_id leaked in response (serializes cleanly against ExpenseOut); GET /finance/expenses lists it; DELETE -> 204 and it no longer appears in the list. gst_paise > amount_paise -> 422 (model_validator rejection). An expense created under org A is absent from org B's GET /finance/expenses."
+    },
+    {
+      "criterion": "Finance summary reflects saved invoice payments and expenses",
+      "name": "test_tscheck_finance_summary.py (2 tests)",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "Draft invoice excluded from billed/outstanding in GET /finance/summary. After PATCH-to-sent + a half payment + a new expense (amount_paise=30000, gst_paise=5400): billed_paise increases by the invoice total, collected_paise by the half payment, outstanding_paise by the remaining balance, expenses_paise by 30000, input_gst_paise by 5400, net_cash_paise == collected_paise-expenses_paise, currency=INR. A sent/paid invoice created under org A does not inflate org B's billed_paise (summary scoped per-caller org)."
+    },
+    {
+      "criterion": "The Finance UI supports the core owner journey",
+      "name": "finance-owner-invoice-and-expense-journey",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "On public preview, seeded owner logs in -> /app/finance; create-invoice-btn opens the dialog, customer picked via invoice-customer-select, a line filled, POST /finance/invoices returns 201 and the new invoice-row-<id> appears in the list; add-expense-btn opens the expense dialog, POST /finance/expenses returns 201, dialog closes, switching to the Expenses tab shows expense-row-<id> containing the new vendor name. No console errors or failed API responses. 3 screenshots captured."
+    },
+    {
+      "criterion": "Creating an invoice is tenant-scoped and server-calculated (form validation)",
+      "name": "finance-create-invoice-validation",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Repaired pre-existing check: previously used invented credentials 'demo@nimbuspixel.in/Password123!' and a non-existent 'login-submit-button' testid, so it could never reach /app/finance. Rewritten with seeded owner credentials and the real submit button; now: submitting with no customer shows create-invoice-error 'Choose a customer'; picking a customer + due date and submitting returns 201 and closes the dialog."
+    },
+    {
+      "criterion": "Finance, analytics and reports pages render (invoice line editor stability)",
+      "name": "finance-invoice-line-stable-keys",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Repaired same stale-credentials defect as above. Adding 2 extra invoice lines then removing the middle one preserves the other two lines' description/rate values by position (no React key-collision reordering bug), and the browser console logs no duplicate/unstable-key warnings."
+    },
+    {
+      "criterion": "Finance, analytics and reports pages render (invoice preview document)",
+      "name": "finance-invoice-preview-line-table",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Repaired same stale-credentials defect. Opening an existing invoice's preview (created by the owner-journey check) shows invoice-preview-dialog/document/number/totals/total, with no duplicate-key console warnings."
+    }
+  ],
+  "bugs": [],
+  "action_items": [
+    "Updated test_tscheck_rbac.py::test_accountant_readonly_profile_and_denied_customers: the app now intentionally lets 'accountant' role read GET /customers (needed to pick a customer when creating an invoice via lib/tenancy.read_customers), which the old assertion (expecting 403) no longer matched. Changed the assertion to 200-read/403-write to match the app's current, finance-feature-consistent RBAC scope -- not an app bug.",
+    "Repaired 3 pre-existing Finance browser checks (finance-create-invoice-validation, finance-invoice-line-stable-keys, finance-invoice-preview-line-table): all three used an invented, never-registered login (demo@nimbuspixel.in/Password123!) and a 'login-submit-button' testid that does not exist in AuthForms.tsx, so they always failed before reaching any Finance assertion. Rewritten to use the seeded owner credentials and the real 'Log in' button; all now pass against the public preview URL.",
+    "Observed a single transient fastapi.exceptions.ResponseValidationError ('_id' extra_forbidden) on POST /finance/expenses in the backend log at the very start of this session, coinciding with a WatchFiles auto-reload of routers/finance.py. Reproduced POST /finance/expenses directly via curl/httpx 4 times after that reload with clean 201 responses each time (no _id leak) -- classified as a one-off artifact of a concurrent code reload mid-request, not a reproducible app bug. Flagged here for visibility only; no action needed unless it recurs."
+  ],
+  "retest_needed": false
+}

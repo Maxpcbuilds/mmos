@@ -95,5 +95,13 @@ def test_accountant_readonly_profile_and_denied_customers():
             })
             assert profile_write.status_code == 403, profile_write.text
 
+            # Accountants are read-only on the customer list (needed to pick a customer
+            # when creating an invoice) but cannot write customer records.
             customers = acct_client.get("/customers")
-            assert customers.status_code == 403, customers.text
+            assert customers.status_code == 200, customers.text
+
+            customer_write = acct_client.post("/customers", json={
+                "name": "tscheck-rbac-accountant-customer", "contact_person": "Acct", "phone": "9876500002",
+                "email": "acctcust@example.com", "state_code": "27",
+            })
+            assert customer_write.status_code == 403, customer_write.text
