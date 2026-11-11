@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiPost } from "@/lib/api";
 import type { MessageOut } from "@/lib/auth";
@@ -91,11 +91,10 @@ function SidebarFooter({ collapsed, prefix, onNavigate }: { collapsed: boolean; 
 
 export default function AppShell() {
   const me = useMe();
-  const orgMeta = useMemo(() => {
-    if (!me.data) return "";
-    const organization = me.data.organization;
-    return [stateName(organization.state_code), organization.fy_label, organization.gstin ? `GSTIN ${organization.gstin}` : "GSTIN not added"].filter(Boolean).join(" · ");
-  }, [me.data]);
+  const organization = me.data?.organization;
+  const orgMeta = organization
+    ? [stateName(organization.state_code), organization.fy_label, organization.gstin ? `GSTIN ${organization.gstin}` : "GSTIN not added"].filter(Boolean).join(" · ")
+    : "";
   if (me.isPending) {
     return (
       <div className="grid min-h-screen place-items-center bg-[#0B0F19]" data-testid="app-auth-loading">

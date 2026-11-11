@@ -23,6 +23,9 @@ const statusFilters: (InvoiceStatus | "all")[] = ["all", "paid", "partial", "ove
 const AGE_COLORS = ["#38BDF8", "#A78BFA", "#FBBF24", "#FB923C", "#F87171"];
 const AGEING_CHART_MARGIN = { left: -8, right: 4 };
 const CHART_CURSOR = { fill: "rgba(148,163,184,0.06)" };
+const BAR_RADIUS: [number, number, number, number] = [6, 6, 0, 0];
+const CATEGORY_BAR_INITIAL = { width: 0 };
+const CATEGORY_BAR_TRANSITION = { duration: 0.6 };
 
 function InvoicePreview({ invoice, onClose }: { invoice: Invoice | null; onClose: () => void }) {
   const org = useDemo("organization", demoApi.organization);
@@ -276,7 +279,7 @@ export default function Finance() {
                     <XAxis dataKey="bucket" stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={10} interval={0} />
                     <YAxis stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={10} tickFormatter={(v: number) => formatINRCompact(v * 100)} width={56} />
                     <Tooltip cursor={CHART_CURSOR} content={({ active, payload, label }) => active && payload?.length ? <ChartTooltipBox title={String(label)} rows={[{ label: "Due", value: formatINR0(Number(payload[0].value) * 100) }]} /> : null} />
-                    <Bar dataKey="amount" radius={[6, 6, 0, 0]} maxBarSize={42}>
+                    <Bar dataKey="amount" radius={BAR_RADIUS} maxBarSize={42}>
                       {ageing.map((a, i) => <Cell key={a.bucket} fill={AGE_COLORS[i]} />)}
                     </Bar>
                   </BarChart>
@@ -316,7 +319,7 @@ export default function Finance() {
                   <div key={c.category}>
                     <div className="mb-1 flex justify-between text-xs"><span className="text-slate-300">{c.category}</span><span className="font-mono text-slate-400">{formatINR0(c.amount_paise)}</span></div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
-                      <motion.div initial={{ width: 0 }} animate={{ width: `${(c.amount_paise / maxCat) * 100}%` }} transition={{ duration: 0.6 }} className="h-full rounded-full bg-gradient-to-r from-red-400/80 to-amber-300/80" />
+                      <motion.div initial={CATEGORY_BAR_INITIAL} animate={{ width: `${(c.amount_paise / maxCat) * 100}%` }} transition={CATEGORY_BAR_TRANSITION} className="h-full rounded-full bg-gradient-to-r from-red-400/80 to-amber-300/80" />
                     </div>
                   </div>
                 ))}

@@ -30,6 +30,7 @@ const FORECAST_MARGIN = { left: -8, right: 8, top: 8 };
 const CHART_CURSOR = { fill: "rgba(148,163,184,0.06)" };
 const BAR_RADIUS: [number, number, number, number] = [4, 4, 0, 0];
 const FORECAST_DOMAIN = ["dataMin - 50000", "dataMax + 50000"];
+const LINE_DOT = { r: 3 };
 
 export default function Analytics() {
   const monthly = useDemo("monthly", demoApi.monthly);
@@ -137,8 +138,8 @@ export default function Analytics() {
                 <YAxis stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={11} tickFormatter={(v: number) => formatINRCompact(v * 100)} width={60} domain={FORECAST_DOMAIN} />
                 <Tooltip content={renderForecastTooltip} />
                 <Area dataKey="band" name="Range" stroke="none" fill={chartColors.forecast} fillOpacity={0.12} connectNulls />
-                <Line dataKey="actual" name="Actual" stroke={chartColors.revenue} strokeWidth={2} dot={{ r: 3 }} connectNulls />
-                <Line dataKey="forecast" name="Forecast" stroke={chartColors.forecast} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls />
+                <Line dataKey="actual" name="Actual" stroke={chartColors.revenue} strokeWidth={2} dot={LINE_DOT} connectNulls />
+                <Line dataKey="forecast" name="Forecast" stroke={chartColors.forecast} strokeWidth={2} strokeDasharray="5 4" dot={LINE_DOT} connectNulls />
               </ComposedChart>
             </ResponsiveContainer>
           </div>

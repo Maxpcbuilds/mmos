@@ -7,6 +7,10 @@ import type { AgentKey } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
+const meterInitial = { width: 0 };
+const meterTransition = { duration: 0.8, ease: "easeOut" } as const;
+const messageInitial = { opacity: 0, y: 8 };
+
 export default function Assistant() {
   const [agent, setAgent] = useState<AgentKey>("business");
   const active = agents.find((a) => a.key === agent)!;
@@ -53,7 +57,7 @@ export default function Assistant() {
             </div>
             <p className="mt-3 font-mono text-xl text-white" data-testid="ai-usage-value">{aiUsage.requests_used}<span className="text-sm text-slate-500"> / {aiUsage.requests_limit} requests</span></p>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
-              <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease: "easeOut" }} className="h-full rounded-full bg-gradient-to-r from-sky-400 to-violet-400" />
+              <motion.div initial={meterInitial} animate={{ width: `${pct}%` }} transition={meterTransition} className="h-full rounded-full bg-gradient-to-r from-sky-400 to-violet-400" />
             </div>
             <p className="mt-2 text-[11px] text-slate-500">{aiUsage.plan} · monthly limits enforced server-side from Phase 5</p>
           </Panel>
@@ -72,7 +76,7 @@ export default function Assistant() {
             {sampleConversation.map((m, i) => (
               <motion.div
                 key={m.id}
-                initial={{ opacity: 0, y: 8 }}
+                initial={messageInitial}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.08, duration: 0.3 }}
                 className={cn("flex gap-3", m.role === "user" && "flex-row-reverse")}

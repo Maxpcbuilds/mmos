@@ -7,6 +7,7 @@ import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { AgentIcon, Logo } from "@/components/common";
 import { EMPTY_AUTH_FORM, LoginForm, RegisterForm } from "@/components/auth/AuthForms";
+import type { AuthFormState } from "@/components/auth/AuthForms";
 import { agents, plans } from "@/lib/demo-data";
 import { EMAIL_REGEX, GSTIN_REGEX, passwordStrength } from "@/lib/format";
 import { apiPost } from "@/lib/api";
@@ -14,16 +15,57 @@ import { ME_KEY, errorMessage, useMe } from "@/lib/auth";
 import type { MeOut, RegisterIn } from "@/lib/auth";
 import { beginSession } from "@/lib/session";
 
+const pageEnter = { opacity: 0, y: 12 };
+const pageVisible = { opacity: 1, y: 0 };
+const pageTransition = { duration: 0.35 };
+
+const authCopy = {
+  login: { eyebrow: "Welcome back", heading: "Your dashboard is waiting.", title: "Log in", prompt: "New to MAXIMUMOS? ", switchLabel: "Create a free account" },
+  register: { eyebrow: "Hire your AI workforce", heading: "One business. A smarter foundation.", title: "Create your account", prompt: "Already have an account? ", switchLabel: "Log in" },
+} as const;
+
+function validateAuthForm(mode: "login" | "register", form: AuthFormState): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!EMAIL_REGEX.test(form.email.trim())) errors.email = "Enter a valid email address";
+  if (mode === "login") {
+    if (!form.password) errors.password = "Enter your password";
+    return errors;
+  }
+  if (form.business.trim().length < 2) errors.business = "Business name is required";
+  if (form.owner.trim().length < 2) errors.owner = "Your name is required";
+  if (!form.type) errors.type = "Choose your business type";
+  if (form.gstin && !GSTIN_REGEX.test(form.gstin.trim().toUpperCase())) errors.gstin = "GSTIN format looks wrong (e.g. 29ABCPN1234F1Z5)";
+  if (passwordStrength(form.password) < 3) errors.password = "Use 8+ characters with upper & lower case and a number";
+  if (form.confirm !== form.password) errors.confirm = "Passwords do not match";
+  if (!form.terms) errors.terms = "Please accept the terms to continue";
+  return errors;
+}
+
+function sendAuthRequest(mode: "login" | "register", form: AuthFormState, plan: (typeof plans)[number] | undefined): Promise<MeOut> {
+  if (mode === "login") return apiPost<MeOut>("/auth/login", { email: form.email.trim(), password: form.password });
+  const body: RegisterIn = {
+    business_name: form.business.trim(),
+    owner_name: form.owner.trim(),
+    email: form.email.trim(),
+    business_type: form.type,
+    gstin: form.gstin.trim() ? form.gstin.trim().toUpperCase() : null,
+    password: form.password,
+    plan: plan ? (plan.key as RegisterIn["plan"]) : "free",
+  };
+  return apiPost<MeOut>("/auth/register", body);
+}
+
 function SidePanel({ mode }: { mode: "login" | "register" }) {
+  const copy = authCopy[mode];
   return (
     <div className="relative hidden overflow-hidden border-r border-slate-800 bg-[#0E1424] lg:flex lg:flex-col lg:justify-between lg:p-12">
       <div className="grid-bg absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_80%_70%_at_30%_30%,black,transparent)]" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_20%_10%,rgba(56,189,248,0.12),transparent_60%),radial-gradient(ellipse_60%_50%_at_90%_90%,rgba(167,139,250,0.12),transparent_60%)]" />
       <div className="relative"><Logo /></div>
       <div className="relative">
-        <p className="eyebrow mb-4">{mode === "login" ? "Welcome back" : "Hire your AI workforce"}</p>
+        <p className="eyebrow mb-4">{copy.eyebrow}</p>
         <h2 className="max-w-md text-4xl font-semibold leading-tight tracking-tight text-white">
-          {mode === "login" ? "Your dashboard is waiting." : "One business. A smarter foundation."}
+          {copy.heading}
         </h2>
         <div className="mt-8 flex flex-col gap-3">
           {agents.map((a, i) => (
@@ -55,25 +97,14 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
   const plan = plans.find((p) => p.key === planKey);
   const requestedNext = params.get('next') ?? '';
   const next = requestedNext.startsWith('/join?token=') ? requestedNext : '/app/overview';
+  const copy = authCopy[mode];
 
   const [f, setF] = useState({ ...EMPTY_AUTH_FORM });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const qc = useQueryClient();
   const me = useMe();
   const auth = useMutation({
-    mutationFn: () => {
-      if (mode === "login") return apiPost<MeOut>("/auth/login", { email: f.email.trim(), password: f.password });
-      const body: RegisterIn = {
-        business_name: f.business.trim(),
-        owner_name: f.owner.trim(),
-        email: f.email.trim(),
-        business_type: f.type,
-        gstin: f.gstin.trim() ? f.gstin.trim().toUpperCase() : null,
-        password: f.password,
-        plan: plan ? (plan.key as RegisterIn["plan"]) : "free",
-      };
-      return apiPost<MeOut>("/auth/register", body);
-    },
+    mutationFn: () => sendAuthRequest(mode, f, plan),
     onSuccess: (data) => {
       beginSession();
       qc.setQueryData(ME_KEY, data);
@@ -84,28 +115,10 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
     },
   });
   const set = (k: keyof typeof f) => (v: string | boolean) => setF((s) => ({ ...s, [k]: v }));
-  const strength = passwordStrength(f.password);
-
-  const validate = () => {
-    const e: Record<string, string> = {};
-    if (!EMAIL_REGEX.test(f.email.trim())) e.email = "Enter a valid email address";
-    if (mode === "login") {
-      if (!f.password) e.password = "Enter your password";
-    } else {
-      if (f.business.trim().length < 2) e.business = "Business name is required";
-      if (f.owner.trim().length < 2) e.owner = "Your name is required";
-      if (!f.type) e.type = "Choose your business type";
-      if (f.gstin && !GSTIN_REGEX.test(f.gstin.trim().toUpperCase())) e.gstin = "GSTIN format looks wrong (e.g. 29ABCPN1234F1Z5)";
-      if (strength < 3) e.password = "Use 8+ characters with upper & lower case and a number";
-      if (f.confirm !== f.password) e.confirm = "Passwords do not match";
-      if (!f.terms) e.terms = "Please accept the terms to continue";
-    }
-    return e;
-  };
 
   const onSubmit = (ev: FormEvent) => {
     ev.preventDefault();
-    const e = validate();
+    const e = validateAuthForm(mode, f);
     setErrors(e);
     if (Object.keys(e).length) return;
     auth.mutate();
@@ -121,12 +134,12 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
           <div className="lg:hidden"><Logo /></div>
           <Link to="/" data-testid="auth-back-home" className="ml-auto text-xs text-slate-400 hover:text-slate-200">Back to home</Link>
         </div>
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="mx-auto my-auto w-full max-w-md py-10">
-          <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="auth-title">{mode === "login" ? "Log in" : "Create your account"}</h1>
+        <motion.div initial={pageEnter} animate={pageVisible} transition={pageTransition} className="mx-auto my-auto w-full max-w-md py-10">
+          <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="auth-title">{copy.title}</h1>
           <p className="mt-2 text-sm text-slate-400">
-            {mode === "login" ? "New to MAXIMUMOS? " : "Already have an account? "}
+            {copy.prompt}
             <Link to={`${mode === 'login' ? '/register' : '/login'}${requestedNext ? `?next=${encodeURIComponent(next)}` : ''}`} data-testid="auth-switch-link" className="text-sky-400 hover:text-sky-300">
-              {mode === "login" ? "Create a free account" : "Log in"}
+              {copy.switchLabel}
             </Link>
           </p>
           {mode === "login" ? (

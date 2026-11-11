@@ -143,7 +143,7 @@ function CustomerDetail({ customer, onClose, onEdit }: { customer: CustomerOut |
   const [noteType, setNoteType] = useState<string>("note");
   const [note, setNote] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const location = useMemo(() => customer ? [customer.city, stateName(customer.state_code)].filter(Boolean).join(", ") : "", [customer]);
+  const location = customer ? [customer.city, stateName(customer.state_code)].filter(Boolean).join(", ") : "";
 
   const addNote = useMutation({
     mutationFn: (id: string) => apiPost<CustomerOut>(`/customers/${id}/notes`, { type: noteType, note: note.trim() }),

@@ -12,6 +12,8 @@ import { useMe } from "@/lib/auth";
 import type { MeOut } from "@/lib/auth";
 import { useCustomers } from "@/lib/customers";
 
+const REVENUE_CHART_MARGIN = { left: -8, right: 8, top: 8 };
+const REVENUE_CHART_CURSOR = { stroke: "#334155" };
 
 function greeting(): string {
   const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date()));
@@ -124,7 +126,7 @@ export default function Overview() {
           <PanelTitle title="Revenue vs expenses" sub={`${org.fy_label} · monthly · March is month to date`} right={<SampleNote>Sample data</SampleNote>} />
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chart} margin={{ left: -8, right: 8, top: 8 }}>
+              <AreaChart data={chart} margin={REVENUE_CHART_MARGIN}>
                 <defs>
                   <linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={chartColors.revenue} stopOpacity={0.28} />
@@ -139,7 +141,7 @@ export default function Overview() {
                 <XAxis dataKey="month" stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={12} />
                 <YAxis stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={11} tickFormatter={(v: number) => formatINRCompact(v * 100)} width={60} />
                 <Tooltip
-                  cursor={{ stroke: "#334155" }}
+                  cursor={REVENUE_CHART_CURSOR}
                   content={({ active, payload, label }) =>
                     active && payload?.length ? (
                       <ChartTooltipBox title={String(label)} rows={payload.map((p) => ({ label: String(p.name), value: formatINR0(Number(p.value) * 100), color: String(p.color) }))} />
