@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import ipaddress
 import logging
 import os
 import secrets
@@ -33,6 +34,22 @@ _background: set[asyncio.Task] = set()
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _client_ip(request: Request) -> str:
+    """Return a stable address while accepting forwarding headers only from an internal proxy."""
+    peer = request.client.host if request.client else "unknown"
+    try:
+        trusted_proxy = ipaddress.ip_address(peer).is_private or ipaddress.ip_address(peer).is_loopback
+    except ValueError:
+        trusted_proxy = False
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    if trusted_proxy and forwarded:
+        try:
+            return str(ipaddress.ip_address(forwarded))
+        except ValueError:
+            pass
+    return peer
 
 
 def fy_label(today: datetime) -> str:
@@ -153,19 +170,22 @@ async def register(body: RegisterIn, request: Request, response: Response, backg
 
 @router.post("/login", response_model=MeOut)
 async def login(body: LoginIn, request: Request, response: Response):
-    await rate_limit(f'login-ip:{request.client.host}', 150, 900)
+    client_ip = _client_ip(request)
+    await rate_limit(f'login-ip:{client_ip}', 150, 900)
     email = body.email.lower()
     since = _now() - timedelta(minutes=LOCK_MINUTES)
-    failures = await db.login_attempts.count_documents({"email": email, "at": {"$gte": since}})
+    # A malicious visitor cannot lock an owner's account from a different network:
+    # lockouts are scoped to the credential identifier and the connecting IP.
+    failures = await db.login_attempts.count_documents({"email": email, "client_ip": client_ip, "at": {"$gte": since}})
     if failures >= MAX_FAILED_LOGINS:
         raise HTTPException(status_code=429, detail=f"Too many attempts. Please wait {LOCK_MINUTES} minutes or reset your password.")
     user = await db.users.find_one({"email": email}, {"_id": 0})
     if not user or not await asyncio.to_thread(verify_password, body.password, user['password_hash']):
-        await db.login_attempts.insert_one({"email": email, "at": _now()})
+        await db.login_attempts.insert_one({"email": email, "client_ip": client_ip, "at": _now()})
         if user:
             await audit(user["org_id"], user["id"], "login.failed", "Wrong password")
         raise HTTPException(status_code=401, detail="Email or password is incorrect")
-    await db.login_attempts.delete_many({"email": email})
+    await db.login_attempts.delete_many({"email": email, "client_ip": client_ip})
     membership = await db.memberships.find_one({'user_id': user['id']}, sort=[('created_at', 1)])
     if not membership:
         raise HTTPException(403, 'No business membership is available. Contact your business owner.')

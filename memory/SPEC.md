@@ -1,21 +1,21 @@
-# MAXIMUMOS — Living Spec (Phase 2)
+# MAXIMUMOS — Living Spec (Phase 3)
 
 "Your Business. Your AI Workforce." AI business-management SaaS for Indian small businesses.
 Full architecture: `frontend/src/content/blueprint.md` (Blueprint Rev 3.1), rendered read-only at `/blueprint`.
 
 ## Status by phase
 - Phase 1 (Built): landing, design system, 8 dashboard sections, /blueprint.
-- Phase 2 (Implementation complete; final verification pending): real email+password accounts, replica-set MongoDB transactions,
+- Phase 2 (Built): real email+password accounts, replica-set MongoDB transactions,
   strict per-business data isolation, multi-business membership, Owner/Admin/Staff/Accountant RBAC, audit log,
   email verification + password reset + team invitations via Emergent-managed email (Resend).
-- Built early (Phase 3 scope): Customers CRUD, search, segment filters, follow-up dates, activity notes.
+- Phase 3 (Built): Customers CRUD, lead/retainer/project/inactive segmentation, search, follow-up dates, and customer activity notes.
 - Still SAMPLE data (labelled): Overview KPIs/chart/AI recs/recent invoices, AI Assistant, Finance, Sales Analytics,
   Automations, Reports, Settings → billing/notifications. Topbar badge `sample-sections-badge`.
 
 ## Auth
 - Canonical endpoints are under `/api/v1`; compatibility aliases remain under `/api` with the same protections.
 - `POST /api/v1/auth/register` atomically creates an organization, owner user, membership, Free subscription and revocable server-side session. The browser receives only an opaque httpOnly Secure SameSite=Lax cookie (`mx_session`, 7 days), plus a signed CSRF cookie. Verification email fires in the background.
-- `POST /api/v1/auth/login` (5 failures / 15 min per email → 429), `POST /api/v1/auth/logout`, `GET /api/v1/auth/session` → `{me}` where `me` is `{user, organization, today}` or null (today = server date Asia/Kolkata).
+- `POST /api/v1/auth/login` (5 failures / 15 min per email + client IP → 429, plus an IP-wide request throttle) obtains a stable forwarded client address only when the direct `request.client.host` is a private/loopback application proxy; untrusted callers cannot spoof it. `POST /api/v1/auth/logout`, `GET /api/v1/auth/session` → `{me}` where `me` is `{user, organization, today}` or null (today = server date Asia/Kolkata). Public OpenAPI/Swagger/ReDoc routes are disabled.
 - `POST /api/auth/forgot-password` (always generic 200; max 3 emails/hour/user), `POST /api/auth/reset-password {token,password}` (single-use, 30 min; bumps token_version → all sessions signed out; marks email verified).
 - `POST /api/auth/verify-email {token}` (single-use, 24 h), `POST /api/auth/resend-verification` (auth).
 - `GET /api/auth/activity` → last 25 audit events for the caller's org.
@@ -40,7 +40,7 @@ Full architecture: `frontend/src/content/blueprint.md` (Blueprint Rev 3.1), rend
 - subscriptions: one row per org, prepared with Free plan and no live gateway until Phase 7
 - customers: id, org_id, name, contact_person, email, phone (10 digits), city, state_code, gstin, segment (retainer|project|lead|inactive), source, next_follow_up (YYYY-MM-DD|null), notes[{id,date,type(call|email|meeting|note),note}], created_at, updated_at
 - audit_logs: id, org_id, user_id, action, detail, at
-- login_attempts (TTL 1 day), password_resets (TTL)
+- login_attempts: email, client_ip, at (TTL 1 day; lockout lookup index on email + client_ip + at), password_resets (TTL)
 
 ## Other endpoints
 - `GET/PUT /api/v1/organization` — business profile (GSTIN/PAN/state validation).

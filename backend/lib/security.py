@@ -51,8 +51,17 @@ def valid_csrf(token: str) -> bool:
     return hmac.compare_digest(sig, expected)
 
 
+# SameSite=None + Partitioned (CHIPS) so cookies survive when the app is embedded in a
+# cross-site iframe (e.g. the preview panel). CSRF safety comes from the strict Origin check,
+# the signed header token and the session-bound csrf_hash, not from SameSite.
+# Written by hand: Python < 3.14's http.cookies cannot emit the Partitioned attribute.
+def _cookie(response: Response, name: str, value: str, max_age: int, httponly: bool):
+    flags = '; HttpOnly' if httponly else ''
+    response.headers.append('set-cookie', f'{name}={value}; Max-Age={max_age}; Path=/; Secure; SameSite=None; Partitioned{flags}')
+
+
 def csrf_cookie(response: Response, token: str):
-    response.set_cookie(CSRF_COOKIE, token, max_age=SESSION_DAYS * 86400, secure=True, samesite='lax', path='/')
+    _cookie(response, CSRF_COOKIE, token, SESSION_DAYS * 86400, False)
 
 
 async def set_session_cookie(response: Response, user: dict, *, session=None):
@@ -62,13 +71,14 @@ async def set_session_cookie(response: Response, user: dict, *, session=None):
         'token_version': user.get('token_version', 0), 'csrf_hash': digest(csrf),
         'created_at': now(), 'expires_at': now() + timedelta(days=SESSION_DAYS),
     }, session=session)
-    response.set_cookie(SESSION_COOKIE, token, max_age=SESSION_DAYS * 86400, httponly=True, secure=True, samesite='lax', path='/')
+    _cookie(response, SESSION_COOKIE, token, SESSION_DAYS * 86400, True)
     csrf_cookie(response, csrf)
 
 
 def clear_session_cookie(response: Response):
-    response.delete_cookie(SESSION_COOKIE, path='/', secure=True, httponly=True, samesite='lax')
-    response.delete_cookie(CSRF_COOKIE, path='/', secure=True, samesite='lax')
+    for name in (SESSION_COOKIE, CSRF_COOKIE):
+        _cookie(response, name, '""', 0, name == SESSION_COOKIE)
+        response.delete_cookie(name, path='/', secure=True, samesite='lax')  # legacy unpartitioned cookie
 
 
 async def rate_limit(key: str, limit: int, seconds: int):

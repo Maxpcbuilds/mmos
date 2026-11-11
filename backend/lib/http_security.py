@@ -22,7 +22,9 @@ async def security_headers(request: Request, call_next):
         header = request.headers.get('X-CSRF-Token', '')
         if (origin and origin.rstrip('/') not in allowed) or request.headers.get('sec-fetch-site') == 'cross-site':
             return JSONResponse({'detail': 'Cross-site request rejected.'}, status_code=403)
-        if not cookie or not hmac.compare_digest(cookie, header) or not valid_csrf(cookie):
+        # The header must carry a server-signed token. The cookie is compared only when the
+        # browser actually stored it: third-party iframes may refuse cookies entirely.
+        if not valid_csrf(header) or (cookie and valid_csrf(cookie) and not hmac.compare_digest(cookie, header)):
             return JSONResponse({'detail': 'Security token missing or invalid. Refresh the page and try again.'}, status_code=403)
     response = await call_next(request)
     response.headers['X-Content-Type-Options'] = 'nosniff'

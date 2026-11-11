@@ -32,8 +32,9 @@ async def lifespan(app: FastAPI):
     client.close()
 
 
-# Create the main app without a prefix
-app = FastAPI(lifespan=lifespan, docs_url='/api/docs', openapi_url='/api/openapi.json', redoc_url=None)
+# API documentation is intentionally disabled on the public application surface.
+# Internal operations use the checked-in API contract and authenticated test tooling.
+app = FastAPI(lifespan=lifespan, docs_url=None, openapi_url=None, redoc_url=None)
 app.middleware('http')(security_headers)
 
 # Create a router with the /api prefix

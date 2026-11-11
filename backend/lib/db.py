@@ -28,7 +28,10 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("org_id", ASCENDING), ("created_at", DESCENDING)], name="org_created"),
         IndexModel([('org_id', ASCENDING), ('id', ASCENDING)], name='org_id'),
     ],
-    "login_attempts": [IndexModel([("email", ASCENDING), ("at", DESCENDING)], name="email_at"), IndexModel([("at", ASCENDING)], name="at_ttl", expireAfterSeconds=86400)],
+    "login_attempts": [
+        IndexModel([("email", ASCENDING), ("client_ip", ASCENDING), ("at", DESCENDING)], name="email_client_ip_at"),
+        IndexModel([("at", ASCENDING)], name="at_ttl", expireAfterSeconds=86400),
+    ],
     "audit_logs": [IndexModel([("org_id", ASCENDING), ("at", DESCENDING)], name="org_at")],
     "password_resets": [
         IndexModel([("token_hash", ASCENDING)], name="token_unique", unique=True),
