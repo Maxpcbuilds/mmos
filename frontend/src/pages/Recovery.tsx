@@ -14,6 +14,10 @@ import { ME_KEY, errorMessage } from "@/lib/auth";
 import type { MessageOut } from "@/lib/auth";
 import { EMAIL_REGEX, passwordStrength } from "@/lib/format";
 
+const pageEnter = { opacity: 0, y: 12 };
+const pageVisible = { opacity: 1, y: 0 };
+const pageTransition = { duration: 0.35 };
+
 function Shell({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
     <div className="relative flex min-h-screen flex-col bg-[#0B0F19] px-5 py-8 sm:px-10">
@@ -24,7 +28,7 @@ function Shell({ title, sub, children }: { title: string; sub: string; children:
           <ArrowLeft className="size-3.5" /> Back to log in
         </Link>
       </div>
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="relative mx-auto my-auto w-full max-w-md py-10">
+      <motion.div initial={pageEnter} animate={pageVisible} transition={pageTransition} className="relative mx-auto my-auto w-full max-w-md py-10">
         <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="recovery-title">{title}</h1>
         <p className="mt-2 text-sm text-slate-400">{sub}</p>
         <div className="mt-6">{children}</div>

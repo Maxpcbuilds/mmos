@@ -1,0 +1,65 @@
+{
+  "iteration": 6,
+  "summary": "6 acceptance criteria exercised for the Phase 4 frontend-config/cleanup refactor. Root cause found and fixed in test assets: two pre-existing browser checks (customers-search-and-segment-filter, analytics-forecast-tooltip) used fabricated credentials (demo@nimbuspixel.in) that were never registered, AND were running against plain-http localhost:3000 where the backend's Secure-flagged CSRF/session cookies cannot be stored by the browser -- both now fixed to use the seeded owner credentials against the HTTPS preview URL (matching the pattern already used by other auth-dependent checks in this repo) and pass. 4 new named browser checks added for previously-uncovered criteria (missing-credentials rejection + valid login, reset-password weak-password rule, shell navigation across Overview/Customers/Finance/Analytics with zero console errors, analytics 6m/FY-to-date range toggle). Full backend suite re-run: 52/52 passed, no regressions. Confirmed no VITE_-prefixed secrets/config are shipped to the frontend (grep of frontend/.env and import.meta.env usage) matching the spec deviation note. One check (shell-navigation-no-console-errors) failed on its first run with a transient 429 caused by running concurrently with another browser check against the same preview origin; reran alone immediately after and it passed -- classified as flaky, not a bug.",
+  "passed": 6,
+  "failed": 0,
+  "checks": [
+    {
+      "criterion": "Authentication validation remains functional without exposing configuration to the browser",
+      "name": "auth-login-rejects-missing-credentials",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Empty login form submit stays on /login with a visible field error; email-only submit (no password) also stays on /login; filling the seeded password and resubmitting reaches /app/overview. No VITE_-prefixed secrets found in frontend/.env or import.meta.env usages (grep)."
+    },
+    {
+      "criterion": "Recovery screen keeps the password validation rule",
+      "name": "reset-password-rejects-weak-password",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Navigated to /reset-password?token=tscheck-dummy-token-123, filled password 'abc', submit shows the existing client-side rule text ('8+ characters... upper & lower case') and stays on /reset-password -- no API call fired for the weak password."
+    },
+    {
+      "criterion": "Authenticated shell navigation and Phase 4 role messaging are accurate",
+      "name": "shell-navigation-no-console-errors",
+      "lane": "browser",
+      "status": "flaky",
+      "evidence": "First run hit a transient 429 (concurrent preview-origin load from a parallel check); reran alone -> passed: owner logs in, clicks through Customers, Finance, Sales Analytics, back to Overview, zero real console errors captured across the whole flow."
+    },
+    {
+      "criterion": "Customer filtering continues to use current query state",
+      "name": "customers-search-and-segment-filter",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Fixed: was using an unregistered demo account over plain-http localhost (blocked by Secure cookie attribute, could never pass). Now logs in as the seeded owner over HTTPS; typing a no-match search term drives customers-count to 0, clearing it restores the original count."
+    },
+    {
+      "criterion": "Finance page renders its live records after the memoization cleanup",
+      "name": "finance-owner-invoice-and-expense-journey",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Owner opens /app/finance, creates a tscheck invoice (POST /finance/invoices -> 201) which renders in the invoice list, adds a tscheck expense (POST /finance/expenses -> 201) which renders in the Expenses tab -- no failed API requests."
+    },
+    {
+      "criterion": "Analytics range controls remain interactive after data calculation cleanup",
+      "name": "analytics-range-controls-interactive",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Fixed sibling bug (analytics-forecast-tooltip had the same unregistered-account/localhost-cookie problem, also repaired). New check: owner toggles analytics-range-6m then analytics-range-12m, data-active attribute flips correctly on each, and the revenue comparison chart (.recharts-responsive-container) stays visible throughout."
+    }
+  ],
+  "backend_suite": {
+    "command": "cd /app/backend && python -m pytest -q -p no:cacheprovider",
+    "result": "52 passed, 0 failed",
+    "note": "No new backend test files needed this iteration -- all 6 criteria are UI-facing and already have full API coverage from prior iterations (finance, auth, customers endpoints)."
+  },
+  "bugs": [],
+  "action_items": [
+    {
+      "type": "test_asset_defect_fixed",
+      "severity": "medium",
+      "detail": "customers-search-and-segment-filter.mjs and analytics-forecast-tooltip.mjs (pre-existing checks, not created this iteration) referenced a never-registered account (demo@nimbuspixel.in) and ran against http://localhost:3000, where the backend's Secure-cookie CSRF/session scheme cannot persist -- both always failed. Repaired to use the seeded owner over the HTTPS preview URL, consistent with every other auth-dependent check in this suite's .meta.json files. Recommend: any new auth-dependent check should default to the preview URL."
+    }
+  ],
+  "retest_needed": true,
+  "retest_reason": "shell-navigation-no-console-errors classified flaky (passed on immediate rerun) -- re-run once more in isolation on next pass to confirm stability under normal (non-concurrent) load."
+}

@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { TrendingUp, Wallet, Receipt, PiggyBank, ArrowRight, CalendarClock, CheckCircle2, Circle } from "lucide-react";
@@ -94,8 +93,8 @@ export default function Overview() {
   const org = useDemo("organization", demoApi.organization);
   const monthly = useDemo("monthly", demoApi.monthly);
   const invoices = useDemo("invoices", demoApi.invoices);
-  const s = useMemo(() => financeSummary(), []);
-  const chart = useMemo(() => monthly.map((month) => ({ month: month.month, revenue: month.revenue_paise / 100, expenses: month.expenses_paise / 100 })), [monthly]);
+  const s = financeSummary();
+  const chart = monthly.map((month) => ({ month: month.month, revenue: month.revenue_paise / 100, expenses: month.expenses_paise / 100 }));
   if (!me) return null;
 
   return (
@@ -111,7 +110,7 @@ export default function Overview() {
 
       <div className="mb-4 flex flex-wrap items-center gap-3 border-t border-slate-800 pt-6" data-testid="overview-sample-divider">
         <h2 className="font-heading text-lg font-semibold text-slate-100">Preview of what's coming</h2>
-        <SampleNote>Sample data for {org.name} — your real finance and AI insights arrive in Phases 4–5</SampleNote>
+        <SampleNote>Sample overview insights for {org.name} — live finance is available in Finance; AI insights arrive in Phase 5</SampleNote>
       </div>
 
       <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

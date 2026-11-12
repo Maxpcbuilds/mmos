@@ -34,6 +34,9 @@ export const NAV: NavItem[] = [
   { to: "/app/reports", label: "Reports", icon: FileText, id: "reports" },
   { to: "/app/settings", label: "Settings", icon: Settings, id: "settings" },
 ];
+const routeEnter = { opacity: 0, y: 10 };
+const routeVisible = { opacity: 1, y: 0 };
+const routeTransition = { duration: 0.25, ease: "easeOut" } as const;
 
 function NavItems({ collapsed, prefix, onNavigate }: { collapsed: boolean; prefix: string; onNavigate?: () => void }) {
   return (
@@ -260,12 +263,12 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
           {/* Enter-only transition: an exit animation would render the next route's <Outlet /> inside the leaving node. */}
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
+            initial={routeEnter}
+            animate={routeVisible}
+            transition={routeTransition}
             className="mx-auto max-w-[1400px]"
           >
-            {role === 'accountant' && location.pathname === '/app/customers' ? <div className="rounded-xl border border-slate-800 bg-[#111827] p-6" data-testid="customers-role-restricted"><h1 className="text-xl text-white" data-testid="customers-role-title">Customer access is restricted</h1><p className="mt-2 text-sm text-slate-400" data-testid="customers-role-description">Your Accountant role has a read-only business profile. Finance tools arrive in Phase 4.</p></div> : <Outlet />}
+            {role === 'accountant' && location.pathname === '/app/customers' ? <div className="rounded-xl border border-slate-800 bg-[#111827] p-6" data-testid="customers-role-restricted"><h1 className="text-xl text-white" data-testid="customers-role-title">Customer changes are restricted</h1><p className="mt-2 text-sm text-slate-400" data-testid="customers-role-description">Your Accountant role can view customers for invoice selection. Customer changes remain limited to business managers; finance tools are available in Finance.</p></div> : <Outlet />}
           </motion.div>
         </main>
       </div>

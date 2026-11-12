@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { motion } from "motion/react";
 import { TrendingUp, Users, Target, Repeat } from "lucide-react";
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -31,23 +31,25 @@ const CHART_CURSOR = { fill: "rgba(148,163,184,0.06)" };
 const BAR_RADIUS: [number, number, number, number] = [4, 4, 0, 0];
 const FORECAST_DOMAIN = ["dataMin - 50000", "dataMax + 50000"];
 const LINE_DOT = { r: 3 };
+const SERVICE_BAR_ENTER = { width: 0 };
+const SERVICE_BAR_TRANSITION = { duration: 0.7, ease: "easeOut" } as const;
 
 export default function Analytics() {
   const monthly = useDemo("monthly", demoApi.monthly);
   const [range, setRange] = useState("12m");
   const n = ranges.find((r) => r.key === range)!.n;
-  const data = useMemo(() => monthly.slice(-n).map((m) => ({ month: m.month, current: m.revenue_paise / 100, previous: m.prev_revenue_paise / 100 })), [monthly, n]);
-  const full = useMemo(() => monthly.slice(0, 11), [monthly]); // completed months Apr–Feb
-  const cur = useMemo(() => full.reduce((sum, month) => sum + month.revenue_paise, 0), [full]);
-  const prev = useMemo(() => full.reduce((sum, month) => sum + month.prev_revenue_paise, 0), [full]);
+  const data = monthly.slice(-n).map((month) => ({ month: month.month, current: month.revenue_paise / 100, previous: month.prev_revenue_paise / 100 }));
+  const full = monthly.slice(0, 11); // completed months Apr–Feb
+  const cur = full.reduce((sum, month) => sum + month.revenue_paise, 0);
+  const prev = full.reduce((sum, month) => sum + month.prev_revenue_paise, 0);
   const growth = ((cur - prev) / prev) * 100;
   const svcMax = Math.max(...revenueByService.map((r) => r.revenue_paise));
-  const fc = useMemo(() => forecast.map((f) => ({
+  const fc = forecast.map((f) => ({
     month: f.month,
     actual: f.actual_paise != null ? f.actual_paise / 100 : null,
     forecast: f.forecast_paise != null ? f.forecast_paise / 100 : null,
     band: f.low_paise != null && f.high_paise != null ? [f.low_paise / 100, f.high_paise / 100] : null,
-  })), []);
+  }));
 
   return (
     <div>
@@ -112,7 +114,7 @@ export default function Analytics() {
               <div key={r.service}>
                 <div className="mb-1 flex justify-between text-xs"><span className="text-slate-300">{r.service}</span><span className="font-mono text-slate-400">{formatINRCompact(r.revenue_paise)}</span></div>
                 <div className="h-2 overflow-hidden rounded-full bg-slate-800">
-                  <motion.div initial={{ width: 0 }} animate={{ width: `${(r.revenue_paise / svcMax) * 100}%` }} transition={{ duration: 0.7, ease: "easeOut" }} className="h-full rounded-full bg-gradient-to-r from-sky-400 to-violet-400" />
+                  <motion.div initial={SERVICE_BAR_ENTER} animate={{ width: `${(r.revenue_paise / svcMax) * 100}%` }} transition={SERVICE_BAR_TRANSITION} className="h-full rounded-full bg-gradient-to-r from-sky-400 to-violet-400" />
                 </div>
               </div>
             ))}

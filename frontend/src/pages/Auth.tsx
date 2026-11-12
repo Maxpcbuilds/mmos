@@ -18,6 +18,9 @@ import { beginSession } from "@/lib/session";
 const pageEnter = { opacity: 0, y: 12 };
 const pageVisible = { opacity: 1, y: 0 };
 const pageTransition = { duration: 0.35 };
+const sidePanelItemEnter = { opacity: 0, x: -12 };
+const sidePanelItemVisible = { opacity: 1, x: 0 };
+const sidePanelItemTransition = (index: number) => ({ delay: 0.1 + index * 0.07, duration: 0.35 });
 
 const authCopy = {
   login: { eyebrow: "Welcome back", heading: "Your dashboard is waiting.", title: "Log in", prompt: "New to MAXIMUMOS? ", switchLabel: "Create a free account" },
@@ -71,9 +74,9 @@ function SidePanel({ mode }: { mode: "login" | "register" }) {
           {agents.map((a, i) => (
             <motion.div
               key={a.key}
-              initial={{ opacity: 0, x: -12 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 + i * 0.07, duration: 0.35 }}
+              initial={sidePanelItemEnter}
+              animate={sidePanelItemVisible}
+              transition={sidePanelItemTransition(i)}
               className="glass flex max-w-md items-center gap-3 rounded-xl p-3"
             >
               <AgentIcon agent={a.key} />
