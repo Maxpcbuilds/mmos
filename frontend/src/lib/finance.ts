@@ -10,13 +10,28 @@ export type ExpenseMethod = "UPI" | "Bank transfer" | "Card" | "Cash";
 export interface InvoiceLineIn { description: string; sac: string; qty: number; rate_paise: number; gst_rate: number; }
 export interface InvoiceLineOut extends InvoiceLineIn { taxable_paise: number; tax_paise: number; }
 export interface PaymentOut { id: string; amount_paise: number; method: PaymentMethod; received_on: string; note: string; }
+export type ReminderChannel = "whatsapp" | "email" | "phone" | "sms" | "other";
+export type ReminderTone = "friendly" | "firm";
+export interface ReminderLogOut { id: string; sent_on: string; channel: ReminderChannel; note: string; by_user_id: string; at: string; }
 export interface InvoiceOut {
   id: string; customer_id: string; customer_name: string; customer_gstin: string | null; customer_state_code: string;
   number: string; seller_gstin: string | null; fy: string; issue_date: string; due_date: string; status: InvoiceStatus;
   intra_state: boolean; gst_enabled: boolean; lines: InvoiceLineOut[]; subtotal_paise: number; cgst_paise: number;
   sgst_paise: number; igst_paise: number; round_off_paise: number; total_paise: number; paid_paise: number;
-  payments: PaymentOut[]; currency: "INR"; created_at: string; updated_at: string;
+  payments: PaymentOut[]; reminders: ReminderLogOut[]; currency: "INR"; created_at: string; updated_at: string;
 }
+export interface ReminderItem {
+  invoice_id: string; number: string; customer_id: string; customer_name: string; contact_person: string; phone: string; email: string;
+  issue_date: string; due_date: string; status: InvoiceStatus; bucket: "overdue" | "due_soon"; days_overdue: number;
+  total_paise: number; balance_paise: number; reminder_count: number; last_reminder_on: string | null; last_reminder_channel: ReminderChannel | null;
+}
+export interface ReminderQueue {
+  as_of: string; due_soon_window_days: number; overdue_count: number; overdue_paise: number;
+  due_soon_count: number; due_soon_paise: number; items: ReminderItem[];
+}
+export interface ReminderLogIn { channel: ReminderChannel; note: string; }
+export interface ReminderDraftIn { tone: ReminderTone; }
+export interface ReminderDraftOut { text: string; source: "ai" | "template"; notice: string | null; model: string | null; }
 export interface InvoiceCreateIn { customer_id: string; issue_date: string; due_date: string; lines: InvoiceLineIn[]; }
 export interface PaymentIn { amount_paise: number; method: PaymentMethod; received_on: string; note: string; }
 export interface ExpenseIn { date: string; category: string; vendor: string; amount_paise: number; gst_paise: number; method: ExpenseMethod; note: string; }
@@ -40,3 +55,4 @@ function useFinanceQuery<T>(name: string, path: string) {
 export const useInvoices = () => useFinanceQuery<InvoiceOut[]>("invoices", "/finance/invoices");
 export const useExpenses = () => useFinanceQuery<ExpenseOut[]>("expenses", "/finance/expenses");
 export const useFinanceSummary = () => useFinanceQuery<FinanceSummary>("summary", "/finance/summary");
+export const useReminderQueue = () => useFinanceQuery<ReminderQueue>("reminders", "/finance/reminders");

@@ -47,9 +47,9 @@ async def root():
     return RootOut(message='MAXIMUMOS API', version='v1')
 
 from routers import auth as auth_routes, customers as customer_routes, finance as finance_routes, org as org_routes  # noqa: E402
-from routers import memberships
+from routers import analytics as analytics_routes, assistant as assistant_routes, billing as billing_routes, memberships, reminders as reminder_routes  # noqa: E402
 
-for router in (auth_routes.router, org_routes.router, customer_routes.router, finance_routes.router, memberships.router):
+for router in (auth_routes.router, org_routes.router, customer_routes.router, finance_routes.router, reminder_routes.router, analytics_routes.router, assistant_routes.router, billing_routes.router, memberships.router):
     api_router.include_router(router, prefix='/v1')
     api_router.include_router(router, include_in_schema=False)  # compatibility aliases; same protection
 

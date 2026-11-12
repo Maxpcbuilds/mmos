@@ -5,7 +5,6 @@ import { ArrowRight, Eye, EyeOff, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, SimpleSelect, businessTypes, inputCls } from "@/components/fields";
-import { PhaseTag } from "@/components/common";
 import { passwordStrength } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +31,7 @@ export const EMPTY_AUTH_FORM: AuthFormState = {
 };
 
 type SetField = (key: keyof AuthFormState) => (value: string | boolean) => void;
-type PlanSelection = { name: string; key: string; price: number } | undefined;
+type PlanSelection = { name: string; key: string; price_inr: number; trial_days: number } | undefined;
 
 export function FormError({ message, testId }: { message: string; testId: string }) {
   return (
@@ -110,9 +109,18 @@ export function RegisterForm({ form, errors, set, onSubmit, pending, serverError
   return (
     <>
       {plan && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-[#111827] px-3 py-2 text-xs text-slate-300" data-testid="register-selected-plan">
-          Plan interest: <b className="text-white">{plan.name} · ₹{plan.price.toLocaleString("en-IN")}/month</b><span data-testid="registration-free-plan-note">Your account starts on Free; no payment is taken.</span>
-          {plan.price > 0 && <PhaseTag phase={7} label="Billing in" />}
+        <div className={cn("mt-4 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-xs text-slate-300", plan.trial_days > 0 ? "border-violet-500/40 bg-violet-500/[0.07]" : "border-slate-800 bg-[#111827]")} data-testid="register-selected-plan">
+          {plan.trial_days > 0 ? (
+            <>
+              <b className="text-white">{plan.trial_days}-day free {plan.name} trial</b>
+              <span data-testid="registration-free-plan-note">Starts as soon as you sign up — no card needed. Afterwards, set up autopay to keep it, or simply stay on Free.</span>
+            </>
+          ) : (
+            <>
+              Plan interest: <b className="text-white">{plan.name} · ₹{plan.price_inr.toLocaleString("en-IN")}/month</b>
+              <span data-testid="registration-free-plan-note">{plan.price_inr > 0 ? `Your account starts on Free; upgrade to ${plan.name} from Settings → Plan & billing.` : "Free forever — no card needed."}</span>
+            </>
+          )}
         </div>
       )}
       <form onSubmit={onSubmit} noValidate className="mt-6 flex flex-col gap-4" data-testid="register-form">

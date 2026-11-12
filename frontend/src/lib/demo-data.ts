@@ -511,13 +511,6 @@ export const notifications: Notification[] = [
   { id: "n3", title: "New lead", detail: "Nova Fitness via Instagram", at: "10/03/2026" },
 ];
 
-export const plans = [
-  { key: "free", name: "Free", price: 0, tagline: "Try the AI workforce", features: ["1 user", "25 customers", "10 invoices / month", "25 AI requests / month", "Basic dashboard"] },
-  { key: "starter", name: "Starter", price: 299, tagline: "For solo owners & freelancers", features: ["2 users", "500 customers", "Unlimited GST invoices", "300 AI requests / month", "Payment reminders (email)"] },
-  { key: "professional", name: "Professional", price: 599, tagline: "For growing teams", popular: true, features: ["5 users", "Unlimited customers", "All 5 AI agents", "1,000 AI requests / month", "Sales analytics & forecasts", "Automations & scheduled reports"] },
-  { key: "business", name: "Business", price: 1199, tagline: "For multi-team businesses", features: ["15 users", "Roles & audit log", "3,000 AI requests / month", "Priority support", "WhatsApp automation (when live)", "Advanced reports"] },
-] as const;
-
 // ---------- Derived (Phase 4+ server-side; computed here for preview only) ----------
 export function financeSummary() {
   const billed = invoices.filter((i) => i.status !== "draft");

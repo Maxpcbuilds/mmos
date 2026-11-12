@@ -2,12 +2,14 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import {
-  ArrowRight, Check, ShieldCheck, Receipt, Languages, Smartphone, BellRing, Sparkles, Menu, X, IndianRupee, Lock, BookOpen,
+  ArrowRight, ShieldCheck, Receipt, Languages, Smartphone, BellRing, Sparkles, Menu, X, IndianRupee, Lock, BookOpen,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { AgentIcon, Logo, PhaseTag, fadeUp, stagger } from "@/components/common";
-import { agents, plans } from "@/lib/demo-data";
+import { agents } from "@/lib/demo-data";
+import { PlanCard, PlanComparison } from "@/components/billing/Plans";
+import { usePlans } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
 const navLinks = [
@@ -223,6 +225,7 @@ function FeaturesSection() {
 }
 
 function PricingSection() {
+  const { data: catalog, isError } = usePlans();
   return (
     <section id="pricing" className="border-t border-slate-800/70 py-20 lg:py-28">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
@@ -230,43 +233,35 @@ function PricingSection() {
             <div>
               <p className="eyebrow mb-3">Pricing</p>
               <h2 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">Fair prices in rupees.</h2>
-              <p className="mt-3 text-slate-400">Monthly plans, GST extra. Start free, upgrade when you grow.</p>
+              <p className="mt-3 text-slate-400">See exactly what you get. Start free, or try Starter free for 14 days — no card needed.</p>
             </div>
-            <PhaseTag phase={7} label="Payments coming in" />
           </div>
-          <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {plans.map((p) => {
-              const popular = "popular" in p && p.popular;
-              return (
-                <div
-                  key={p.key}
-                  data-testid={`pricing-card-${p.key}`}
-                  className={cn("panel relative flex flex-col p-6", popular ? "border-sky-500/50 bg-gradient-to-b from-sky-500/[0.08] to-[#111827] shadow-[0_0_40px_rgba(56,189,248,0.08)]" : "panel-hover")}
-                >
-                  {popular && <span className="absolute -top-3 left-6 rounded-full bg-sky-500 px-3 py-0.5 text-[11px] font-semibold text-[#0B0F19]">Most popular</span>}
-                  <h3 className="text-lg font-semibold text-slate-100">{p.name}</h3>
-                  <p className="text-sm text-slate-500">{p.tagline}</p>
-                  <p className="mt-5 flex items-baseline gap-1">
-                    <span className="font-heading text-4xl font-bold text-white" data-testid={`pricing-price-${p.key}`}>₹{p.price.toLocaleString("en-IN")}</span>
-                    <span className="text-sm text-slate-500">/month</span>
-                  </p>
-                  <ul className="mt-6 flex flex-col gap-2.5 text-sm">
-                    {p.features.map((f) => (
-                      <li key={f} className="flex gap-2 text-slate-300"><Check className="mt-0.5 size-4 shrink-0 text-sky-400" />{f}</li>
-                    ))}
-                  </ul>
-                  <Link
-                    to={`/register?plan=${p.key}`}
-                    data-testid={`pricing-cta-${p.key}`}
-                    className={cn(buttonVariants({ variant: popular ? "default" : "outline" }), "mt-8 w-full", popular && "bg-sky-500 text-[#0B0F19] hover:bg-sky-400")}
-                  >
-                    {p.price === 0 ? "Start free" : `Choose ${p.name}`}
-                  </Link>
-                </div>
-              );
-            })}
-          </div>
-          <p className="mt-6 flex items-center gap-2 text-xs text-slate-500"><Lock className="size-3.5" /> Usage limits are indicative and will be finalised before launch. Paid plans become purchasable in Phase 7.</p>
+          {!catalog ? (
+            <p className="mt-12 text-sm text-slate-500" data-testid="pricing-loading">{isError ? "Plans couldn't load. Please refresh the page." : "Loading plans…"}</p>
+          ) : (
+            <>
+              <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+                {catalog.plans.map((p) => (
+                  <div key={p.key} data-testid={`pricing-card-${p.key}`} className="flex">
+                    <PlanCard
+                      plan={p}
+                      footer={
+                        <Link
+                          to={`/register?plan=${p.key}`}
+                          data-testid={`pricing-cta-${p.key}`}
+                          className={cn(buttonVariants({ variant: p.trial_days || p.popular ? "default" : "outline" }), "w-full", p.trial_days ? "bg-violet-500 text-white hover:bg-violet-400" : p.popular && "bg-sky-500 text-[#0B0F19] hover:bg-sky-400")}
+                        >
+                          {p.price_inr === 0 ? "Start free" : p.trial_days ? `Start ${p.trial_days}-day free trial` : `Choose ${p.name}`}
+                        </Link>
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+              <PlanComparison catalog={catalog} />
+            </>
+          )}
+          <p className="mt-6 flex items-center gap-2 text-xs text-slate-500"><Lock className="size-3.5" /> Prices exclude 18% GST. Paid plans renew monthly by autopay and can be cancelled any time.</p>
         </div>
       </section>
   );

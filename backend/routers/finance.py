@@ -7,8 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pymongo import ReturnDocument
 
 from lib.audit import audit
-from lib.dates import today_iso
 from lib.db import db, transaction
+from lib.receivables import resolved_status, summarise, today_ist
 from lib.tenancy import manage_finance
 from models.finance import ExpenseIn, ExpenseOut, FinanceSummary, InvoiceCreateIn, InvoiceOut, InvoiceStatusIn, PaymentIn
 
@@ -23,7 +23,7 @@ def _now() -> str:
 
 
 def _today() -> date:
-    return date.fromisoformat(today_iso('Asia/Kolkata'))
+    return today_ist()
 
 
 def _financial_year(value: date) -> str:
@@ -46,19 +46,8 @@ def _calculated_lines(lines, gst_enabled: bool) -> tuple[list[dict], int, int]:
     return prepared, subtotal, tax_total
 
 
-def _resolved_status(invoice: dict, today: date) -> str:
-    balance = invoice['total_paise'] - invoice['paid_paise']
-    if balance <= 0:
-        return 'paid'
-    if invoice['status'] == 'draft':
-        return 'draft'
-    if invoice['due_date'] < today.isoformat():
-        return 'overdue'
-    return 'partial' if invoice['paid_paise'] else 'sent'
-
-
 def _invoice_out(invoice: dict, today: date) -> dict:
-    return {**invoice, 'status': _resolved_status(invoice, today)}
+    return {**invoice, 'status': resolved_status(invoice, today)}
 
 
 async def _owned_invoice(invoice_id: str, org_id: str, *, session=None) -> dict:
@@ -73,23 +62,7 @@ async def summary(user: dict = Depends(manage_finance)):
     today = _today()
     invoices = await db.invoices.find({'org_id': user['org_id']}, {'_id': 0}).to_list(2000)
     expenses = await db.expenses.find({'org_id': user['org_id']}, {'_id': 0}).to_list(2000)
-    active = [invoice for invoice in invoices if _resolved_status(invoice, today) != 'draft']
-    billed = sum(invoice['total_paise'] for invoice in active)
-    collected = sum(invoice['paid_paise'] for invoice in active)
-    outstanding = sum(invoice['total_paise'] - invoice['paid_paise'] for invoice in active)
-    overdue = sum(invoice['total_paise'] - invoice['paid_paise'] for invoice in active if _resolved_status(invoice, today) == 'overdue')
-    expense_total = sum(expense['amount_paise'] for expense in expenses)
-    return FinanceSummary(
-        billed_paise=billed,
-        collected_paise=collected,
-        outstanding_paise=outstanding,
-        overdue_paise=overdue,
-        expenses_paise=expense_total,
-        net_cash_paise=collected - expense_total,
-        output_gst_paise=sum(invoice['cgst_paise'] + invoice['sgst_paise'] + invoice['igst_paise'] for invoice in active),
-        input_gst_paise=sum(expense['gst_paise'] for expense in expenses),
-        as_of=today.isoformat(),
-    )
+    return FinanceSummary(**summarise(invoices, expenses, today), as_of=today.isoformat())
 
 
 @router.get('/invoices', response_model=list[InvoiceOut])

@@ -52,7 +52,24 @@ INDEXES: dict[str, list[IndexModel]] = {
     'memberships': [IndexModel([('id', ASCENDING)], unique=True, name='id_unique'), IndexModel([('org_id', ASCENDING), ('user_id', ASCENDING)], unique=True, name='org_user_unique'), IndexModel([('user_id', ASCENDING)], name='user')],
     'sessions': [IndexModel([('token_hash', ASCENDING)], unique=True, name='token_unique'), IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry'), IndexModel([('user_id', ASCENDING), ('org_id', ASCENDING)], name='user_org')],
     'invitations': [IndexModel([('id', ASCENDING)], unique=True, name='id_unique'), IndexModel([('token_hash', ASCENDING)], unique=True, name='token_unique'), IndexModel([('org_id', ASCENDING), ('status', ASCENDING), ('expires_at', ASCENDING)], name='org_status_expiry'), IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry')],
-    'subscriptions': [IndexModel([('org_id', ASCENDING)], unique=True, name='org_unique')],
+    'subscriptions': [
+        IndexModel([('org_id', ASCENDING)], unique=True, name='org_unique'),
+        IndexModel([('trial.started_by', ASCENDING)], name='trial_started_by', sparse=True),
+        IndexModel([('autopay.gateway_subscription_id', ASCENDING)], name='autopay_gateway_id', sparse=True),
+    ],
+    'billing_events': [
+        IndexModel([('event_id', ASCENDING)], unique=True, name='event_unique'),
+        IndexModel([('received_at', ASCENDING)], expireAfterSeconds=180 * 86400, name='received_ttl'),
+    ],
+    'ai_usage': [
+        IndexModel([('org_id', ASCENDING), ('at', DESCENDING)], name='org_at'),
+        IndexModel([('org_id', ASCENDING), ('period', ASCENDING)], name='org_period'),
+    ],
+    'ai_usage_counters': [IndexModel([('org_id', ASCENDING), ('period', ASCENDING)], unique=True, name='org_period_unique')],
+    'ai_messages': [
+        IndexModel([('id', ASCENDING)], unique=True, name='id_unique'),
+        IndexModel([('org_id', ASCENDING), ('user_id', ASCENDING), ('at', DESCENDING)], name='org_user_at'),
+    ],
     'rate_limits': [IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry')],
 }
 
@@ -100,6 +117,9 @@ async def initialize_database():
         'invitations': {'id': 'string', 'org_id': 'string', 'email': 'string', 'role': 'string', 'expires_at': 'date'},
         'subscriptions': {'org_id': 'string', 'plan': 'string', 'status': 'string'},
         'audit_logs': {'org_id': 'string', 'action': 'string', 'at': 'string'},
+        'ai_usage': {'org_id': 'string', 'user_id': 'string', 'period': 'string', 'input_tokens': ['int', 'long'], 'output_tokens': ['int', 'long'], 'cost_micros_inr': ['int', 'long']},
+        'ai_usage_counters': {'org_id': 'string', 'period': 'string', 'requests': ['int', 'long']},
+        'ai_messages': {'id': 'string', 'org_id': 'string', 'user_id': 'string', 'author': 'string', 'text': 'string'},
     }
     for collection, fields in specs.items():
         properties = {key: {'bsonType': kind} for key, kind in fields.items()}

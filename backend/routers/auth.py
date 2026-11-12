@@ -12,7 +12,9 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 from pymongo.errors import DuplicateKeyError
 
 from lib.audit import audit
+from lib.billing import history_entry, trial_document
 from lib.dates import today_iso
+from lib.plans import TRIAL_DAYS, TRIAL_PLAN
 from lib.db import db, transaction
 from lib.http_security import public_origin
 from lib.tenancy import manage_business
@@ -157,7 +159,11 @@ async def register(body: RegisterIn, request: Request, response: Response, backg
         await db.users.insert_one(dict(user), session=session)
         await db.organizations.insert_one(dict(org), session=session)
         await db.memberships.insert_one({'id': str(uuid.uuid4()), 'user_id': user_id, 'org_id': org_id, 'role': 'owner', 'created_at': now}, session=session)
-        await db.subscriptions.insert_one({'id': str(uuid.uuid4()), 'org_id': org_id, 'plan': 'free', 'status': 'active', 'currency': 'INR', 'gateway': None, 'current_period_end': None, 'cancel_at_period_end': False}, session=session)
+        subscription = {'id': str(uuid.uuid4()), 'org_id': org_id, 'plan': 'free', 'status': 'active', 'currency': 'INR', 'gateway': None, 'current_period_end': None, 'cancel_at_period_end': False}
+        if body.plan == TRIAL_PLAN:  # "Start 14-day free trial" on the pricing page: no card needed
+            started = _now()
+            subscription.update({'status': 'trialing', 'trial': trial_document(user_id, started), 'history': [history_entry('trial.started', f'{TRIAL_DAYS}-day trial at sign-up', at=started)]})
+        await db.subscriptions.insert_one(subscription, session=session)
         await audit(org_id, user_id, 'account.created', f"Business '{org['name']}' created", session=session)
         await set_session_cookie(response, user, session=session)
     try:

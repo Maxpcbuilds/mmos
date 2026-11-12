@@ -10,7 +10,9 @@ import { PageHeader, Panel, PanelTitle, StatCard, StatusBadge } from "@/componen
 import { Field, SimpleSelect, inputCls } from "@/components/fields";
 import { apiDelete, apiPatch, apiPost } from "@/lib/api";
 import { errorMessage, useMe } from "@/lib/auth";
-import { FINANCE_KEY, useExpenses, useFinanceSummary, useInvoices } from "@/lib/finance";
+import { useSearchParams } from "react-router-dom";
+import { PaymentReminders } from "@/components/finance/PaymentReminders";
+import { FINANCE_KEY, useExpenses, useFinanceSummary, useInvoices, useReminderQueue } from "@/lib/finance";
 import type { ExpenseIn, ExpenseMethod, ExpenseOut, InvoiceCreateIn, InvoiceOut, PaymentIn, PaymentMethod } from "@/lib/finance";
 import { useCustomers } from "@/lib/customers";
 import { formatDate, formatINR, formatINR0, formatINRCompact } from "@/lib/format";
@@ -25,7 +27,6 @@ const EXPENSE_OPTIONS: { value: ExpenseMethod; label: string }[] = [{ value: "UP
 const EXPENSE_CATEGORIES = ["Salaries", "Rent", "Software", "Marketing", "Freelancers", "Travel", "Equipment", "Professional fees", "Other"].map((label) => ({ value: label, label }));
 
 const rupeesToPaise = (value: string) => Math.round(Number(value) * 100);
-const paiseToRupees = (value: number) => (value / 100).toFixed(2);
 
 function Row({ label, value }: { label: string; value: string }) {
   return <div className="flex justify-between text-slate-400"><span>{label}</span><span className="text-slate-200">{value}</span></div>;
@@ -217,11 +218,17 @@ function ExpenseDialog({ open, onOpenChange, today }: { open: boolean; onOpenCha
   return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="border-slate-800 bg-[#0F172A]" data-testid="expense-dialog"><DialogHeader><DialogTitle className="text-slate-50">Add expense</DialogTitle><DialogDescription>Expenses remain scoped to this business and are included in your cash summary.</DialogDescription></DialogHeader><form onSubmit={submit} className="grid gap-4 sm:grid-cols-2"><Field label="Vendor" htmlFor="expense-vendor" error={error}><input id="expense-vendor" value={form.vendor} onChange={(event) => set("vendor")(event.target.value)} className={inputCls} data-testid="expense-vendor-input" /></Field><Field label="Category" htmlFor="expense-category"><SimpleSelect id="expense-category" value={form.category} onChange={set("category")} options={EXPENSE_CATEGORIES} testId="expense-category-select" /></Field><Field label="Amount (₹)" htmlFor="expense-amount"><input id="expense-amount" value={form.amount} onChange={(event) => set("amount")(event.target.value)} inputMode="decimal" className={inputCls} data-testid="expense-amount-input" /></Field><Field label="GST credit (₹, optional)" htmlFor="expense-gst"><input id="expense-gst" value={form.gst} onChange={(event) => set("gst")(event.target.value)} inputMode="decimal" className={inputCls} data-testid="expense-gst-input" /></Field><Field label="Date" htmlFor="expense-date"><input id="expense-date" type="date" value={form.date} onChange={(event) => set("date")(event.target.value)} className={cn(inputCls, "[color-scheme:dark]")} data-testid="expense-date-input" /></Field><Field label="Method" htmlFor="expense-method"><SimpleSelect id="expense-method" value={form.method} onChange={(value) => set("method")(value)} options={EXPENSE_OPTIONS} testId="expense-method-select" /></Field><Field label="Note (optional)" htmlFor="expense-note" className="sm:col-span-2"><input id="expense-note" value={form.note} onChange={(event) => set("note")(event.target.value)} className={inputCls} data-testid="expense-note-input" /></Field>{save.isError && <p className="text-xs text-red-300 sm:col-span-2" data-testid="expense-server-error">{errorMessage(save.error)}</p>}<DialogFooter className="bg-transparent sm:col-span-2"><Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="expense-cancel">Cancel</Button><Button type="submit" disabled={save.isPending} className="bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="expense-submit">{save.isPending ? "Saving…" : "Save expense"}</Button></DialogFooter></form></DialogContent></Dialog>;
 }
 
+const FINANCE_TABS = ["invoices", "reminders", "expenses", "pnl"] as const;
+
 export default function Finance() {
   const me = useMe().data;
   const invoicesQuery = useInvoices();
   const expensesQuery = useExpenses();
   const summaryQuery = useFinanceSummary();
+  const reminderCount = useReminderQueue().data?.items.length ?? 0;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const tab = FINANCE_TABS.find((t) => t === requestedTab) ?? "invoices";
   const qc = useQueryClient();
   const [preview, setPreview] = useState<InvoiceOut | null>(null);
   const [payment, setPayment] = useState<InvoiceOut | null>(null);
@@ -230,7 +237,7 @@ export default function Finance() {
   const invoices = invoicesQuery.data ?? [];
   const expenses = expensesQuery.data ?? [];
   const summary = summaryQuery.data;
-  const overdueInvoiceCount = useMemo(() => invoices.filter((invoice) => invoice.status === "overdue").length, [invoices]);
+  const overdueInvoiceCount = invoices.filter((invoice) => invoice.status === "overdue").length;
   const markSent = useMutation({ mutationFn: (id: string) => apiPatch<InvoiceOut>(`/finance/invoices/${id}/status`, { status: "sent" }), onSuccess: (invoice) => { qc.invalidateQueries({ queryKey: FINANCE_KEY }); toast.success("Invoice marked as sent", { description: invoice.number }); } });
   const deleteExpense = useMutation({ mutationFn: (id: string) => apiDelete<void>(`/finance/expenses/${id}`), onSuccess: () => { qc.invalidateQueries({ queryKey: FINANCE_KEY }); toast.success("Expense deleted"); } });
   if (!me) return null;
@@ -250,9 +257,10 @@ export default function Finance() {
         <StatCard testId="finance-gst" label="GST · output vs input" value={formatINR0((summary?.output_gst_paise ?? 0) - (summary?.input_gst_paise ?? 0))} icon={Landmark} hint={`Out ${formatINRCompact(summary?.output_gst_paise ?? 0)} · ITC ${formatINRCompact(summary?.input_gst_paise ?? 0)}`} />
       </div>
 
-      <Tabs defaultValue="invoices" className="mt-6">
-        <TabsList className="bg-[#111827]" data-testid="finance-tabs">
+      <Tabs value={tab} onValueChange={(value) => setSearchParams(value === "invoices" ? {} : { tab: String(value) }, { replace: true })} className="mt-6">
+        <TabsList className="max-w-full justify-start overflow-x-auto bg-[#111827]" data-testid="finance-tabs">
           <TabsTrigger value="invoices" data-testid="finance-tab-invoices">Invoices</TabsTrigger>
+          <TabsTrigger value="reminders" data-testid="finance-tab-reminders">Payment reminders{reminderCount > 0 && <span className="ml-1.5 rounded-full bg-red-500/15 px-1.5 font-mono text-[10px] text-red-300" data-testid="finance-reminders-count">{reminderCount}</span>}</TabsTrigger>
           <TabsTrigger value="expenses" data-testid="finance-tab-expenses">Expenses</TabsTrigger>
           <TabsTrigger value="pnl" data-testid="finance-tab-pnl">Profit & loss</TabsTrigger>
         </TabsList>
@@ -285,6 +293,10 @@ export default function Finance() {
               <p className="mt-5 text-xs text-slate-500">GST is calculated only when your business profile includes a GSTIN.</p>
             </Panel>
           </div>
+        </TabsContent>
+
+        <TabsContent value="reminders" className="mt-4">
+          <PaymentReminders onRecordPayment={(id) => setPayment(invoices.find((invoice) => invoice.id === id) ?? null)} />
         </TabsContent>
 
         <TabsContent value="expenses" className="mt-4">

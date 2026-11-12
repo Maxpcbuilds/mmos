@@ -62,6 +62,18 @@ class PaymentOut(BaseModel):
     note: str
 
 
+ReminderChannel = Literal['whatsapp', 'email', 'phone', 'sms', 'other']
+ReminderTone = Literal['friendly', 'firm']
+
+
+class ReminderLogOut(BaseModel):
+    id: str
+    sent_on: str
+    channel: ReminderChannel
+    note: str
+    by_user_id: str
+    at: str
+
 class InvoiceOut(BaseModel):
     id: str
     customer_id: str
@@ -85,6 +97,7 @@ class InvoiceOut(BaseModel):
     total_paise: int
     paid_paise: int
     payments: list[PaymentOut]
+    reminders: list[ReminderLogOut] = Field(default_factory=list)
     currency: Literal['INR'] = 'INR'
     created_at: str
     updated_at: str
@@ -134,3 +147,49 @@ class FinanceSummary(BaseModel):
     input_gst_paise: int
     currency: Literal['INR'] = 'INR'
     as_of: str
+
+
+class ReminderItem(BaseModel):
+    invoice_id: str
+    number: str
+    customer_id: str
+    customer_name: str
+    contact_person: str = ''
+    phone: str = ''
+    email: str = ''
+    issue_date: str
+    due_date: str
+    status: InvoiceStatus
+    bucket: Literal['overdue', 'due_soon']
+    days_overdue: int
+    total_paise: int
+    balance_paise: int
+    reminder_count: int
+    last_reminder_on: Optional[str] = None
+    last_reminder_channel: Optional[ReminderChannel] = None
+
+
+class ReminderQueue(BaseModel):
+    as_of: str
+    due_soon_window_days: int
+    overdue_count: int
+    overdue_paise: int
+    due_soon_count: int
+    due_soon_paise: int
+    items: list[ReminderItem]
+
+
+class ReminderLogIn(StrictInput):
+    channel: ReminderChannel
+    note: str = Field(default='', max_length=240)
+
+
+class ReminderDraftIn(StrictInput):
+    tone: ReminderTone = 'friendly'
+
+
+class ReminderDraftOut(BaseModel):
+    text: str
+    source: Literal['ai', 'template']
+    notice: Optional[str] = None
+    model: Optional[str] = None

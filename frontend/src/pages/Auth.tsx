@@ -8,7 +8,9 @@ import { toast } from "sonner";
 import { AgentIcon, Logo } from "@/components/common";
 import { EMPTY_AUTH_FORM, LoginForm, RegisterForm } from "@/components/auth/AuthForms";
 import type { AuthFormState } from "@/components/auth/AuthForms";
-import { agents, plans } from "@/lib/demo-data";
+import { agents } from "@/lib/demo-data";
+import { usePlans } from "@/lib/billing";
+import type { PlanOut } from "@/lib/billing";
 import { EMAIL_REGEX, GSTIN_REGEX, passwordStrength } from "@/lib/format";
 import { apiPost } from "@/lib/api";
 import { ME_KEY, errorMessage, useMe } from "@/lib/auth";
@@ -44,7 +46,7 @@ function validateAuthForm(mode: "login" | "register", form: AuthFormState): Reco
   return errors;
 }
 
-function sendAuthRequest(mode: "login" | "register", form: AuthFormState, plan: (typeof plans)[number] | undefined): Promise<MeOut> {
+function sendAuthRequest(mode: "login" | "register", form: AuthFormState, plan: PlanOut | undefined): Promise<MeOut> {
   if (mode === "login") return apiPost<MeOut>("/auth/login", { email: form.email.trim(), password: form.password });
   const body: RegisterIn = {
     business_name: form.business.trim(),
@@ -97,7 +99,7 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const planKey = params.get("plan");
-  const plan = plans.find((p) => p.key === planKey);
+  const plan = usePlans().data?.plans.find((p) => p.key === planKey);
   const requestedNext = params.get('next') ?? '';
   const next = requestedNext.startsWith('/join?token=') ? requestedNext : '/app/overview';
   const copy = authCopy[mode];

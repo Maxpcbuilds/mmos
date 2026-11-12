@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
-import { TrendingUp, Wallet, Receipt, PiggyBank, ArrowRight, CalendarClock, CheckCircle2, Circle } from "lucide-react";
+import { TrendingUp, Wallet, Receipt, PiggyBank, ArrowRight, AlertTriangle, BellRing, CalendarClock, CheckCircle2, Circle, Sparkles } from "lucide-react";
+import { useFinanceSummary, useInvoices, useReminderQueue } from "@/lib/finance";
+import { monthLabel, useAnalyticsSummary, useAtRisk } from "@/lib/analytics";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AgentIcon, ChartTooltipBox, PageHeader, Panel, PanelTitle, SampleNote, StatCard, StatusBadge, chartColors, stagger } from "@/components/common";
+import { ChartTooltipBox, PageHeader, Panel, PanelTitle, StatCard, StatusBadge, chartColors, stagger } from "@/components/common";
 import { buttonVariants } from "@/components/ui/button";
-import { agents, demoApi, financeSummary, recommendations, useDemo } from "@/lib/demo-data";
 import { formatDate, formatINR, formatINR0, formatINRCompact } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/auth";
@@ -88,41 +89,53 @@ function YourBusiness({ me }: { me: MeOut }) {
   );
 }
 
-export default function Overview() {
-  const me = useMe().data;
-  const org = useDemo("organization", demoApi.organization);
-  const monthly = useDemo("monthly", demoApi.monthly);
-  const invoices = useDemo("invoices", demoApi.invoices);
-  const s = financeSummary();
-  const chart = monthly.map((month) => ({ month: month.month, revenue: month.revenue_paise / 100, expenses: month.expenses_paise / 100 }));
-  if (!me) return null;
+function CollectionsStrip() {
+  const { data: queue } = useReminderQueue();
+  if (!queue || queue.items.length === 0) return null;
+  return (
+    <Panel testId="overview-collections" className="mb-6 flex flex-wrap items-center gap-4 border-red-500/20 bg-gradient-to-r from-red-500/[0.06] to-[#111827] py-4">
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-red-500/30 bg-red-500/10"><BellRing className="size-4 text-red-300" /></span>
+      <div className="min-w-[12rem] flex-1">
+        <p className="text-sm font-medium text-slate-100">
+          {queue.overdue_count > 0 ? `${formatINR(queue.overdue_paise)} overdue across ${queue.overdue_count} invoice${queue.overdue_count === 1 ? "" : "s"}` : "No overdue invoices"}
+        </p>
+        <p className="text-xs text-slate-400">{queue.due_soon_count > 0 ? `${formatINR(queue.due_soon_paise)} more falls due in the next ${queue.due_soon_window_days} days.` : "Nothing else falls due this week."}</p>
+      </div>
+      <Link to="/app/finance?tab=reminders" data-testid="overview-open-reminders" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5 border-slate-700")}>Payment reminders <ArrowRight className="size-3.5" /></Link>
+    </Panel>
+  );
+}
+
+function BusinessPerformance({ me }: { me: MeOut }) {
+  const summary = useAnalyticsSummary(6).data;
+  const finance = useFinanceSummary().data;
+  const atRisk = useAtRisk().data ?? [];
+  const { data: invoices = [], isPending: invoicesPending } = useInvoices();
+  if (!summary) return <Panel testId="overview-performance-loading"><p className="text-sm text-slate-500">Loading business performance…</p></Panel>;
+  const months = summary.months;
+  const current = months[months.length - 1];
+  const previous = months[months.length - 2];
+  const netCash = current.collected_paise - current.expenses_paise;
+  const chart = months.map((m) => ({ month: `${monthLabel(m.month)}${m.partial ? "*" : ""}`, billed: m.billed_paise / 100, expenses: m.expenses_paise / 100 }));
+  const canOpenCustomers = me.user.role !== "accountant";
 
   return (
-    <div>
-      <PageHeader
-        eyebrow={`Overview · ${formatDate(me.today)} · ${me.organization.fy_label}`}
-        title={`${greeting()}, ${me.user.name.split(" ")[0]}`}
-        description={`Here's where ${me.organization.name} stands today.`}
-        actions={<Link to="/app/customers" data-testid="overview-go-customers" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5 border-slate-700")}>Open customers <ArrowRight className="size-3.5" /></Link>}
-      />
-
-      {me.user.role === 'accountant' ? <Panel testId="accountant-workspace" className="mb-6"><PanelTitle title="Your accountant workspace" sub="Business profile is read-only. Finance and accounting tools arrive in Phase 4." /></Panel> : <YourBusiness me={me} />}
-
-      <div className="mb-4 flex flex-wrap items-center gap-3 border-t border-slate-800 pt-6" data-testid="overview-sample-divider">
-        <h2 className="font-heading text-lg font-semibold text-slate-100">Preview of what's coming</h2>
-        <SampleNote>Sample overview insights for {org.name} — live finance is available in Finance; AI insights arrive in Phase 5</SampleNote>
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-3 border-t border-slate-800 pt-6" data-testid="overview-performance-divider">
+        <h2 className="font-heading text-lg font-semibold text-slate-100">Business performance</h2>
+        <span className="text-[11px] text-slate-500">Live from your invoices, payments and expenses · {monthLabel(current.month, true)} to date</span>
       </div>
 
       <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard testId="kpi-monthly-revenue" label="Revenue · this month" value={formatINR0(s.revenue_month_paise)} icon={TrendingUp} hint={`Last month ${formatINRCompact(s.revenue_last_month_paise)}`} delta="Month to date" tone="neutral" />
-        <StatCard testId="kpi-outstanding" label="Outstanding" value={formatINR0(s.outstanding_paise)} icon={Wallet} delta={`${formatINRCompact(s.overdue_paise)} overdue`} tone="warn" />
-        <StatCard testId="kpi-expenses" label="Expenses · this month" value={formatINR0(s.expenses_month_paise)} icon={Receipt} hint="Salaries & rent paid" />
-        <StatCard testId="kpi-profit" label="Profit · this month" value={formatINR0(s.profit_month_paise)} icon={PiggyBank} delta={s.profit_month_paise < 0 ? "Early-month dip" : "On track"} tone={s.profit_month_paise < 0 ? "down" : "up"} hint={`FY ${formatINRCompact(s.fy_profit_paise)}`} />
+        <StatCard testId="kpi-monthly-revenue" label="Billed · this month" value={formatINR0(current.billed_paise)} icon={TrendingUp} delta="Month to date" tone="neutral" hint={previous ? `Last month ${formatINRCompact(previous.billed_paise)}` : undefined} />
+        <StatCard testId="kpi-outstanding" label="Outstanding" value={formatINR0(finance?.outstanding_paise ?? 0)} icon={Wallet} delta={`${formatINRCompact(finance?.overdue_paise ?? 0)} overdue`} tone={(finance?.overdue_paise ?? 0) > 0 ? "warn" : "neutral"} />
+        <StatCard testId="kpi-expenses" label="Expenses · this month" value={formatINR0(current.expenses_paise)} icon={Receipt} hint={previous ? `Last month ${formatINRCompact(previous.expenses_paise)}` : undefined} />
+        <StatCard testId="kpi-profit" label="Net cash · this month" value={formatINR0(netCash)} icon={PiggyBank} delta={`${formatINRCompact(current.collected_paise)} collected`} tone={netCash < 0 ? "down" : "up"} hint="Collected minus expenses" />
       </motion.div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
         <Panel className="xl:col-span-2" testId="overview-revenue-chart">
-          <PanelTitle title="Revenue vs expenses" sub={`${org.fy_label} · monthly · March is month to date`} right={<SampleNote>Sample data</SampleNote>} />
+          <PanelTitle title="Billed vs expenses" sub="Last 6 months · * current month to date" right={<Link to="/app/analytics" className="text-xs text-sky-300 hover:text-sky-200" data-testid="overview-analytics-link">Sales analytics</Link>} />
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chart} margin={REVENUE_CHART_MARGIN}>
@@ -147,51 +160,89 @@ export default function Overview() {
                     ) : null
                   }
                 />
-                <Area type="monotone" dataKey="revenue" name="Revenue" stroke={chartColors.revenue} strokeWidth={2} fill="url(#gRev)" />
+                <Area type="monotone" dataKey="billed" name="Billed" stroke={chartColors.revenue} strokeWidth={2} fill="url(#gRev)" />
                 <Area type="monotone" dataKey="expenses" name="Expenses" stroke={chartColors.expense} strokeWidth={1.5} fill="url(#gExp)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </Panel>
 
-        <Panel testId="overview-ai-recommendations" className="bg-gradient-to-b from-violet-500/[0.06] to-[#111827]">
-          <PanelTitle title="AI recommendations" sub="Sample insights — live AI arrives in Phase 5" />
-          <div className="flex flex-col gap-3">
-            {recommendations.map((r) => (
-              <div key={r.id} className="rounded-xl border border-slate-800 bg-[#0F172A]/70 p-3.5" data-testid={`recommendation-${r.id}`}>
-                <div className="flex items-start gap-3">
-                  <AgentIcon agent={r.agent} className="size-8" />
-                  <div className="min-w-0">
-                    <p className="text-[11px] text-slate-500">{agents.find((a) => a.key === r.agent)?.name} · {r.impact}</p>
-                    <p className="text-sm font-medium text-slate-100">{r.title}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-400">{r.detail}</p>
+        <Panel testId="overview-needs-attention" className="bg-gradient-to-b from-violet-500/[0.06] to-[#111827]">
+          <PanelTitle title="Needs attention" sub="Rule-based checks on payments, billing gaps and follow-ups" />
+          {atRisk.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-800 p-4 text-sm text-slate-400" data-testid="overview-attention-empty">Nothing needs attention right now.</p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {atRisk.slice(0, 3).map((r) => {
+                const content = (
+                  <div className="flex items-start gap-3">
+                    <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg border", r.risk === "high" ? "border-red-500/30 bg-red-500/10" : "border-amber-500/30 bg-amber-500/10")}>
+                      <AlertTriangle className={cn("size-4", r.risk === "high" ? "text-red-300" : "text-amber-300")} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-100">{r.name}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-400">{r.reasons.join(" · ")}</p>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))}
+                );
+                return canOpenCustomers ? (
+                  <Link key={r.customer_id} to={`/app/customers?customer=${r.customer_id}`} className="rounded-xl border border-slate-800 bg-[#0F172A]/70 p-3.5 transition-colors hover:border-slate-700" data-testid={`attention-${r.customer_id}`}>{content}</Link>
+                ) : (
+                  <div key={r.customer_id} className="rounded-xl border border-slate-800 bg-[#0F172A]/70 p-3.5" data-testid={`attention-${r.customer_id}`}>{content}</div>
+                );
+              })}
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
+            <Link to="/app/analytics" className="inline-flex items-center gap-1.5 text-xs text-sky-300 hover:text-sky-200" data-testid="overview-open-analytics">All at-risk customers <ArrowRight className="size-3" /></Link>
+            <Link to={`/app/assistant?agent=business&prompt=${encodeURIComponent("What needs my attention this week?")}`} data-testid="overview-open-assistant" className="inline-flex items-center gap-1.5 text-xs text-violet-300 hover:text-violet-200"><Sparkles className="size-3" /> Ask the AI <ArrowRight className="size-3" /></Link>
           </div>
-          <Link to="/app/assistant" data-testid="overview-open-assistant" className="mt-4 inline-flex items-center gap-1.5 text-xs text-sky-300 hover:text-sky-200">Open AI Assistant <ArrowRight className="size-3" /></Link>
         </Panel>
       </div>
 
       <div className="mt-6 grid gap-6">
         <Panel testId="overview-recent-invoices">
           <PanelTitle title="Recent invoices" sub="Latest 5" right={<Link to="/app/finance" className="text-xs text-sky-300 hover:text-sky-200" data-testid="overview-all-invoices-link">View all</Link>} />
-          <div className="divide-y divide-slate-800/80">
-            {invoices.slice(0, 5).map((i) => (
-              <div key={i.id} className="flex items-center gap-3 py-3" data-testid={`overview-invoice-${i.id}`}>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm text-slate-100">{i.customer_name}</p>
-                  <p className="font-mono text-[11px] text-slate-500">{i.number} · due {formatDate(i.due_date)}</p>
+          {invoicesPending ? <p className="py-3 text-sm text-slate-500">Loading invoices…</p> : invoices.length === 0 ? (
+            <p className="py-3 text-sm text-slate-500" data-testid="overview-invoices-empty">No invoices yet — create one in Finance.</p>
+          ) : (
+            <div className="divide-y divide-slate-800/80">
+              {invoices.slice(0, 5).map((i) => (
+                <div key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3 sm:flex-nowrap" data-testid={`overview-invoice-${i.id}`}>
+                  <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+                    <p className="truncate text-sm text-slate-100">{i.customer_name}</p>
+                    <p className="font-mono text-[11px] text-slate-500">{i.number} · due {formatDate(i.due_date)}</p>
+                  </div>
+                  <StatusBadge status={i.status} />
+                  <p className="ml-auto text-right font-mono text-sm text-slate-100 sm:ml-0 sm:w-28">{formatINR(i.total_paise)}</p>
                 </div>
-                <StatusBadge status={i.status} />
-                <p className="w-28 text-right font-mono text-sm text-slate-100">{formatINR(i.total_paise)}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </Panel>
-
       </div>
+    </>
+  );
+}
+
+export default function Overview() {
+  const me = useMe().data;
+  if (!me) return null;
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow={`Overview · ${formatDate(me.today)} · ${me.organization.fy_label}`}
+        title={`${greeting()}, ${me.user.name.split(" ")[0]}`}
+        description={`Here's where ${me.organization.name} stands today.`}
+        actions={<Link to="/app/customers" data-testid="overview-go-customers" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5 border-slate-700")}>Open customers <ArrowRight className="size-3.5" /></Link>}
+      />
+
+      {me.user.role !== "staff" && <CollectionsStrip />}
+
+      {me.user.role === 'accountant' ? <Panel testId="accountant-workspace" className="mb-6"><PanelTitle title="Your accountant workspace" sub="Business profile is read-only. Invoices, payments, expenses and payment reminders are in Finance." right={<Link to="/app/finance" className="text-xs text-sky-300 hover:text-sky-200" data-testid="accountant-finance-link">Open Finance</Link>} /></Panel> : <YourBusiness me={me} />}
+
+      {me.user.role !== "staff" && <BusinessPerformance me={me} />}
     </div>
   );
 }

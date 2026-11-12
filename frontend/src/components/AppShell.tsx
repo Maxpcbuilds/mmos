@@ -2,11 +2,12 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiPost } from "@/lib/api";
 import type { MessageOut } from "@/lib/auth";
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { PHASE_LABEL, useSubscription } from "@/lib/billing";
 import { motion } from "motion/react";
 import {
   LayoutDashboard, Bot, Users, Wallet, BarChart3, Workflow, FileText, Settings, Bell, Search,
-  PanelLeftClose, PanelLeftOpen, Menu, BookOpen, LogOut, MoreHorizontal, Loader2, FlaskConical, MailWarning,
+  PanelLeftClose, PanelLeftOpen, Menu, BookOpen, LogOut, MoreHorizontal, Loader2, FlaskConical, MailWarning, Sparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -18,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { notifications } from "@/lib/demo-data";
 import { errorMessage, useMe } from "@/lib/auth";
 import { endSession } from "@/lib/session";
-import { initials } from "@/lib/format";
+import { formatDate, initials } from "@/lib/format";
 import { stateName } from "@/components/fields";
 import { toast } from "sonner";
 import { OrganizationSwitcher } from './OrganizationControls';
@@ -82,12 +83,49 @@ function SidebarFooter({ collapsed, prefix, onNavigate }: { collapsed: boolean; 
         <BookOpen className="size-[18px]" />
         {!collapsed && <span>Blueprint v3.1</span>}
       </NavLink>
-      {!collapsed && (
-        <div className="rounded-xl border border-slate-800 bg-gradient-to-br from-sky-500/[0.07] to-violet-500/[0.07] p-3">
-          <p className="text-xs font-medium text-slate-200">Free plan</p>
-          <p className="mt-0.5 text-[11px] text-slate-500">Upgrades open in Phase 7</p>
-        </div>
-      )}
+      {!collapsed && <SidebarPlanCard onNavigate={onNavigate} prefix={prefix} />}
+    </div>
+  );
+}
+
+function SidebarPlanCard({ onNavigate, prefix }: { onNavigate?: () => void; prefix: string }) {
+  const sub = useSubscription().data;
+  if (!sub) return null;
+  const line = sub.phase === "trial"
+    ? `${sub.trial_days_left} day${sub.trial_days_left === 1 ? "" : "s"} left${sub.autopay_status === "authorized" ? " · autopay on" : ""}`
+    : sub.phase === "free" ? (sub.can_start_trial ? "Try Starter free for 14 days" : "Upgrade any time")
+    : sub.phase === "active" && sub.next_charge_at ? `Renews ${formatDate(sub.next_charge_at)}`
+    : PHASE_LABEL[sub.phase];
+  return (
+    <Link to="/app/settings?tab=billing" onClick={onNavigate} data-testid={`${prefix}-plan-card`} className={cn("block rounded-xl border p-3 transition-colors hover:border-slate-600", sub.phase === "trial" ? "border-violet-500/40 bg-violet-500/[0.08]" : "border-slate-800 bg-gradient-to-br from-sky-500/[0.07] to-violet-500/[0.07]")}>
+      <p className="text-xs font-medium text-slate-200">{sub.plan_name} {sub.phase === "trial" ? "trial" : "plan"}</p>
+      <p className="mt-0.5 text-[11px] text-slate-400">{line}</p>
+    </Link>
+  );
+}
+
+/** Owner-facing trial / payment nudges. Never shown to members who can't act on them. */
+function BillingBanner() {
+  const sub = useSubscription().data;
+  if (!sub?.can_manage) return null;
+  let tone = "", text = "", action = "";
+  if (sub.phase === "trial" && sub.autopay_status !== "authorized" && sub.trial_ends_at) {
+    const urgent = (sub.trial_days_left ?? 0) <= 3;
+    tone = urgent ? "border-amber-500/40 bg-amber-500/[0.08] text-amber-100" : "border-violet-500/30 bg-violet-500/[0.07] text-violet-100";
+    text = `Your ${sub.plan_name} trial ends on ${formatDate(sub.trial_ends_at)} (${sub.trial_days_left} day${sub.trial_days_left === 1 ? "" : "s"} left). Set up autopay to keep it — or do nothing and you'll move to Free.`;
+    action = "Set up autopay";
+  } else if (sub.phase === "past_due" && sub.access_until) {
+    tone = "border-red-500/40 bg-red-500/[0.08] text-red-100";
+    text = `A payment failed. ${sub.plan_name} stays on until ${formatDate(sub.access_until)} while your bank or card is retried.`;
+    action = "View billing";
+  } else {
+    return null;
+  }
+  return (
+    <div className={cn("mb-6 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm", tone)} data-testid="billing-banner">
+      <Sparkles className="size-4 shrink-0" />
+      <p className="min-w-[12rem] flex-1">{text}</p>
+      <Link to="/app/settings?tab=billing" className="text-xs font-medium underline-offset-4 hover:underline" data-testid="billing-banner-action">{action}</Link>
     </div>
   );
 }
@@ -213,7 +251,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
                 className="h-9 w-56 rounded-lg border border-slate-800 bg-[#111827] pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-500 outline-none transition-[border-color,width] duration-200 focus:w-72 focus:border-sky-500/60 lg:w-64"
               />
             </div>
-            <span data-testid="sample-sections-badge" title="Customers and Business profile are live. Other sections show sample data until their phase ships." className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-indigo-600/50 bg-[#1E1B4B]/70 px-2.5 py-1 font-mono text-[11px] text-indigo-200 lg:inline-flex">
+            <span data-testid="sample-sections-badge" title="Overview, Customers, Finance, AI Assistant, Sales Analytics and Business profile are live. Automations, Reports and notifications show sample data until their phase ships." className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-indigo-600/50 bg-[#1E1B4B]/70 px-2.5 py-1 font-mono text-[11px] text-indigo-200 lg:inline-flex">
               <FlaskConical className="size-3" /> Some sections use sample data
             </span>
             <DropdownMenu>
@@ -260,6 +298,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
 
         <main className="flex-1 px-4 pb-28 pt-6 sm:px-6 md:pb-10 lg:px-8">
           {!emailVerified && <VerifyBanner email={userEmail} />}
+          <BillingBanner />
           {/* Enter-only transition: an exit animation would render the next route's <Outlet /> inside the leaving node. */}
           <motion.div
             key={location.pathname}

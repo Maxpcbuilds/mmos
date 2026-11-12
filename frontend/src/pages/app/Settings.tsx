@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import type { FormEvent } from "react";
 import { ShieldCheck, KeyRound, Laptop, Download, Trash2, Check } from "lucide-react";
 import { toast } from "sonner";
@@ -8,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader, Panel, PanelTitle, PhaseTag } from "@/components/common";
 import { Field, SimpleSelect, businessTypes, indianStates, inputCls } from "@/components/fields";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { plans } from "@/lib/demo-data";
+import { BillingPanel } from "@/components/billing/BillingPanel";
 import { apiGet, apiPut } from "@/lib/api";
 import { ME_KEY, errorMessage, useMe } from "@/lib/auth";
 import type { AuditEvent, MeOut, OrgUpdate, Organization } from "@/lib/auth";
@@ -127,8 +128,12 @@ function ActivityLog() {
   );
 }
 
+const SETTINGS_TABS = ["profile", "team", "billing", "notifications", "security", "data"] as const;
+
 export default function SettingsPage() {
   const me = useMe().data;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = SETTINGS_TABS.find((t) => t === searchParams.get("tab")) ?? "profile";
   const [notif, setNotif] = useState({ overdue: true, payments: true, leads: true, weekly: false });
   const flip = (k: keyof typeof notif) => (v: boolean) => {
     setNotif((s) => ({ ...s, [k]: v }));
@@ -137,8 +142,8 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Settings" title="Settings" description="Manage your businesses, team access and security. Billing and automation preferences remain planned." />
-      <Tabs defaultValue="profile">
+      <PageHeader eyebrow="Settings" title="Settings" description="Manage your businesses, team access, plan & billing and security. Notification preferences arrive with automations." />
+      <Tabs value={tab} onValueChange={(value) => setSearchParams(value === "profile" ? {} : { tab: String(value) }, { replace: true })}>
         <div className="overflow-x-auto pb-1">
           <TabsList className="bg-[#111827]" data-testid="settings-tabs">
             <TabsTrigger value="profile" data-testid="settings-tab-profile">Business profile</TabsTrigger>
@@ -154,26 +159,7 @@ export default function SettingsPage() {
 
         <TabsContent value="team" className="mt-4"><TeamPanel /></TabsContent>
 
-        <TabsContent value="billing" className="mt-4">
-          <Panel testId="settings-billing">
-            <PanelTitle title="Plan & billing" sub="You're on the Free plan (sample)" right={<PhaseTag phase={7} label="Upgrades in" />} />
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {plans.map((p) => {
-                const current = p.key === "free";
-                return (
-                  <div key={p.key} className={cn("rounded-xl border p-4", current ? "border-sky-500/40 bg-sky-500/[0.05]" : "border-slate-800")} data-testid={`billing-plan-${p.key}`}>
-                    <div className="flex items-center justify-between"><p className="font-medium text-slate-100">{p.name}</p>{current && <span className="flex items-center gap-1 text-[11px] text-sky-300"><Check className="size-3" />Current</span>}</div>
-                    <p className="mt-2 font-mono text-xl text-white">₹{p.price.toLocaleString("en-IN")}<span className="text-xs text-slate-500">/mo</span></p>
-                    <Button size="sm" variant="outline" disabled={current} className="mt-4 w-full" data-testid={`billing-upgrade-${p.key}`} onClick={() => toast("Payments arrive in Phase 7", { description: "Razorpay checkout isn't connected in this preview." })}>
-                      {current ? "Current plan" : `Upgrade to ${p.name}`}
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
-            <p className="mt-4 text-xs text-slate-500">Prices exclude 18% GST. Renewal dates, invoices and failed-payment retries will appear here once billing is live.</p>
-          </Panel>
-        </TabsContent>
+        <TabsContent value="billing" className="mt-4"><BillingPanel /></TabsContent>
 
         <TabsContent value="notifications" className="mt-4">
           <Panel testId="settings-notifications">

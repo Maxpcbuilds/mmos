@@ -1,0 +1,119 @@
+import { useState } from "react";
+import type { ReactNode } from "react";
+import { Bot, Check, ChevronDown, Clock, FileText, Minus, Users, UserRound } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import type { Catalog, PlanLimits, PlanOut } from "@/lib/billing";
+import { formatINR } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const limitText = (value: number | null) => (value == null ? "Unlimited" : value.toLocaleString("en-IN"));
+const LIMIT_ROWS: { key: keyof PlanLimits; label: string; icon: LucideIcon; suffix?: string }[] = [
+  { key: "users", label: "Team members", icon: UserRound },
+  { key: "customers", label: "Customers", icon: Users },
+  { key: "invoices_per_month", label: "GST invoices", icon: FileText, suffix: " / month" },
+  { key: "ai_requests_per_month", label: "AI requests", icon: Bot, suffix: " / month" },
+];
+
+export function PlanCard({ plan, current, footer, compact }: { plan: PlanOut; current?: boolean; footer?: ReactNode; compact?: boolean }) {
+  return (
+    <div
+      data-testid={`plan-card-${plan.key}`}
+      className={cn(
+        "relative flex flex-col rounded-2xl border p-5",
+        current ? "border-sky-500/50 bg-sky-500/[0.05]" : plan.trial_days ? "border-violet-500/40 bg-gradient-to-b from-violet-500/[0.07] to-transparent" : plan.popular ? "border-sky-500/30" : "border-slate-800",
+      )}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-lg font-semibold text-slate-100">{plan.name}</h3>
+        {current && <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10.5px] font-medium text-sky-200" data-testid={`plan-current-${plan.key}`}>Current plan</span>}
+        {!current && plan.trial_days > 0 && <span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-[10.5px] font-medium text-violet-200" data-testid={`plan-trial-badge-${plan.key}`}>{plan.trial_days}-day free trial</span>}
+        {!current && plan.popular && <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10.5px] font-medium text-sky-200">Most popular</span>}
+      </div>
+      <p className="mt-0.5 text-sm text-slate-500">{plan.tagline}</p>
+      <div className="mt-4">
+        <p className="flex items-baseline gap-1">
+          <span className="font-heading text-3xl font-bold text-white" data-testid={`plan-price-${plan.key}`}>₹{plan.price_inr.toLocaleString("en-IN")}</span>
+          <span className="text-sm text-slate-500">/month</span>
+        </p>
+        <p className="mt-0.5 text-[11px] text-slate-500" data-testid={`plan-price-gst-${plan.key}`}>
+          {plan.price_inr === 0 ? "Free forever · no card needed" : `${formatINR(plan.price_with_gst_paise)} incl. 18% GST · cancel any time`}
+        </p>
+      </div>
+
+      <dl className="mt-4 grid grid-cols-2 gap-2" data-testid={`plan-limits-${plan.key}`}>
+        {LIMIT_ROWS.map(({ key, label, icon: Icon, suffix }) => (
+          <div key={key} className="rounded-lg border border-slate-800 bg-[#0F172A]/60 px-2.5 py-2">
+            <dt className="flex items-center gap-1 text-[10.5px] text-slate-500"><Icon className="size-3" />{label}</dt>
+            <dd className="font-mono text-sm text-slate-100">{limitText(plan.limits[key])}{plan.limits[key] != null && suffix ? <span className="text-[10px] text-slate-500">{suffix}</span> : null}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {!compact && (
+        <>
+          <p className="mt-5 text-[11px] font-medium uppercase tracking-wider text-slate-500">What's included</p>
+          <ul className="mt-2 flex flex-col gap-1.5 text-sm" data-testid={`plan-included-${plan.key}`}>
+            {plan.included.map((f) => <li key={f} className="flex gap-2 text-slate-300"><Check className="mt-0.5 size-4 shrink-0 text-emerald-400" />{f}</li>)}
+          </ul>
+          {plan.coming_soon.length > 0 && (
+            <ul className="mt-3 flex flex-col gap-1.5 text-xs" data-testid={`plan-soon-${plan.key}`}>
+              {plan.coming_soon.map((f) => <li key={f} className="flex gap-2 text-slate-500"><Clock className="mt-0.5 size-3.5 shrink-0 text-amber-300/80" /><span>{f} <span className="whitespace-nowrap text-amber-300/80">· coming soon</span></span></li>)}
+            </ul>
+          )}
+        </>
+      )}
+      {footer && <div className="mt-auto pt-5">{footer}</div>}
+    </div>
+  );
+}
+
+export function PlanComparison({ catalog, current }: { catalog: Catalog; current?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-6" data-testid="plan-comparison">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex items-center gap-1.5 text-sm text-sky-300 hover:text-sky-200" data-testid="plan-comparison-toggle">
+        <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} /> {open ? "Hide" : "Compare"} everything in each plan
+      </button>
+      {open && (
+        <div className="mt-3 overflow-x-auto rounded-xl border border-slate-800">
+          <table className="w-full min-w-[640px] text-sm" data-testid="plan-comparison-table">
+            <thead>
+              <tr className="border-b border-slate-800 bg-[#0F172A]/80 text-left">
+                <th className="px-4 py-3 font-medium text-slate-400">Feature</th>
+                {catalog.plans.map((p) => (
+                  <th key={p.key} className={cn("px-3 py-3 text-center font-semibold", p.key === current ? "text-sky-300" : "text-slate-100")}>
+                    {p.name}<span className="block text-[11px] font-normal text-slate-500">₹{p.price_inr.toLocaleString("en-IN")}/mo</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {LIMIT_ROWS.map(({ key, label, suffix }) => (
+                <tr key={key} className="border-b border-slate-800/70">
+                  <td className="px-4 py-2.5 text-slate-300">{label}{suffix}</td>
+                  {catalog.plans.map((p) => <td key={p.key} className="px-3 py-2.5 text-center font-mono text-slate-200">{limitText(p.limits[key])}</td>)}
+                </tr>
+              ))}
+              {catalog.features.map((row) => (
+                <tr key={row.key} className="border-b border-slate-800/70 last:border-0">
+                  <td className="px-4 py-2.5 text-slate-300">{row.label}</td>
+                  {catalog.plans.map((p) => {
+                    const value = row.values[p.key];
+                    return (
+                      <td key={p.key} className="px-3 py-2.5 text-center">
+                        {value === true ? <Check className="mx-auto size-4 text-emerald-400" aria-label="Included" />
+                          : value === "soon" ? <span className="text-[11px] text-amber-300/90">Soon</span>
+                          : <Minus className="mx-auto size-4 text-slate-600" aria-label="Not included" />}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="border-t border-slate-800 px-4 py-2.5 text-[11px] text-slate-500">Prices are per month and exclude {catalog.gst_rate_pct}% GST, which is added at checkout. "Soon" features switch on automatically when they launch, at no extra cost.</p>
+        </div>
+      )}
+    </div>
+  );
+}

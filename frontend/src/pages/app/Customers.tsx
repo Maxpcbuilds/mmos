@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { Search, UserPlus, Phone, Mail, MapPin, Building2, CalendarClock, Info, Pencil, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -257,7 +258,13 @@ export default function Customers() {
   const customers = useMemo(() => data ?? [], [data]);
   const [q, setQ] = useState("");
   const [seg, setSeg] = useState<Segment | "all">("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // `?customer=<id>` (from Analytics / Overview "needs attention") opens that customer directly.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedId, setSelectedIdState] = useState<string | null>(() => searchParams.get("customer"));
+  const setSelectedId = (id: string | null) => {
+    setSelectedIdState(id);
+    if (!id && searchParams.has("customer")) setSearchParams({}, { replace: true });
+  };
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CustomerOut | null>(null);
   const selected = customers.find((c) => c.id === selectedId) ?? null;

@@ -7,6 +7,10 @@ from lib.security import CSRF_COOKIE, valid_csrf
 
 
 SAFE_METHODS = frozenset({'GET', 'HEAD', 'OPTIONS'})
+# Server-to-server webhooks can't carry a browser CSRF token. Each path here MUST authenticate every
+# request itself (routers/billing.py verifies Razorpay's HMAC signature before reading the body).
+# Exact matches only — never prefixes.
+SIGNATURE_AUTHENTICATED_PATHS = frozenset({'/api/v1/billing/webhooks/razorpay', '/api/billing/webhooks/razorpay'})
 SECURITY_RESPONSE_HEADERS = {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
@@ -50,7 +54,7 @@ def _apply_security_headers(response):
 
 async def security_headers(request: Request, call_next):
     is_mutating_api_request = request.url.path.startswith('/api') and request.method not in SAFE_METHODS
-    if is_mutating_api_request:
+    if is_mutating_api_request and request.url.path not in SIGNATURE_AUTHENTICATED_PATHS:
         if _cross_site_request(request):
             return JSONResponse({'detail': 'Cross-site request rejected.'}, status_code=403)
         # The header must carry a server-signed token. The cookie is compared only when the
