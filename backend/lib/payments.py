@@ -297,6 +297,8 @@ async def page_for(token: str) -> dict:
     invoice = await db.invoices.find_one({'pay_token': token}, {'_id': 0}) if token else None
     if not invoice or invoice['status'] == 'draft':
         raise HTTPException(404, 'This payment link is not valid.')
+    if await db.organizations.find_one({'id': invoice['org_id'], 'suspension': {'$ne': None}}, {'_id': 1}):
+        raise HTTPException(404, 'This payment page is unavailable right now. Please contact the business directly.')
     return invoice
 
 

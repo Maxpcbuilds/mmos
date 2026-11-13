@@ -24,6 +24,7 @@ TEMPLATE_NOTICES = {
     AINotConfigured: "AI drafting isn't set up on this server yet, so here's the standard reminder template.",
     ai_gateway.AILimitReached: "You've used this month's AI requests, so here's the standard reminder template.",
     ai_gateway.AIRateLimited: "AI drafting is handling a lot of requests right now, so here's the standard reminder template.",
+    ai_gateway.AIPaused: "AI drafting is paused for maintenance, so here's the standard reminder template.",
     AIRejected: "AI drafting is unavailable right now, so here's the standard reminder template.",
     AIUnavailable: "AI drafting is busy right now, so here's the standard reminder template.",
 }

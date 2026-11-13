@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Panel, PanelTitle } from "@/components/common";
 import { PlanCard, PlanComparison } from "@/components/billing/Plans";
+import { ChangePlanDialog } from "@/components/billing/PlanChange";
+import { BillsPanel, UsagePanel } from "@/components/billing/UsageAndBills";
 import { apiPost } from "@/lib/api";
 import { errorMessage, useMe } from "@/lib/auth";
 import { BILLING_KEY, PHASE_LABEL, openRazorpayCheckout, usePlans, useSubscription } from "@/lib/billing";
@@ -16,13 +18,14 @@ import { cn } from "@/lib/utils";
 
 const PHASE_TONE: Record<SubscriptionOut["phase"], string> = {
   free: "bg-slate-500/15 text-slate-300", trial: "bg-violet-500/20 text-violet-200", trial_converting: "bg-amber-500/15 text-amber-200",
-  activating: "bg-sky-500/15 text-sky-200", active: "bg-emerald-500/15 text-emerald-200", past_due: "bg-red-500/15 text-red-200", cancelled: "bg-amber-500/15 text-amber-200",
+  activating: "bg-sky-500/15 text-sky-200", active: "bg-emerald-500/15 text-emerald-200", past_due: "bg-red-500/15 text-red-200", cancelled: "bg-amber-500/15 text-amber-200", complimentary: "bg-emerald-500/15 text-emerald-200",
 };
 const EVENT_LABEL: Record<string, string> = {
   "trial.started": "Free trial started", "autopay.checkout_started": "Autopay setup opened", "autopay.authorized": "Autopay authorised",
   "billing.cancelled": "Cancelled", "subscription.charged": "Payment received", "subscription.activated": "Plan activated",
   "subscription.authenticated": "Mandate confirmed", "subscription.pending": "Payment failed — retrying", "subscription.halted": "Payments stopped",
   "subscription.cancelled": "Cancelled at provider", "subscription.completed": "Subscription completed",
+  "switch.checkout_started": "Plan change started", "switch.authorized": "Plan change authorised", "switch.cancelled": "Plan change cancelled",
 };
 
 function SimulatedCheckout({ checkout, onDone }: { checkout: CheckoutOut | null; onDone: (result: CheckoutVerifyIn | null) => void }) {
@@ -46,8 +49,30 @@ function SimulatedCheckout({ checkout, onDone }: { checkout: CheckoutOut | null;
   );
 }
 
-function StatusCard({ sub, trialPlan, onTrial, onAutopay, onCancel, busy }: {
-  sub: SubscriptionOut; trialPlan: PlanOut | undefined; onTrial: () => void; onAutopay: (plan: PaidPlanKey) => void; onCancel: () => void; busy: boolean;
+function SwitchNotice({ sub, onCancelSwitch, busy, planName }: { sub: SubscriptionOut; onCancelSwitch: () => void; busy: boolean; planName: (key: string) => string }) {
+  const sw = sub.switch;
+  if (!sw) return null;
+  const name = planName(sw.plan);
+  const text = sw.status === "failed"
+    ? `The payment for ${name} didn't go through, so your plan hasn't changed.`
+    : sw.status === "pending"
+      ? `A change to ${name} was started but autopay wasn't approved yet.`
+      : sw.kind === "upgrade"
+        ? `Upgrading to ${name} — waiting for Razorpay to confirm the payment. This usually takes a minute.`
+        : `${name} starts on ${sw.starts_at ? formatDate(sw.starts_at) : "your next billing date"}. You keep ${sub.plan_name} until then.`;
+  return (
+    <div className={cn("mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm", sw.status === "failed" ? "border-red-500/30 bg-red-500/[0.05] text-red-100" : "border-sky-500/30 bg-sky-500/[0.05] text-sky-100")} data-testid="billing-switch">
+      <span className="flex items-center gap-2">{sw.status === "authorized" && sw.kind === "upgrade" ? <Loader2 className="size-4 animate-spin" /> : <CalendarClock className="size-4" />} {text}</span>
+      {sub.can_manage && (
+        <Button variant="outline" size="sm" disabled={busy} onClick={onCancelSwitch} data-testid="billing-switch-cancel">{sw.status === "failed" ? "Dismiss" : "Cancel change"}</Button>
+      )}
+    </div>
+  );
+}
+
+function StatusCard({ sub, trialPlan, onTrial, onAutopay, onCancel, onCancelSwitch, planName, busy }: {
+  sub: SubscriptionOut; trialPlan: PlanOut | undefined; onTrial: () => void; onAutopay: (plan: PaidPlanKey) => void; onCancel: () => void;
+  onCancelSwitch: () => void; planName: (key: string) => string; busy: boolean;
 }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const trialPrice = trialPlan ? formatINR(trialPlan.price_with_gst_paise) : "";
@@ -86,8 +111,10 @@ function StatusCard({ sub, trialPlan, onTrial, onAutopay, onCancel, busy }: {
         )}
         {sub.phase === "trial_converting" && <p>Your trial has ended and we're collecting the first payment{sub.next_charge_paise ? ` of ${formatINR(sub.next_charge_paise)}` : ""}. Your plan stays on meanwhile.</p>}
         {sub.phase === "activating" && <p className="flex items-center gap-2"><Loader2 className="size-4 animate-spin text-sky-300" /> Autopay authorised — activating your plan. This usually takes a minute.</p>}
-        {sub.phase === "active" && <p>{sub.next_charge_at ? <>Renews on <b className="text-white">{formatDate(sub.next_charge_at)}</b> via autopay.</> : null} Change of plan? Contact support and we'll switch it for you.</p>}
-        {sub.phase === "cancelled" && sub.access_until && <p>Cancelled. You keep {sub.plan_name} until <b className="text-white">{formatDate(sub.access_until)}</b>, then move to Free. Your data stays safe.</p>}
+        {sub.phase === "active" && <p>{sub.next_charge_at ? <>Renews on <b className="text-white">{formatDate(sub.next_charge_at)}</b> via autopay. </> : null}{sub.can_change_plan ? "To change plan, pick one below — upgrades start now with a refund for unused days; downgrades start on your next billing date." : null}</p>}
+        {sub.phase === "cancelled" && sub.access_until && !sub.switch && <p>Cancelled. You keep {sub.plan_name} until <b className="text-white">{formatDate(sub.access_until)}</b>, then move to Free. Your data stays safe. {sub.can_change_plan ? "Changed your mind? Pick a plan below to continue from that date." : null}</p>}
+        {sub.phase === "complimentary" && sub.comp_until && <p data-testid="billing-comp">{sub.plan_name} is complimentary from MAXIMUMOS until <b className="text-white">{formatDate(sub.comp_until)}</b>. After that you return to {planName(sub.base_plan ?? "free")}{sub.base_phase === "trial" ? " (your trial)" : ""} — nothing is charged for these months.</p>}
+        <SwitchNotice sub={sub} onCancelSwitch={onCancelSwitch} busy={busy} planName={planName} />
         {sub.phase === "past_due" && sub.access_until && <p className="text-red-200">A payment failed. Your bank or card will be retried; {sub.plan_name} stays on until {formatDate(sub.access_until)}.</p>}
       </div>
 
@@ -123,6 +150,10 @@ export function BillingPanel() {
   const catalogQuery = usePlans();
   const subQuery = useSubscription();
   const [simulated, setSimulated] = useState<{ checkout: CheckoutOut; resolve: (r: CheckoutVerifyIn | null) => void } | null>(null);
+  const [changeTo, setChangeTo] = useState<PaidPlanKey | null>(null);
+  const runCheckout = (checkout: CheckoutOut) => (checkout.mode === "simulated"
+    ? new Promise<CheckoutVerifyIn | null>((resolve) => setSimulated({ checkout, resolve }))
+    : openRazorpayCheckout(checkout));
   const subKey = [...BILLING_KEY, "subscription", me?.user.id, me?.organization.id];
   const applySub = (sub: SubscriptionOut) => {
     qc.setQueryData(subKey, sub);
@@ -137,9 +168,7 @@ export function BillingPanel() {
   const autopay = useMutation({
     mutationFn: async (plan: PaidPlanKey) => {
       const checkout = await apiPost<CheckoutOut>("/billing/checkout", { plan });
-      const response = checkout.mode === "simulated"
-        ? await new Promise<CheckoutVerifyIn | null>((resolve) => setSimulated({ checkout, resolve }))
-        : await openRazorpayCheckout(checkout);
+      const response = await runCheckout(checkout);
       if (!response) return null;
       return apiPost<SubscriptionOut>("/billing/checkout/verify", response);
     },
@@ -150,6 +179,11 @@ export function BillingPanel() {
     },
     onError: (err) => toast.error(err instanceof Error && !("status" in err) ? err.message : errorMessage(err)),
   });
+  const cancelSwitch = useMutation({
+    mutationFn: () => apiPost<SubscriptionOut>("/billing/change/cancel"),
+    onSuccess: (sub) => { applySub(sub); toast.success("Plan change cancelled", { description: "Nothing more will be charged for it." }); },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
   const cancel = useMutation({
     mutationFn: () => apiPost<SubscriptionOut>("/billing/cancel"),
     onSuccess: (sub) => { applySub(sub); toast.success(sub.phase === "cancelled" ? "Plan cancelled" : "Autopay turned off", { description: "You won't be charged again." }); },
@@ -159,18 +193,30 @@ export function BillingPanel() {
   const catalog = catalogQuery.data;
   const sub = subQuery.data;
   if (!catalog || !sub) return <Panel testId="settings-billing"><p className="text-sm text-slate-500">{catalogQuery.isError || subQuery.isError ? "Couldn't load billing. Please refresh." : "Loading plans…"}</p></Panel>;
-  const busy = startTrial.isPending || autopay.isPending || cancel.isPending;
+  const busy = startTrial.isPending || autopay.isPending || cancel.isPending || cancelSwitch.isPending;
+  const planName = (key: string) => catalog.plans.find((p) => p.key === key)?.name ?? key;
   const trialPlan = catalog.plans.find((p) => p.key === catalog.trial_plan);
   const paidNow = sub.phase === "active" || sub.phase === "past_due" || sub.phase === "cancelled";
 
   const cta = (plan: PlanOut) => {
-    if (plan.key === sub.plan && sub.phase !== "trial") return <Button size="sm" variant="outline" disabled className="w-full" data-testid={`billing-cta-${plan.key}`}>Current plan</Button>;
+    if (plan.key === sub.plan && sub.phase !== "trial" && !(sub.phase === "cancelled" && sub.can_change_plan)) return <Button size="sm" variant="outline" disabled className="w-full" data-testid={`billing-cta-${plan.key}`}>Current plan</Button>;
     if (!sub.can_manage) return null;
     if (plan.key === "free") return null;
     if (plan.key === catalog.trial_plan && sub.can_start_trial) {
       return <Button size="sm" disabled={busy} onClick={() => startTrial.mutate()} className="w-full bg-violet-500 text-white hover:bg-violet-400" data-testid={`billing-cta-${plan.key}`}>Start {plan.trial_days}-day free trial</Button>;
     }
-    if (paidNow) return <p className="text-center text-[11px] text-slate-500">Contact support to switch plans</p>;
+    if (paidNow) {
+      if (sub.switch && (sub.switch.status === "pending" || sub.switch.status === "authorized")) {
+        return <Button size="sm" variant="outline" disabled className="w-full" data-testid={`billing-cta-${plan.key}`}>{sub.switch.plan === plan.key ? "Change on its way" : "Change waiting"}</Button>;
+      }
+      const available = sub.gateway.plans_available.includes(plan.key as PaidPlanKey);
+      const current = catalog.plans.find((p) => p.key === sub.plan);
+      const up = current && plan.price_inr > current.price_inr && sub.phase === "active";
+      const label = !available ? "Online payment coming soon" : plan.key === sub.plan ? `Continue on ${plan.name}` : up ? `Upgrade to ${plan.name}` : `Switch to ${plan.name}`;
+      return (
+        <Button size="sm" variant="outline" disabled={busy || !available || !sub.can_change_plan} onClick={() => setChangeTo(plan.key as PaidPlanKey)} className="w-full" data-testid={`billing-cta-${plan.key}`}>{label}</Button>
+      );
+    }
     const available = sub.gateway.plans_available.includes(plan.key as PaidPlanKey);
     const isTrialKeep = sub.phase === "trial" && plan.key === sub.trial_plan;
     if (isTrialKeep && sub.autopay_status === "authorized") return <Button size="sm" variant="outline" disabled className="w-full" data-testid={`billing-cta-${plan.key}`}>Autopay on</Button>;
@@ -183,7 +229,9 @@ export function BillingPanel() {
 
   return (
     <div className="flex flex-col gap-6" data-testid="settings-billing">
-      <StatusCard sub={sub} trialPlan={trialPlan} busy={busy} onTrial={() => startTrial.mutate()} onAutopay={(plan) => autopay.mutate(plan)} onCancel={() => cancel.mutate()} />
+      <StatusCard sub={sub} trialPlan={trialPlan} busy={busy} onTrial={() => startTrial.mutate()} onAutopay={(plan) => autopay.mutate(plan)} onCancel={() => cancel.mutate()}
+        onCancelSwitch={() => cancelSwitch.mutate()} planName={planName} />
+      <UsagePanel sub={sub} />
 
       <Panel>
         <PanelTitle title="Plans" sub="Everything each plan includes. Prices are per month; 18% GST is added at checkout." />
@@ -208,6 +256,9 @@ export function BillingPanel() {
         </Panel>
       )}
 
+      <BillsPanel enabled={me?.user.role === "owner" || me?.user.role === "accountant"} />
+      <ChangePlanDialog plan={changeTo} currentName={sub.plan_name} onClose={() => setChangeTo(null)} runCheckout={runCheckout}
+        onDone={(next) => { applySub(next); void qc.invalidateQueries({ queryKey: BILLING_KEY }); }} />
       <SimulatedCheckout checkout={simulated?.checkout ?? null} onDone={(result) => { simulated?.resolve(result); setSimulated(null); }} />
     </div>
   );

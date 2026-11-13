@@ -6,6 +6,8 @@ import { Area, Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Too
 import { ChartTooltipBox, PageHeader, Panel, PanelTitle, SegmentBadge, StatCard, chartColors, stagger } from "@/components/common";
 import { buttonVariants } from "@/components/ui/button";
 import { useMe } from "@/lib/auth";
+import { usePlanFeatures } from "@/lib/billing";
+import { PlanLocked } from "@/components/billing/PlanLocked";
 import { monthLabel, useAnalyticsSummary, useAtRisk, useForecast } from "@/lib/analytics";
 import type { AnalyticsKpis, AtRiskCustomer, ForecastOut } from "@/lib/analytics";
 import { formatDate, formatINR0, formatINRCompact, initials } from "@/lib/format";
@@ -181,9 +183,10 @@ function AtRiskPanel({ rows, canOpenCustomers }: { rows: AtRiskCustomer[]; canOp
 export default function Analytics() {
   const me = useMe().data;
   const [months, setMonths] = useState<6 | 12>(12);
-  const summaryQuery = useAnalyticsSummary(months);
-  const forecastQuery = useForecast();
-  const riskQuery = useAtRisk();
+  const allowed = usePlanFeatures().has("analytics");
+  const summaryQuery = useAnalyticsSummary(months, allowed === true);
+  const forecastQuery = useForecast(allowed === true);
+  const riskQuery = useAtRisk(allowed === true);
   if (!me) return null;
   const role = me.user.role;
   const canAskSales = role === "owner" || role === "admin";
@@ -199,6 +202,16 @@ export default function Analytics() {
             <p className="mt-1 text-xs text-slate-400">Your Staff role covers customers and follow-ups. Ask an owner or admin if you need billing figures.</p>
           </div>
         </Panel>
+      </div>
+    );
+  }
+
+  if (allowed === false) {
+    return (
+      <div>
+        <PageHeader eyebrow="AI Sales Analyst" title="Sales analytics" />
+        <PlanLocked feature="analytics" title="Sales analytics" testId="analytics-plan-locked"
+          description="12-month trends against last year, a forecast tested on your own history, what's selling, lead-source conversion and customers at risk of slipping. Your invoices and payments stay in Finance and Reports on every plan." />
       </div>
     );
   }

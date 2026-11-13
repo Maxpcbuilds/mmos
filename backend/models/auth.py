@@ -86,6 +86,8 @@ class Organization(BaseModel):
     timezone: str = 'Asia/Kolkata'
     fy_label: str
     created_at: str
+    suspended: bool = False
+    suspended_message: str = ""
 
 
 class MeOut(BaseModel):

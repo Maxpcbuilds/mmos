@@ -31,7 +31,7 @@ export interface Organization {
   plan: string;
   currency: "INR";
   timezone: string;
-  fy_label: string;
+  fy_label: string; suspended?: boolean; suspended_message?: string;
   created_at: string;
 }
 

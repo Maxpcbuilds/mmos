@@ -118,7 +118,11 @@ async def reconcile(now: datetime | None = None) -> int:
     if not gw.configured:
         return 0
     applied = 0
-    rows = await db.subscriptions.find({'$or': [{'switch.status': {'$in': list(SWITCH_OPEN)}}, {'autopay.status': 'authorized', 'status': {'$ne': 'active'}}]},
+    # Waiting on a charge: a plan change, a trial converting, or a Free business that just bought a plan
+    # (Free is stored as status "active" on plan "free", so check the plan as well as the status).
+    rows = await db.subscriptions.find({'$or': [{'switch.status': {'$in': list(SWITCH_OPEN)}},
+                                                {'autopay.status': 'authorized', 'status': {'$ne': 'active'}},
+                                                {'autopay.status': 'authorized', 'plan': 'free'}]},
                                        {'_id': 0}).limit(200).to_list(200)
     for sub in rows:
         target = _reconcile_target(sub, now)

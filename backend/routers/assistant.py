@@ -27,6 +27,8 @@ BLOCKED_REPLY = "I can't help with that request. Try rephrasing it, or ask about
 def ai_http_error(exc: AIError) -> HTTPException:
     if isinstance(exc, AINotConfigured):
         return HTTPException(503, "The AI assistant isn't set up on this server yet. Add a Gemini API key to enable it.")
+    if isinstance(exc, ai_gateway.AIPaused):
+        return HTTPException(503, 'The AI assistant is paused for maintenance by MAXIMUMOS. Everything else keeps working — please try again later.')
     if isinstance(exc, ai_gateway.AILimitReached):
         return HTTPException(429, (
             f'Your business has used all {exc.limit} AI requests for {ai_gateway.period_label(exc.period)} '

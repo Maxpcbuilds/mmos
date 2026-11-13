@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bell, CheckCheck, CircleAlert, IndianRupee, UserPlus, CalendarCheck, CreditCard, Settings2, HandCoins } from "lucide-react";
+import { Bell, CheckCheck, CircleAlert, IndianRupee, UserPlus, CalendarCheck, CreditCard, Settings2, HandCoins, LifeBuoy } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -12,7 +12,7 @@ import type { NotificationOut } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 const categoryIcon: Record<string, LucideIcon> = {
-  overdue: CircleAlert, payments: IndianRupee, leads: UserPlus, follow_ups: CalendarCheck, billing: CreditCard, system: CircleAlert, claims: HandCoins,
+  overdue: CircleAlert, payments: IndianRupee, leads: UserPlus, follow_ups: CalendarCheck, billing: CreditCard, system: CircleAlert, claims: HandCoins, support: LifeBuoy,
 };
 
 export function NotificationBell() {

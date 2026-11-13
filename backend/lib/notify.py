@@ -143,6 +143,8 @@ async def enqueue_email(org_id: str, *, kind: str, category: str, to: str, subje
 
 async def _still_wanted(row: dict) -> str | None:
     """Reason to skip, or None when the email should still go out."""
+    if row.get('org_id') and row['category'] not in ('billing', 'support') and await db.organizations.find_one({'id': row['org_id'], 'suspension': {'$ne': None}}, {'_id': 1}):
+        return 'Business is suspended'
     if row.get('automation'):
         job = await db.automation_jobs.find_one({'org_id': row['org_id'], 'key': row['automation']}, {'_id': 0, 'enabled': 1})
         if not (job and job.get('enabled')):

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiPost } from "@/lib/api";
 import type { MessageOut } from "@/lib/auth";
@@ -7,7 +7,7 @@ import { PHASE_LABEL, useSubscription } from "@/lib/billing";
 import { motion } from "motion/react";
 import {
   LayoutDashboard, Bot, Users, Wallet, BarChart3, Workflow, FileText, Settings, Search,
-  PanelLeftClose, PanelLeftOpen, Menu, BookOpen, LogOut, MoreHorizontal, Loader2, FlaskConical, MailWarning, Sparkles,
+  PanelLeftClose, PanelLeftOpen, Menu, BookOpen, LogOut, MoreHorizontal, Loader2, MailWarning, Sparkles, LifeBuoy, Megaphone, ShieldAlert,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Logo } from "@/components/common";
 import { cn } from "@/lib/utils";
+import { usePlatformStatus } from "@/lib/platform";
 import { NotificationBell } from "./NotificationBell";
 import { errorMessage, useMe } from "@/lib/auth";
 import { endSession } from "@/lib/session";
@@ -74,6 +75,16 @@ function SidebarFooter({ collapsed, prefix, onNavigate }: { collapsed: boolean; 
   return (
     <div className="flex flex-col gap-2 border-t border-slate-800 pt-4">
       <NavLink
+        to="/app/support"
+        onClick={onNavigate}
+        data-testid={`${prefix}-nav-support`}
+        title={collapsed ? "Help & support" : undefined}
+        className={({ isActive }) => cn("flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-[#141D33] hover:text-slate-100", isActive ? "bg-[#141D33] text-slate-100" : "text-slate-400", collapsed && "justify-center px-0")}
+      >
+        <LifeBuoy className="size-[18px]" />
+        {!collapsed && <span>Help & support</span>}
+      </NavLink>
+      <NavLink
         to="/blueprint"
         onClick={onNavigate}
         data-testid={`${prefix}-nav-blueprint`}
@@ -95,12 +106,39 @@ function SidebarPlanCard({ onNavigate, prefix }: { onNavigate?: () => void; pref
     ? `${sub.trial_days_left} day${sub.trial_days_left === 1 ? "" : "s"} left${sub.autopay_status === "authorized" ? " · autopay on" : ""}`
     : sub.phase === "free" ? (sub.can_start_trial ? "Try Starter free for 14 days" : "Upgrade any time")
     : sub.phase === "active" && sub.next_charge_at ? `Renews ${formatDate(sub.next_charge_at)}`
+    : sub.phase === "complimentary" && sub.comp_until ? `Free until ${formatDate(sub.comp_until)}`
     : PHASE_LABEL[sub.phase];
   return (
     <Link to="/app/settings?tab=billing" onClick={onNavigate} data-testid={`${prefix}-plan-card`} className={cn("block rounded-xl border p-3 transition-colors hover:border-slate-600", sub.phase === "trial" ? "border-violet-500/40 bg-violet-500/[0.08]" : "border-slate-800 bg-gradient-to-br from-sky-500/[0.07] to-violet-500/[0.07]")}>
       <p className="text-xs font-medium text-slate-200">{sub.plan_name} {sub.phase === "trial" ? "trial" : "plan"}</p>
       <p className="mt-0.5 text-[11px] text-slate-400">{line}</p>
     </Link>
+  );
+}
+
+/** The banner MAXIMUMOS sets in the admin console (maintenance, news). */
+function AnnouncementBanner() {
+  const status = usePlatformStatus().data;
+  const a = status?.announcement;
+  if (!a) return null;
+  return (
+    <div className={cn("mx-auto mb-6 flex max-w-[1400px] items-start gap-3 rounded-xl border px-4 py-3 text-sm", a.tone === "warning" ? "border-amber-500/40 bg-amber-500/[0.08] text-amber-100" : "border-sky-500/30 bg-sky-500/[0.06] text-sky-100")} data-testid="announcement-banner">
+      <Megaphone className="mt-0.5 size-4 shrink-0" />
+      <p>{a.text}</p>
+    </div>
+  );
+}
+
+/** Shown instead of the page while MAXIMUMOS has suspended this business. Help & support still works. */
+function SuspendedNotice({ message }: { message: string }) {
+  return (
+    <div className="rounded-2xl border border-red-500/30 bg-red-500/[0.05] p-6 sm:p-8" data-testid="suspended-notice">
+      <ShieldAlert className="size-7 text-red-300" />
+      <h1 className="mt-3 text-xl font-semibold text-white">This business is suspended</h1>
+      <p className="mt-2 max-w-2xl text-sm text-slate-300">{message || "MAXIMUMOS has paused this business while we look into something. Your data is safe and nothing has been deleted."}</p>
+      <p className="mt-2 max-w-2xl text-sm text-slate-400">While it's suspended, reminders and other automatic emails are paused and customer payment pages are offline. You can still switch to another business or sign out.</p>
+      <Link to="/app/support" className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-[#0B0F19] hover:bg-sky-400" data-testid="suspended-contact-support"><LifeBuoy className="size-4" /> Contact support</Link>
+    </div>
   );
 }
 
@@ -166,7 +204,15 @@ function VerifyBanner({ email }: { email: string }) {
 }
 
 function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: { orgName: string; orgMeta: string; userName: string; userEmail: string; emailVerified: boolean }) {
-  const role = useMe().data?.user.role;
+  const meQuery = useMe();
+  const role = meQuery.data?.user.role;
+  const organization = meQuery.data?.organization;
+  const refetchMe = meQuery.refetch;
+  useEffect(() => {
+    const onSuspended = () => { void refetchMe(); };
+    window.addEventListener("mx:suspended", onSuspended);
+    return () => window.removeEventListener("mx:suspended", onSuspended);
+  }, [refetchMe]);
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [search, setSearch] = useState("");
@@ -251,9 +297,6 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
                 className="h-9 w-56 rounded-lg border border-slate-800 bg-[#111827] pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-500 outline-none transition-[border-color,width] duration-200 focus:w-72 focus:border-sky-500/60 lg:w-64"
               />
             </div>
-            <span data-testid="sample-sections-badge" title="Everything is live except the Reports page, which still shows sample figures." className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-indigo-600/50 bg-[#1E1B4B]/70 px-2.5 py-1 font-mono text-[11px] text-indigo-200 lg:inline-flex">
-              <FlaskConical className="size-3" /> Reports use sample data
-            </span>
             <NotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -268,6 +311,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem data-testid="user-menu-settings" onClick={() => navigate("/app/settings")}><Settings className="size-4" /> Settings</DropdownMenuItem>
+                <DropdownMenuItem data-testid="user-menu-support" onClick={() => navigate("/app/support")}><LifeBuoy className="size-4" /> Help & support</DropdownMenuItem>
                 <DropdownMenuItem data-testid="user-menu-blueprint" onClick={() => navigate("/blueprint")}><BookOpen className="size-4" /> Blueprint</DropdownMenuItem>
                 <DropdownMenuItem data-testid="user-menu-signout" onClick={signOut}><LogOut className="size-4" /> Sign out</DropdownMenuItem>
               </DropdownMenuContent>
@@ -276,8 +320,9 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
         </header>
 
         <main className="flex-1 px-4 pb-28 pt-6 sm:px-6 md:pb-10 lg:px-8">
+          <AnnouncementBanner />
           {!emailVerified && <VerifyBanner email={userEmail} />}
-          <BillingBanner />
+          {!organization?.suspended && <BillingBanner />}
           {/* Enter-only transition: an exit animation would render the next route's <Outlet /> inside the leaving node. */}
           <motion.div
             key={location.pathname}
@@ -286,7 +331,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
             transition={routeTransition}
             className="mx-auto max-w-[1400px]"
           >
-            {role === 'accountant' && location.pathname === '/app/customers' ? <div className="rounded-xl border border-slate-800 bg-[#111827] p-6" data-testid="customers-role-restricted"><h1 className="text-xl text-white" data-testid="customers-role-title">Customer changes are restricted</h1><p className="mt-2 text-sm text-slate-400" data-testid="customers-role-description">Your Accountant role can view customers for invoice selection. Customer changes remain limited to business managers; finance tools are available in Finance.</p></div> : <Outlet />}
+            {organization?.suspended && location.pathname !== '/app/support' ? <SuspendedNotice message={organization.suspended_message ?? ''} /> : role === 'accountant' && location.pathname === '/app/customers' ? <div className="rounded-xl border border-slate-800 bg-[#111827] p-6" data-testid="customers-role-restricted"><h1 className="text-xl text-white" data-testid="customers-role-title">Customer changes are restricted</h1><p className="mt-2 text-sm text-slate-400" data-testid="customers-role-description">Your Accountant role can view customers for invoice selection. Customer changes remain limited to business managers; finance tools are available in Finance.</p></div> : <Outlet />}
           </motion.div>
         </main>
       </div>

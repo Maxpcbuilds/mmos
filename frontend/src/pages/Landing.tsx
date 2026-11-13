@@ -29,7 +29,7 @@ const features = [
 ];
 
 const faqs = [
-  { q: "Is this preview connected to real data?", a: "No. Everything you see in this preview is sample data for a fictional Bengaluru agency, Nimbus Pixel Studio. Accounts, saving, emails, payments and AI are not live yet — each is tagged with the phase in which it arrives." },
+  { q: "Is it working software or a demo?", a: "It's working software. Accounts, customers, GST invoices, payment pages, reminder emails, reports and the AI assistant all run on your own data. The screens on this page show a fictional sample business, Nimbus Pixel Studio." },
   { q: "Do I need accounting knowledge?", a: "No. MAXIMUMOS is designed for owners, not accountants. The AI Finance Manager explains numbers in plain language, while totals and taxes are always calculated by regular, auditable server code — never guessed by AI." },
   { q: "Which businesses is it for?", a: "Small retail shops, coaching centres, freelancers, digital agencies and service companies first. Restaurants, clinics and manufacturers are planned for later." },
   { q: "How will payments work?", a: "Paid plans are billed monthly through Razorpay autopay (UPI Autopay, cards or e-mandate). Try Starter free for 14 days first — no card needed to start." },
@@ -341,7 +341,7 @@ function LandingFooter() {
               </div>
             </div>
           </div>
-          <p className="mt-12 border-t border-slate-800 pt-6 text-xs text-slate-600">© 2026 MAXIMUMOS · Phase 1 preview. All business data shown is fictional sample data.</p>
+          <p className="mt-12 border-t border-slate-800 pt-6 text-xs text-slate-600">© 2026 MAXIMUMOS · Screens on this page show a fictional sample business.</p>
         </div>
       </footer>
   );

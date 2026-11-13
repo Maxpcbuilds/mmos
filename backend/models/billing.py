@@ -70,7 +70,10 @@ class SwitchOut(BaseModel):
 class SubscriptionOut(BaseModel):
     plan: PlanKey
     plan_name: str
-    phase: Literal['free', 'trial', 'trial_converting', 'activating', 'active', 'past_due', 'cancelled']
+    phase: Literal['free', 'trial', 'trial_converting', 'activating', 'active', 'past_due', 'cancelled', 'complimentary']
+    base_plan: Optional[PlanKey] = None
+    base_phase: Optional[str] = None
+    comp_until: Optional[str] = None
     limits: PlanLimits
     trial_plan: Optional[PlanKey] = None
     trial_ends_at: Optional[str] = None

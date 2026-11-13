@@ -114,7 +114,7 @@ async def checkout(body: CheckoutIn, user: dict = Depends(manage_billing)):
     now = _now()
     sub = await _subscription(user['org_id'])
     state = resolve(sub, now)
-    if state['phase'] in ('active', 'past_due', 'cancelled'):
+    if state['base_phase'] in ('active', 'past_due', 'cancelled'):
         raise HTTPException(409, 'You already have a paid plan. Use "Change plan" to switch.')
     if state['phase'] == 'activating':
         raise HTTPException(409, "Your last payment is still being confirmed. Please check back in a few minutes.")

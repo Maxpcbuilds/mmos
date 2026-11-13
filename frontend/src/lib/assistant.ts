@@ -9,7 +9,7 @@ export type AgentKey = "business" | "finance" | "customer" | "sales";
 export interface ChatMessage { id: string; agent: AgentKey; author: "user" | "assistant"; text: string; at: string; model: string | null; }
 export interface ChatIn { agent: AgentKey; text: string; }
 export interface AIUsage {
-  configured: boolean; provider: "gemini"; billing: "free" | "paid"; plan: string; period: string; period_label: string; resets_on: string;
+  configured: boolean; paused?: boolean; provider: "gemini"; billing: "free" | "paid"; plan: string; period: string; period_label: string; resets_on: string;
   requests_used: number; requests_limit: number; requests_remaining: number; input_tokens: number; output_tokens: number;
   estimated_cost_micros_inr: number; models: { small: string; large: string };
 }

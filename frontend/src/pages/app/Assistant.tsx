@@ -5,15 +5,17 @@ import Markdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { AlertTriangle, Eye, EyeOff, Loader2, Lock, PlugZap, Send, ShieldCheck, Sparkles, Trash2, Workflow } from "lucide-react";
 import { toast } from "sonner";
-import { AgentIcon, PageHeader, Panel, PhaseTag, agentMeta } from "@/components/common";
+import { AgentIcon, PageHeader, Panel, agentMeta } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { ApiError, apiDelete, apiPost } from "@/lib/api";
 import { errorMessage, useMe } from "@/lib/auth";
 import type { MeOut } from "@/lib/auth";
 import { AGENTS, ASSISTANT_KEY, agentName, agentsForRole, formatMicroINR, useAgentContext, useAIUsage, useChatMessages } from "@/lib/assistant";
+import { usePlanFeatures, useRequiredPlanName } from "@/lib/billing";
+import { PlanLocked } from "@/components/billing/PlanLocked";
 import type { AIUsage, AgentDef, AgentKey, ChatIn, ChatMessage, ChatReply } from "@/lib/assistant";
 import { formatDate, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -24,6 +26,13 @@ const messageInitial = { opacity: 0, y: 8 };
 const messageVisible = { opacity: 1, y: 0 };
 const messageTransition = { duration: 0.25 };
 const AGENT_KEYS = AGENTS.map((a) => a.key);
+// Which plan feature each specialist needs (the Business Manager is on every plan).
+const AGENT_FEATURE: Partial<Record<AgentKey, string>> = { finance: "ai_specialists", customer: "ai_specialists", sales: "ai_sales" };
+
+function LockBadge({ feature }: { feature: string }) {
+  const planName = useRequiredPlanName(feature);
+  return <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300"><Lock className="size-2.5" /> {planName ?? "Upgrade"}</span>;
+}
 const timeFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 // Model output is rendered as Markdown without raw HTML; links are shown as plain text, never followed.
@@ -124,7 +133,7 @@ function MessageBubble({ message, me }: { message: ChatMessage; me: MeOut }) {
   );
 }
 
-function AgentPicker({ agents, active, onSelect }: { agents: AgentDef[]; active: AgentKey; onSelect: (key: AgentKey) => void }) {
+function AgentPicker({ agents, active, onSelect, isLocked }: { agents: AgentDef[]; active: AgentKey; onSelect: (key: AgentKey) => void; isLocked: (key: AgentKey) => boolean }) {
   return (
     <Panel className="p-3" testId="agent-picker">
       <p className="eyebrow px-2 pb-2 pt-1">Agents</p>
@@ -136,6 +145,7 @@ function AgentPicker({ agents, active, onSelect }: { agents: AgentDef[]; active:
             onClick={() => onSelect(a.key)}
             data-testid={`agent-select-${a.key}`}
             data-active={active === a.key}
+            data-locked={isLocked(a.key)}
             className={cn(
               "flex min-w-[190px] items-center gap-3 rounded-xl border p-2.5 text-left transition-colors duration-200 lg:min-w-0",
               active === a.key ? "border-sky-500/40 bg-sky-500/[0.07]" : "border-transparent hover:bg-slate-800/50",
@@ -146,13 +156,14 @@ function AgentPicker({ agents, active, onSelect }: { agents: AgentDef[]; active:
               <p className="truncate text-sm font-medium text-slate-100">{a.name}</p>
               <p className="truncate text-[11px] text-slate-500">{a.skills.join(" · ")}</p>
             </div>
+            {isLocked(a.key) && AGENT_FEATURE[a.key] && <LockBadge feature={AGENT_FEATURE[a.key]!} />}
           </button>
         ))}
         <div className="flex min-w-[190px] items-center gap-3 rounded-xl border border-dashed border-slate-800 p-2.5 opacity-70 lg:min-w-0" data-testid="agent-select-automation" aria-disabled="true">
           <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-700 bg-slate-800/40"><Workflow className="size-4 text-slate-400" /></span>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-slate-300">Automation Agent</p>
-            <PhaseTag phase={8} label="Arrives in" className="mt-0.5" />
+            <Link to="/app/automations" className="mt-0.5 block text-[11px] text-sky-300 hover:text-sky-200" data-testid="agent-automation-link">Runs in Automations</Link>
           </div>
         </div>
       </div>
@@ -169,6 +180,17 @@ function ChatNotice({ usage }: { usage: AIUsage | undefined }) {
         <div>
           <p className="font-medium text-amber-200">The AI isn't connected on this server yet</p>
           <p className="mt-1 text-xs text-slate-400">The platform operator needs to add a Gemini API key (GEMINI_API_KEY) to the backend environment and restart it. Everything else in MAXIMUMOS keeps working.</p>
+        </div>
+      </div>
+    );
+  }
+  if (usage.paused) {
+    return (
+      <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4 text-sm" data-testid="ai-paused">
+        <PlugZap className="mt-0.5 size-4 shrink-0 text-amber-300" />
+        <div>
+          <p className="font-medium text-amber-200">The AI assistant is paused for maintenance</p>
+          <p className="mt-1 text-xs text-slate-400">MAXIMUMOS has paused AI for a short while. Your invoices, customers, reminders and reports keep working as usual.</p>
         </div>
       </div>
     );
@@ -194,6 +216,8 @@ export default function Assistant() {
   const agent = available.find((a) => a.key === selected) ?? available[0];
   const usageQuery = useAIUsage();
   const messagesQuery = useChatMessages();
+  const plan = usePlanFeatures();
+  const isLocked = (key: AgentKey) => { const feature = AGENT_FEATURE[key]; return !!feature && plan.has(feature) === false; };
   const usage = usageQuery.data;
   const messages = messagesQuery.data ?? [];
   const [draft, setDraft] = useState(() => (searchParams.get("prompt") ?? "").slice(0, 2000));
@@ -229,7 +253,8 @@ export default function Assistant() {
   }, [messages.length, pendingText]);
 
   if (!me || !agent) return null;
-  const blocked = !usage?.configured || usage.requests_remaining <= 0;
+  const agentLocked = isLocked(agent.key);
+  const blocked = !usage?.configured || !!usage.paused || usage.requests_remaining <= 0 || agentLocked;
   const canSend = !blocked && !send.isPending && draft.trim().length > 0;
   const submit = (text: string) => {
     const trimmed = text.trim();
@@ -250,7 +275,7 @@ export default function Assistant() {
       />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          <AgentPicker agents={available} active={agent.key} onSelect={(key) => { setSelected(key); setShowContext(false); }} />
+          <AgentPicker agents={available} active={agent.key} isLocked={isLocked} onSelect={(key) => { setSelected(key); setShowContext(false); }} />
           <UsagePanel usage={usage} />
           <PrivacyPanel usage={usage} />
         </div>
@@ -262,9 +287,11 @@ export default function Assistant() {
               <p className="text-sm font-semibold text-slate-100" data-testid="chat-active-agent">AI {agent.name}</p>
               <p className="truncate text-xs text-slate-500">{agent.role}</p>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setShowContext((v) => !v)} data-testid="ai-context-toggle" aria-expanded={showContext}>
-              {showContext ? <EyeOff /> : <Eye />} What it can see
-            </Button>
+            {!agentLocked && (
+              <Button variant="ghost" size="sm" onClick={() => setShowContext((v) => !v)} data-testid="ai-context-toggle" aria-expanded={showContext}>
+                {showContext ? <EyeOff /> : <Eye />} What it can see
+              </Button>
+            )}
             {messages.length > 0 && (confirmClear ? (
               <span className="flex items-center gap-1.5 text-xs text-slate-400" data-testid="chat-clear-confirm">
                 Clear conversation?
@@ -275,7 +302,7 @@ export default function Assistant() {
               <Button variant="ghost" size="icon-sm" onClick={() => setConfirmClear(true)} aria-label="Clear conversation" data-testid="chat-clear-button"><Trash2 className="size-4" /></Button>
             ))}
           </div>
-          {showContext && <ContextPreview agent={agent.key} />}
+          {showContext && !agentLocked && <ContextPreview agent={agent.key} />}
 
           <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto px-5 py-6" data-testid="chat-messages">
             {messagesQuery.isPending && <p className="text-center text-sm text-slate-500">Loading conversation…</p>}
@@ -299,7 +326,11 @@ export default function Assistant() {
           </div>
 
           <div className="flex flex-col gap-3 border-t border-slate-800 p-4">
-            <ChatNotice usage={usage} />
+            {agentLocked && AGENT_FEATURE[agent.key] && (
+              <PlanLocked compact feature={AGENT_FEATURE[agent.key]!} title={`The AI ${agent.name}`} testId="chat-agent-locked"
+                description="The AI Business Manager is available on every plan." />
+            )}
+            {!agentLocked && <ChatNotice usage={usage} />}
             {error && <p className="rounded-lg border border-red-500/30 bg-red-500/[0.06] px-3 py-2 text-xs text-red-200" data-testid="chat-error" role="alert">{error}</p>}
             {!blocked && (
               <div className="flex flex-wrap gap-2">
@@ -325,7 +356,7 @@ export default function Assistant() {
                 disabled={blocked}
                 rows={1}
                 maxLength={2000}
-                placeholder={blocked ? "AI messaging is unavailable right now" : `Message the ${agent.name}… (Enter to send, Shift+Enter for a new line)`}
+                placeholder={agentLocked ? `The ${agent.name} isn't part of your plan` : blocked ? "AI messaging is unavailable right now" : `Message the ${agent.name}… (Enter to send, Shift+Enter for a new line)`}
                 className="field-sizing-content max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-500 disabled:cursor-not-allowed"
                 data-testid="chat-input"
                 aria-label={`Message the ${agent.name}`}

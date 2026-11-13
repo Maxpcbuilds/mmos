@@ -1,8 +1,11 @@
 import hmac
+import ipaddress
 import os
+import time
 from urllib.parse import urlsplit
 from fastapi import Request
 from starlette.responses import JSONResponse
+from lib import metrics
 from lib.security import CSRF_COOKIE, valid_csrf
 
 
@@ -16,6 +19,22 @@ SECURITY_RESPONSE_HEADERS = {
     'Referrer-Policy': 'no-referrer',
     'Cache-Control': 'no-store',
 }
+
+
+def client_ip(request: Request) -> str:
+    """Return a stable address while accepting forwarding headers only from an internal proxy."""
+    peer = request.client.host if request.client else "unknown"
+    try:
+        trusted_proxy = ipaddress.ip_address(peer).is_private or ipaddress.ip_address(peer).is_loopback
+    except ValueError:
+        trusted_proxy = False
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    if trusted_proxy and forwarded:
+        try:
+            return str(ipaddress.ip_address(forwarded))
+        except ValueError:
+            pass
+    return peer
 
 
 def public_origin() -> str:
@@ -61,4 +80,13 @@ async def security_headers(request: Request, call_next):
         # browser actually stored it: third-party iframes may refuse cookies entirely.
         if not _has_valid_csrf(request):
             return JSONResponse({'detail': 'Security token missing or invalid. Refresh the page and try again.'}, status_code=403)
-    return _apply_security_headers(await call_next(request))
+    started = time.monotonic()
+    try:
+        response = await call_next(request)
+    except Exception:
+        if request.url.path.startswith('/api'):
+            metrics.record(500, time.monotonic() - started)
+        raise
+    if request.url.path.startswith('/api'):
+        metrics.record(response.status_code, time.monotonic() - started)
+    return _apply_security_headers(response)

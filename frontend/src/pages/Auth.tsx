@@ -7,6 +7,7 @@ import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { AgentIcon, Logo } from "@/components/common";
 import { EMPTY_AUTH_FORM, LoginForm, RegisterForm } from "@/components/auth/AuthForms";
+import { usePlatformStatus } from "@/lib/platform";
 import type { AuthFormState } from "@/components/auth/AuthForms";
 import { agents } from "@/lib/demo-data";
 import { usePlans } from "@/lib/billing";
@@ -96,6 +97,7 @@ function SidePanel({ mode }: { mode: "login" | "register" }) {
 }
 
 export default function Auth({ mode }: { mode: "login" | "register" }) {
+  const status = usePlatformStatus().data;
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const planKey = params.get("plan");
@@ -147,6 +149,9 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
               {copy.switchLabel}
             </Link>
           </p>
+          {mode === "register" && status?.signups_open === false && (
+            <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2 text-xs text-amber-100" data-testid="signups-paused">New sign-ups are paused for a short while. If a team invited you, you can still create your account with the invited email.</p>
+          )}
           {mode === "login" ? (
             <LoginForm form={f} errors={errors} set={set} onSubmit={onSubmit} pending={auth.isPending} serverError={auth.isError ? errorMessage(auth.error) : null} />
           ) : (

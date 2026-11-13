@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/auth";
 import type { MeOut } from "@/lib/auth";
 import { useCustomers } from "@/lib/customers";
+import { usePlanFeatures } from "@/lib/billing";
+import { PlanLocked } from "@/components/billing/PlanLocked";
 
 const REVENUE_CHART_MARGIN = { left: -8, right: 8, top: 8 };
 const REVENUE_CHART_CURSOR = { stroke: "#334155" };
@@ -109,7 +111,8 @@ function CollectionsStrip() {
 function BusinessPerformance({ me }: { me: MeOut }) {
   const summary = useAnalyticsSummary(6).data;
   const finance = useFinanceSummary().data;
-  const atRisk = useAtRisk().data ?? [];
+  const analyticsOn = usePlanFeatures().has("analytics");
+  const atRisk = useAtRisk(analyticsOn === true).data ?? [];
   const { data: invoices = [], isPending: invoicesPending } = useInvoices();
   if (!summary) return <Panel testId="overview-performance-loading"><p className="text-sm text-slate-500">Loading business performance…</p></Panel>;
   const months = summary.months;
@@ -169,7 +172,9 @@ function BusinessPerformance({ me }: { me: MeOut }) {
 
         <Panel testId="overview-needs-attention" className="bg-gradient-to-b from-violet-500/[0.06] to-[#111827]">
           <PanelTitle title="Needs attention" sub="Rule-based checks on payments, billing gaps and follow-ups" />
-          {atRisk.length === 0 ? (
+          {analyticsOn === false ? (
+            <PlanLocked compact feature="analytics" title="At-risk customers" description="See which customers are slipping before you lose them." testId="overview-attention-locked" />
+          ) : atRisk.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-800 p-4 text-sm text-slate-400" data-testid="overview-attention-empty">Nothing needs attention right now.</p>
           ) : (
             <div className="flex flex-col gap-3">

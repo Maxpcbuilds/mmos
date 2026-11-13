@@ -66,6 +66,28 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([('org_id', ASCENDING), ('issued_at', DESCENDING)], name='org_issued'),
     ],
     'platform_counters': [IndexModel([('series', ASCENDING), ('fy', ASCENDING)], unique=True, name='series_fy_unique')],
+    'platform_admins': [IndexModel([('user_id', ASCENDING)], unique=True, name='user_unique')],
+    'admin_sessions': [
+        IndexModel([('token_hash', ASCENDING)], unique=True, name='token_unique'),
+        IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry'),
+        IndexModel([('user_id', ASCENDING)], name='user'),
+    ],
+    'admin_pending': [
+        IndexModel([('token_hash', ASCENDING)], unique=True, name='token_unique'),
+        IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry'),
+    ],
+    'admin_audit': [
+        IndexModel([('id', ASCENDING)], unique=True, name='id_unique'),
+        IndexModel([('at', DESCENDING)], name='at'),
+        IndexModel([('org_id', ASCENDING), ('at', DESCENDING)], name='org_at'),
+    ],
+    'admin_access_grants': [IndexModel([('admin_user_id', ASCENDING), ('org_id', ASCENDING), ('expires_at', DESCENDING)], name='admin_org_expiry')],
+    'support_tickets': [
+        IndexModel([('id', ASCENDING)], unique=True, name='id_unique'),
+        IndexModel([('number', ASCENDING)], unique=True, name='number_unique'),
+        IndexModel([('org_id', ASCENDING), ('updated_at', DESCENDING)], name='org_updated'),
+        IndexModel([('status', ASCENDING), ('updated_at', DESCENDING)], name='status_updated'),
+    ],
     'billing_tasks': [
         IndexModel([('id', ASCENDING)], unique=True, name='id_unique'),
         IndexModel([('dedupe_key', ASCENDING)], unique=True, name='dedupe_unique'),
@@ -179,6 +201,9 @@ async def initialize_database():
         'online_payments': {'payment_id': 'string', 'org_id': 'string', 'invoice_id': 'string', 'amount_paise': ['int', 'long']},
         'platform_bills': {'id': 'string', 'org_id': 'string', 'source_key': 'string', 'kind': 'string', 'number': 'string', 'total_paise': ['int', 'long']},
         'billing_tasks': {'id': 'string', 'org_id': 'string', 'kind': 'string', 'dedupe_key': 'string', 'status': 'string'},
+        'platform_admins': {'user_id': 'string', 'role': 'string', 'active': 'bool'},
+        'admin_audit': {'id': 'string', 'action': 'string', 'at': 'string'},
+        'support_tickets': {'id': 'string', 'number': 'string', 'org_id': 'string', 'user_id': 'string', 'subject': 'string', 'status': 'string'},
     }
     for collection, fields in specs.items():
         properties = {key: {'bsonType': kind} for key, kind in fields.items()}

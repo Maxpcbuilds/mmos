@@ -18,6 +18,7 @@ from lib.billing import resolve
 from lib.plans import AI_REQUESTS
 from lib.dates import today_iso
 from lib.db import db
+from lib import platform_config
 from lib.security import rate_limit
 
 # Requests per calendar month (Asia/Kolkata), per business. Mirrors the blueprint §6 plan table.
@@ -31,6 +32,10 @@ class AILimitReached(AIError):
     def __init__(self, used: int, limit: int, plan: str, period: str):
         super().__init__('monthly AI limit reached')
         self.used, self.limit, self.plan, self.period = used, limit, plan, period
+
+
+class AIPaused(AIError):
+    """A super admin paused the AI assistant platform-wide (admin console → Settings)."""
 
 
 class AIRateLimited(AIError):
@@ -60,7 +65,8 @@ async def plan_for(org_id: str) -> str:
 
 
 async def usage_snapshot(org_id: str) -> dict:
-    config = AIConfig.from_env()
+    config = await platform_config.ai_config(AIConfig.from_env())
+    paused = not (await platform_config.get())['ai_enabled']
     period = current_period()
     plan = await plan_for(org_id)
     limit = PLAN_AI_REQUESTS[plan]
@@ -68,6 +74,7 @@ async def usage_snapshot(org_id: str) -> dict:
     used = min(int(counter.get('requests', 0)), limit)
     return {
         'configured': config.configured,
+        'paused': paused,
         'provider': 'gemini',
         'billing': config.billing,
         'plan': plan,
@@ -144,9 +151,11 @@ async def _record(user: dict, *, feature: str, agent: str, period: str, status: 
 
 async def run(user: dict, *, feature: str, agent: str, tier: Tier, system: str, contents: list[dict], max_output_tokens: int) -> AIResult:
     """Guarded, metered AI call. Raises an AIError subclass the router maps to a friendly message."""
-    config = AIConfig.from_env()
+    config = await platform_config.ai_config(AIConfig.from_env())
     if not config.configured:
         raise AINotConfigured()
+    if not (await platform_config.get())['ai_enabled']:
+        raise AIPaused()
     await _guard_rate(user)
     period = current_period()
     plan = await plan_for(user['org_id'])

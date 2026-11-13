@@ -134,3 +134,21 @@ def subscription_refund(*, name: str, business: str, amount: str, reason: str, n
         f'Banks usually show refunds within 5–7 working days. Your document {number} is ready, and your expenses in {platform} have been updated.'
     ) + _button('View refund details', bill_url)
     return subject, _layout(platform, body, f'Sent by {escape(platform)} because you own this business account. We never ask for passwords or card details by email.')
+
+
+def _quote(text: str, limit: int = 1500) -> str:
+    text = (text or '').strip()
+    return text if len(text) <= limit else text[:limit].rstrip() + '…'
+
+
+def support_reply(*, name: str, number: str, subject: str, reply: str, url: str, platform: str) -> tuple[str, str]:
+    mail_subject = one_line(f'Re: {subject} [{number}]')
+    body = _paragraphs(f'Hi {name},\n\n{platform} support replied to your request {number} ("{one_line(subject, 80)}"):\n\n{_quote(reply)}') \
+        + _button('Open the conversation', url)
+    return mail_subject, _layout(platform, body, f'Sent by {escape(platform)} support. Reply inside {escape(platform)} so your whole team sees the conversation.')
+
+
+def support_new_message(*, number: str, subject: str, business: str, category: str, text: str, first: bool, url: str, platform: str) -> tuple[str, str]:
+    mail_subject = one_line(f'{"New ticket" if first else "Customer replied"} {number}: {subject}')
+    body = _paragraphs(f'{business} · {category}\n\n{_quote(text)}') + _button('Open in the admin console', url)
+    return mail_subject, _layout(platform, body, f'Internal {escape(platform)} support notification.')

@@ -20,7 +20,7 @@ export interface ServiceRow { name: string; taxable_paise: number; lines: number
 export interface LeadSourceRow { source: string; customers: number; paying: number; conversion_pct: number; }
 export interface AnalyticsSummary {
   as_of: string; months: MonthPoint[]; kpis: AnalyticsKpis; top_customers: TopCustomer[]; services: ServiceRow[];
-  lead_sources: LeadSourceRow[]; segments: Record<Segment, number>; currency: "INR";
+  lead_sources: LeadSourceRow[]; segments: Record<Segment, number>; full: boolean; currency: "INR";
 }
 export interface ForecastOut {
   status: "ok" | "insufficient_data"; message: string | null; as_of: string;
@@ -39,18 +39,19 @@ export interface AtRiskCustomer {
 // FINANCE_KEY) also refreshes analytics.
 export const ANALYTICS_KEY = [...FINANCE_KEY, "analytics"] as const;
 
-function useAnalyticsQuery<T>(name: string, path: string) {
+function useAnalyticsQuery<T>(name: string, path: string, allowed = true) {
   const me = useMe().data;
   return useQuery({
     queryKey: [...ANALYTICS_KEY, name, me?.user.id, me?.organization.id],
     queryFn: () => apiGet<T>(path),
-    enabled: !!me && me.user.role !== "staff",
+    enabled: !!me && me.user.role !== "staff" && allowed,
   });
 }
 
-export const useAnalyticsSummary = (months: 6 | 12) => useAnalyticsQuery<AnalyticsSummary>(`summary-${months}`, `/analytics/summary?months=${months}`);
-export const useForecast = () => useAnalyticsQuery<ForecastOut>("forecast", "/analytics/forecast");
-export const useAtRisk = () => useAnalyticsQuery<AtRiskCustomer[]>("at-risk", "/analytics/at-risk");
+/** The 6-month summary (Overview) works on every plan; the 12-month view, forecast and at-risk need Sales analytics. */
+export const useAnalyticsSummary = (months: 6 | 12, allowed = true) => useAnalyticsQuery<AnalyticsSummary>(`summary-${months}`, `/analytics/summary?months=${months}`, months === 6 || allowed);
+export const useForecast = (allowed = true) => useAnalyticsQuery<ForecastOut>("forecast", "/analytics/forecast", allowed);
+export const useAtRisk = (allowed = true) => useAnalyticsQuery<AtRiskCustomer[]>("at-risk", "/analytics/at-risk", allowed);
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "2026-11" → "Nov 26" (compact chart label) or "Nov 2026" (long). */

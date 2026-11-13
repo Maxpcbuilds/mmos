@@ -92,15 +92,41 @@ async def rate_limit(key: str, limit: int, seconds: int):
         raise HTTPException(429, 'Too many attempts. Please try again later.', headers={'Retry-After': str(seconds)})
 
 
+# While a business is suspended its members can still see who they are, switch to another business,
+# sign out and talk to support — every other business endpoint answers 423 with the reason.
+SUSPENDED_ALLOWED = frozenset({'/auth/me', '/auth/session', '/auth/logout', '/auth/csrf', '/auth/resend-verification', '/organizations', '/organizations/switch',
+                               '/platform/status'})
+SUSPENDED_MESSAGE = 'This business is suspended by MAXIMUMOS. Contact support from the Help page to resolve it.'
+
+
+def _api_tail(path: str) -> str:
+    for prefix in ('/api/v1', '/api'):
+        if path.startswith(prefix + '/'):
+            return path[len(prefix):]
+    return path
+
+
+def suspended_path_allowed(path: str, method: str = 'GET') -> bool:
+    tail = _api_tail(path)
+    if tail == '/organizations' and method != 'GET':
+        return False  # no creating a fresh business from inside a suspended one
+    if method == 'GET' and (tail.startswith('/notifications') or tail in ('/billing/subscription', '/billing/plans')):
+        return True  # the bell and plan card keep working so the shell can show the notice cleanly
+    return tail in SUSPENDED_ALLOWED or tail.startswith('/support/')
+
+
 async def get_current_user(request: Request) -> dict:
     token = request.cookies.get(SESSION_COOKIE, '')
     row = await db.sessions.find_one({'token_hash': digest(token), 'expires_at': {'$gt': now()}}) if token else None
     user = await db.users.find_one({'id': row['user_id']}, {'_id': 0}) if row else None
-    if not user or row['token_version'] != user.get('token_version', 0):
+    if not user or row['token_version'] != user.get('token_version', 0) or user.get('disabled'):
         raise HTTPException(401, 'Your session has expired. Please log in again.')
     member = await db.memberships.find_one({'org_id': row['org_id'], 'user_id': user['id']})
     if not member:
         raise HTTPException(401, 'Your business access has changed. Please log in again.')
+    org = await db.organizations.find_one({'id': member['org_id']}, {'_id': 0, 'suspension': 1})
+    if org and org.get('suspension') and not suspended_path_allowed(request.url.path, request.method):
+        raise HTTPException(423, (org['suspension'].get('message') or '').strip() or SUSPENDED_MESSAGE)
     if request.method not in ('GET', 'HEAD', 'OPTIONS'):
         if not hmac.compare_digest(row['csrf_hash'], digest(request.headers.get('X-CSRF-Token', ''))):
             raise HTTPException(403, 'Security token expired. Refresh the page and try again.')

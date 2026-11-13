@@ -335,7 +335,7 @@ async def run_due(now: datetime | None = None) -> dict:
         if await db.scheduler_runs.find_one({'_id': marker}, {'_id': 1}):
             continue
         complete, ran = True, 0
-        for org in await db.organizations.find({}, {'_id': 0, 'id': 1, 'name': 1}).to_list(100000):
+        for org in await db.organizations.find({'suspension': None}, {'_id': 0, 'id': 1, 'name': 1}).to_list(100000):
             claim = await _claim(org['id'], job, period, now)
             if claim == 'busy':
                 complete = False

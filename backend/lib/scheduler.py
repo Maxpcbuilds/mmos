@@ -11,7 +11,7 @@ import logging
 import os
 from datetime import datetime, timezone
 
-from lib import automations, billing_flow, billing_tasks, notify, payments
+from lib import automations, billing_flow, billing_tasks, metrics, notify, payments
 
 logger = logging.getLogger(__name__)
 TICK_SECONDS = 60
@@ -19,8 +19,11 @@ TICK_SECONDS = 60
 
 async def tick(now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
-    return {'runs': await automations.run_due(now), 'delivery': await notify.deliver_due(now), 'online': await payments.reconcile(now),
-            'billing_tasks': await billing_tasks.run_due(now), 'subscriptions': await billing_flow.reconcile(now)}
+    result = {'runs': await automations.run_due(now), 'delivery': await notify.deliver_due(now), 'online': await payments.reconcile(now),
+              'billing_tasks': await billing_tasks.run_due(now), 'subscriptions': await billing_flow.reconcile(now)}
+    await metrics.flush()
+    await metrics.heartbeat('scheduler', now, {'billing_tasks': result['billing_tasks'], 'subscriptions': result['subscriptions']})
+    return result
 
 
 async def _loop() -> None:
@@ -30,8 +33,12 @@ async def _loop() -> None:
             await tick()
         except asyncio.CancelledError:
             raise
-        except Exception:  # noqa: BLE001 - the loop must survive any single failure
+        except Exception as exc:  # noqa: BLE001 - the loop must survive any single failure
             logger.exception('Scheduler tick failed')
+            try:
+                await metrics.heartbeat('scheduler', datetime.now(timezone.utc), error=type(exc).__name__)
+            except Exception:  # noqa: BLE001
+                pass
         await asyncio.sleep(TICK_SECONDS)
 
 

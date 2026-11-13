@@ -12,13 +12,29 @@ export interface PlanOut {
 }
 export interface FeatureRow { key: string; label: string; values: Record<PlanKey, boolean | "soon">; }
 export interface Catalog { plans: PlanOut[]; features: FeatureRow[]; gst_rate_pct: number; trial_plan: PlanKey; trial_days: number; currency: "INR"; }
-export type Phase = "free" | "trial" | "trial_converting" | "activating" | "active" | "past_due" | "cancelled";
+export type Phase = "free" | "trial" | "trial_converting" | "activating" | "active" | "past_due" | "cancelled" | "complimentary";
 export interface SubscriptionOut {
   plan: PlanKey; plan_name: string; phase: Phase; limits: PlanLimits; trial_plan: PlanKey | null; trial_ends_at: string | null;
   trial_days_left: number | null; trial_used: boolean; autopay_status: "pending" | "authorized" | "cancelled" | "failed" | null;
   autopay_plan: PaidPlanKey | null; next_charge_at: string | null; next_charge_paise: number | null; access_until: string | null;
   grace_until: string | null; cancel_at_period_end: boolean; can_manage: boolean; can_start_trial: boolean; trial_blocker: string | null;
   gateway: { configured: boolean; plans_available: PaidPlanKey[] }; history: { at: string; event: string; detail: string }[];
+  features: Record<string, boolean>; usage: Record<UsageKey, UsageRow>; switch: SwitchOut | null; can_change_plan: boolean;
+  base_plan?: PlanKey | null; base_phase?: string | null; comp_until?: string | null;
+}
+export type UsageKey = "users" | "customers" | "invoices_per_month" | "ai_requests_per_month";
+export interface UsageRow { used: number; limit: number | null; }
+export interface SwitchOut { plan: PaidPlanKey; kind: "upgrade" | "scheduled"; status: "pending" | "authorized" | "failed"; starts_at: string | null; }
+export interface ChangePreview {
+  plan: PaidPlanKey; plan_name: string; current_plan: PlanKey; blocker: string | null; kind: "upgrade" | "scheduled";
+  charge_now_paise: number; refund_paise: number; starts_at: string | null; monthly_paise: number;
+}
+export interface BillParty { legal_name?: string | null; name?: string | null; trade_name?: string | null; gstin: string | null; address: string; state_code: string; state_name: string; email?: string; sac?: string | null; }
+export interface BillSummary { id: string; kind: "invoice" | "credit_note"; tax_invoice: boolean; title: string; number: string; issue_date: string; plan_name: string | null; total_paise: number; original_number: string | null; }
+export interface BillOut extends BillSummary {
+  fy: string; issued_at: string; payment_id: string | null; refund_id: string | null; plan: PlanKey | null; period_start: string | null; period_end: string | null;
+  description: string; sac: string | null; seller: BillParty; buyer: BillParty; taxable_paise: number; cgst_paise: number; sgst_paise: number; igst_paise: number;
+  rate_pct: number; intra_state: boolean; amount_words: string;
 }
 export interface CheckoutOut {
   mode: "razorpay" | "simulated"; key_id: string; subscription_id: string; script_url: string; name: string; description: string;
@@ -41,6 +57,30 @@ export function useSubscription() {
     enabled: !!me,
     refetchInterval: 5 * 60_000,
   });
+}
+
+/** What the current plan includes. `has(key)` is undefined while loading, so callers can wait instead of guessing. */
+export function usePlanFeatures() {
+  const sub = useSubscription().data;
+  return { sub, has: (key: string): boolean | undefined => (sub ? sub.features[key] === true : undefined) };
+}
+
+/** The cheapest plan that includes a feature, from the public catalog ("Professional"). */
+export function useRequiredPlanName(feature: string): string | undefined {
+  const catalog = usePlans().data;
+  if (!catalog) return undefined;
+  const row = catalog.features.find((f) => f.key === feature);
+  return catalog.plans.find((p) => row?.values[p.key] === true)?.name;
+}
+
+export function useBills(enabled: boolean) {
+  const me = useMe().data;
+  return useQuery({ queryKey: [...BILLING_KEY, "bills", me?.organization.id], queryFn: () => apiGet<BillSummary[]>("/billing/bills"), enabled: !!me && enabled });
+}
+
+export function useBill(id: string | undefined) {
+  const me = useMe().data;
+  return useQuery({ queryKey: [...BILLING_KEY, "bill", id, me?.organization.id], queryFn: () => apiGet<BillOut>(`/billing/bills/${id}`), enabled: !!me && !!id, retry: false });
 }
 
 type RazorpayResponse = { razorpay_payment_id: string; razorpay_subscription_id: string; razorpay_signature: string };
@@ -82,5 +122,5 @@ export async function openRazorpayCheckout(checkout: CheckoutOut): Promise<Razor
 
 export const PHASE_LABEL: Record<Phase, string> = {
   free: "Free plan", trial: "Free trial", trial_converting: "Trial ended · first charge pending", activating: "Activating",
-  active: "Active", past_due: "Payment overdue", cancelled: "Cancelled",
+  active: "Active", past_due: "Payment overdue", cancelled: "Cancelled", complimentary: "Complimentary",
 };

@@ -28,6 +28,7 @@ class UsageModels(BaseModel):
 
 class UsageOut(BaseModel):
     configured: bool
+    paused: bool = False  # paused platform-wide by MAXIMUMOS (admin console)
     provider: Literal['gemini']
     billing: Literal['free', 'paid']
     plan: str

@@ -1,90 +1,115 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
-import { FileBarChart, Landmark, Clock4, TrendingUp, Users, Download, FileSpreadsheet } from "lucide-react";
+import { Clock4, FileBarChart, FileSpreadsheet, Landmark, Loader2, Lock, Printer, TrendingUp, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { PageHeader, Panel, PanelTitle, PhaseTag, SampleNote, fadeUp, stagger } from "@/components/common";
+import { PageHeader, Panel, PanelTitle, fadeUp, stagger } from "@/components/common";
 import { SimpleSelect } from "@/components/fields";
-import { ageingBuckets, customers, financeSummary, invoices, revenueByService } from "@/lib/demo-data";
-import { formatINR0 } from "@/lib/format";
+import { ReportView } from "@/components/reports/ReportView";
+import { errorMessage, useMe } from "@/lib/auth";
+import { PERIOD_OPTIONS, downloadReportCsv, reportQuery, useReport } from "@/lib/reports";
+import type { PeriodChoice, PeriodKey, ReportKey } from "@/lib/reports";
+import { formatDateTimeIST } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-interface ReportDef { key: string; name: string; desc: string; icon: LucideIcon; phase: number }
-const reports: ReportDef[] = [
-  { key: "pnl", name: "Profit & loss", desc: "Revenue, expenses and net profit for the period.", icon: FileBarChart, phase: 4 },
-  { key: "gst", name: "GST summary", desc: "Output tax, input tax credit and net payable — GSTR-1/3B helper.", icon: Landmark, phase: 4 },
-  { key: "outstanding", name: "Outstanding payments", desc: "Who owes what, grouped by days past due.", icon: Clock4, phase: 4 },
-  { key: "sales", name: "Sales report", desc: "Revenue by month and by service.", icon: TrendingUp, phase: 6 },
-  { key: "customers", name: "Customer report", desc: "Segments, lifetime value and activity.", icon: Users, phase: 6 },
+interface ReportDef { key: ReportKey; name: string; desc: string; icon: LucideIcon }
+const REPORTS: ReportDef[] = [
+  { key: "pnl", name: "Profit & loss", desc: "Sales, expenses by category, net profit and cash in/out.", icon: FileBarChart },
+  { key: "gst", name: "GST summary", desc: "Output tax by rate and type, input credit, B2B vs B2C — a GSTR-1/3B helper.", icon: Landmark },
+  { key: "outstanding", name: "Outstanding payments", desc: "Who owes what, grouped by days overdue. Always as of today.", icon: Clock4 },
+  { key: "sales", name: "Sales report", desc: "Sales by month, by item or service and by customer.", icon: TrendingUp },
+  { key: "customers", name: "Customer report", desc: "Segments, new customers, sales and balances per customer.", icon: Users },
 ];
-
-const periods = [
-  { value: "mar-2026", label: "March 2026 (MTD)" },
-  { value: "q4", label: "Q4 · Jan–Mar 2026" },
-  { value: "fy", label: "FY 2025-26 to date" },
-  { value: "fy-prev", label: "FY 2024-25" },
-];
-
-function Preview({ k }: { k: string }) {
-  const s = financeSummary();
-  let rows: [string, string][];
-  if (k === "pnl") rows = [["Revenue", formatINR0(s.fy_revenue_paise)], ["Expenses", formatINR0(s.fy_expenses_paise)], ["Net profit", formatINR0(s.fy_profit_paise)]];
-  else if (k === "gst") rows = [["Output GST (CGST+SGST+IGST)", formatINR0(s.output_gst_paise)], ["Input tax credit", formatINR0(s.input_gst_paise)], ["Net payable (indicative)", formatINR0(s.output_gst_paise - s.input_gst_paise)]];
-  else if (k === "outstanding") rows = ageingBuckets().map((bucket) => [bucket.bucket, formatINR0(bucket.amount_paise)]);
-  else if (k === "sales") rows = revenueByService.map((service) => [service.service, formatINR0(service.revenue_paise)]);
-  else rows = (["retainer", "project", "lead", "inactive"] as const).map((segment) => [segment[0].toUpperCase() + segment.slice(1), `${customers.filter((customer) => customer.segment === segment).length} customers`]);
-  return (
-    <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800" data-testid={`report-preview-${k}`}>
-      {rows.map(([a, b]) => (
-        <div key={a} className="flex justify-between px-4 py-2.5 text-sm"><span className="text-slate-400">{a}</span><span className="font-mono text-slate-100">{b}</span></div>
-      ))}
-      {k === "gst" && <p className="px-4 py-2.5 text-[11px] text-slate-500">Based on {invoices.filter((i) => i.status !== "draft").length} sample invoices. Always confirm returns with your CA.</p>}
-    </div>
-  );
-}
+const KEYS = REPORTS.map((r) => r.key);
+const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+const inputCls = "h-9 rounded-md border border-slate-700 bg-[#0F172A] px-2.5 text-sm text-slate-100 [color-scheme:dark]";
 
 export default function Reports() {
-  const [active, setActive] = useState("pnl");
-  const [period, setPeriod] = useState<Record<string, string>>(() => Object.fromEntries(reports.map((r) => [r.key, "fy"])));
-  const cur = reports.find((r) => r.key === active)!;
+  const me = useMe().data;
+  const [params, setParams] = useSearchParams();
+  const active = (KEYS.find((k) => k === params.get("report")) ?? "pnl") as ReportKey;
+  const [choice, setChoice] = useState<PeriodChoice>({ period: "this_fy" });
+  const [downloading, setDownloading] = useState(false);
+  const report = useReport(active, choice);
+  const def = REPORTS.find((r) => r.key === active)!;
 
-  return (
-    <div>
-      <PageHeader eyebrow="Reports" title="Report library" description="Pick a report and period to preview. Exports are planned and clearly marked." />
-      <div className="grid gap-6 xl:grid-cols-[1.2fr_1fr]">
-        <motion.div variants={stagger} initial="hidden" animate="show" className="grid gap-4 sm:grid-cols-2">
-          {reports.map((r) => (
-            <motion.div
-              key={r.key}
-              variants={fadeUp}
-              onClick={() => setActive(r.key)}
-              data-testid={`report-card-${r.key}`}
-              data-active={active === r.key}
-              className={cn("panel panel-hover cursor-pointer p-5", active === r.key && "border-sky-500/40 bg-sky-500/[0.04]")}
-            >
-              <div className="flex items-center justify-between">
-                <r.icon className="size-5 text-sky-300" />
-                <PhaseTag phase={r.phase} label="Export" />
-              </div>
-              <h3 className="mt-4 text-base font-semibold text-slate-100">{r.name}</h3>
-              <p className="mt-1 text-sm text-slate-400">{r.desc}</p>
-              <div className="mt-4" onClick={(e) => e.stopPropagation()}>
-                <SimpleSelect value={period[r.key]} onChange={(v) => setPeriod((p) => ({ ...p, [r.key]: v }))} options={periods} testId={`report-period-${r.key}`} className="h-9" />
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
-        <Panel testId="report-preview-panel" className="xl:sticky xl:top-24 xl:self-start">
-          <PanelTitle title={cur.name} sub={periods.find((p) => p.value === period[cur.key])?.label} right={<SampleNote>Sample preview</SampleNote>} />
-          <Preview k={cur.key} />
-          <p className="mt-3 text-[11px] text-slate-500">Preview uses FY-to-date sample figures regardless of period. Period filtering runs on the server from Phase {cur.phase}.</p>
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" disabled className="gap-1.5" data-testid="report-export-pdf"><Download className="size-3.5" /> PDF</Button>
-            <Button variant="outline" size="sm" disabled className="gap-1.5" data-testid="report-export-excel"><FileSpreadsheet className="size-3.5" /> Excel</Button>
-            <PhaseTag phase={`${cur.phase}`} label="Exports" />
+  if (me?.user.role === "staff") {
+    return (
+      <div>
+        <PageHeader eyebrow="Reports" title="Report library" />
+        <Panel testId="reports-role-restricted" className="flex items-start gap-3">
+          <Lock className="mt-0.5 size-4 text-slate-400" />
+          <div>
+            <p className="text-sm font-medium text-slate-100">Reports need finance access</p>
+            <p className="mt-1 text-xs text-slate-400">Your Staff role covers customers and follow-ups. Ask an owner, admin or accountant for these figures.</p>
           </div>
         </Panel>
       </div>
+    );
+  }
+
+  const setPeriod = (period: string) => setChoice((c) => ({ period: period as PeriodKey, start: c.start ?? today().slice(0, 8) + "01", end: c.end ?? today() }));
+  const download = async () => {
+    setDownloading(true);
+    try { await downloadReportCsv(active, choice); } catch (err) { toast.error(errorMessage(err, "Couldn't download the report. Please try again.")); } finally { setDownloading(false); }
+  };
+  const printUrl = `/reports/print/${active}?${reportQuery(choice)}`;
+  const isOutstanding = active === "outstanding";
+
+  return (
+    <div>
+      <PageHeader eyebrow="Reports" title="Report library" description="Live reports from your own invoices, payments and expenses. Download for Excel or print to PDF for your CA." />
+      <motion.div variants={stagger} initial="hidden" animate="show" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        {REPORTS.map((r) => (
+          <motion.button
+            key={r.key}
+            type="button"
+            variants={fadeUp}
+            onClick={() => setParams({ report: r.key }, { replace: true })}
+            data-testid={`report-card-${r.key}`}
+            data-active={active === r.key}
+            className={cn("panel panel-hover p-4 text-left", active === r.key && "border-sky-500/40 bg-sky-500/[0.06]")}
+          >
+            <r.icon className="size-5 text-sky-300" />
+            <h3 className="mt-3 text-sm font-semibold text-slate-100">{r.name}</h3>
+            <p className="mt-1 line-clamp-3 text-xs text-slate-400">{r.desc}</p>
+          </motion.button>
+        ))}
+      </motion.div>
+
+      <Panel testId="report-panel">
+        <PanelTitle title={def.name} sub={report.data ? `${report.data.business} · ${report.data.period.label} · updated ${formatDateTimeIST(report.data.generated_at)}` : def.desc} />
+        <div className="mb-5 flex flex-wrap items-end gap-3">
+          {!isOutstanding && (
+            <div className="w-48">
+              <label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500" htmlFor="report-period">Period</label>
+              <SimpleSelect id="report-period" value={choice.period} onChange={setPeriod} options={PERIOD_OPTIONS} testId="report-period" className="h-9" />
+            </div>
+          )}
+          {!isOutstanding && choice.period === "custom" && (
+            <>
+              <div><label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500" htmlFor="report-start">From</label>
+                <input id="report-start" type="date" value={choice.start ?? ""} max={today()} onChange={(e) => setChoice((c) => ({ ...c, start: e.target.value }))} className={inputCls} data-testid="report-start" /></div>
+              <div><label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500" htmlFor="report-end">To</label>
+                <input id="report-end" type="date" value={choice.end ?? ""} onChange={(e) => setChoice((c) => ({ ...c, end: e.target.value }))} className={inputCls} data-testid="report-end" /></div>
+            </>
+          )}
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" disabled={!report.data || downloading} onClick={() => void download()} className="gap-1.5" data-testid="report-export-excel">
+              {downloading ? <Loader2 className="size-3.5 animate-spin" /> : <FileSpreadsheet className="size-3.5" />} Excel (CSV)
+            </Button>
+            <a href={printUrl} target="_blank" rel="noopener" aria-disabled={!report.data}
+              className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800", !report.data && "pointer-events-none opacity-50")} data-testid="report-export-pdf">
+              <Printer className="size-3.5" /> Print / PDF
+            </a>
+          </div>
+        </div>
+        {report.isPending && <p className="flex items-center gap-2 text-sm text-slate-500" data-testid="report-loading"><Loader2 className="size-4 animate-spin" /> Building report…</p>}
+        {report.isError && <p className="text-sm text-red-300" data-testid="report-error">{errorMessage(report.error, "Couldn't build this report.")}</p>}
+        {report.data && <ReportView report={report.data} />}
+      </Panel>
     </div>
   );
 }

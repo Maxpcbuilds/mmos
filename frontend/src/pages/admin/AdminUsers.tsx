@@ -1,0 +1,64 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Search } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { AdminHeader, Box, Pill, ReasonDialog, Table, adminInput, useAdmin } from "@/components/admin/AdminUI";
+import { ADMIN_KEY, adminPost, can, useAdminQuery } from "@/lib/admin";
+import type { UserRow } from "@/lib/admin";
+import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+type Act = { user: UserRow; kind: "disable" | "enable" | "sign-out" };
+const COPY = {
+  disable: { title: "Disable this account", description: "They are signed out everywhere and can't sign in until enabled. Their businesses and data are untouched.", confirm: "Disable", danger: true },
+  enable: { title: "Enable this account", description: "They can sign in again with their password.", confirm: "Enable", danger: false },
+  "sign-out": { title: "Sign out everywhere", description: "Ends all their sessions (for example after a lost phone). They can sign in again straight away.", confirm: "Sign out everywhere", danger: false },
+};
+
+export default function AdminUsers() {
+  const admin = useAdmin();
+  const qc = useQueryClient();
+  const [draft, setDraft] = useState("");
+  const [q, setQ] = useState("");
+  const [act, setAct] = useState<Act | null>(null);
+  const { data, isPending } = useAdminQuery<{ items: UserRow[]; total: number }>("users", `/users?${new URLSearchParams({ q })}`);
+  return (
+    <div>
+      <AdminHeader title="Users" sub="People with a MAXIMUMOS account. Emails are masked unless you search for the exact address." />
+      <Box testId="admin-users">
+        <form onSubmit={(e) => { e.preventDefault(); setQ(draft.trim()); }} className="relative mb-4 max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Name, or exact email" className={cn(adminInput, "pl-9")} data-testid="admin-user-search" />
+        </form>
+        {isPending && <p className="text-sm text-slate-500">Loading…</p>}
+        {data && (
+          <Table head={["Person", "Status", "Businesses", "Joined", ""]} testId="admin-user-table">
+            {data.items.map((u) => (
+              <tr key={u.id} data-testid={`admin-user-${u.id}`}>
+                <td className="px-3 py-2.5 text-slate-100">{u.name}<p className="font-mono text-[11px] text-slate-500">{u.email}</p></td>
+                <td className="px-3 py-2.5"><div className="flex flex-wrap gap-1">{u.disabled ? <Pill value="failed" label="disabled" /> : <Pill value="ok" label="active" />}{!u.email_verified && <Pill value="pending" label="unverified" />}{u.is_admin && <Pill value="waiting" label="admin" />}</div></td>
+                <td className="px-3 py-2.5 font-mono text-slate-300">{u.businesses}</td>
+                <td className="px-3 py-2.5 font-mono text-xs text-slate-400">{u.created_at ? formatDate(u.created_at) : "—"}</td>
+                <td className="px-3 py-2.5 text-right">
+                  {can(admin.role, "suspend") && u.id !== admin.user_id && (
+                    <div className="flex justify-end gap-1.5">
+                      <Button size="sm" variant="outline" onClick={() => setAct({ user: u, kind: "sign-out" })} data-testid={`admin-user-signout-${u.id}`}>Sign out</Button>
+                      {u.disabled
+                        ? <Button size="sm" variant="outline" onClick={() => setAct({ user: u, kind: "enable" })} data-testid={`admin-user-enable-${u.id}`}>Enable</Button>
+                        : <Button size="sm" variant="destructive" onClick={() => setAct({ user: u, kind: "disable" })} data-testid={`admin-user-disable-${u.id}`}>Disable</Button>}
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Box>
+      {act && (
+        <ReasonDialog open {...COPY[act.kind]} description={`${act.user.name} · ${COPY[act.kind].description}`} onClose={() => setAct(null)}
+          onSubmit={async (v) => { const r = await adminPost<{ message: string }>(`/users/${act.user.id}/${act.kind}`, { reason: v.reason }); toast.success(r.message); await qc.invalidateQueries({ queryKey: ADMIN_KEY }); }} />
+      )}
+    </div>
+  );
+}

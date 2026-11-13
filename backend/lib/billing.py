@@ -12,13 +12,15 @@ Phases:
   active            — paid and current
   past_due          — a charge failed; plan kept during the 7-day grace period
   cancelled         — cancelled; plan kept until the paid period ends
+  complimentary     — MAXIMUMOS support gave a higher plan free until a date (admin console); the
+                      underlying phase is kept in `base_phase` / `base_plan`
 """
 
 import math
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from lib.plans import PAID_PLANS, PAST_DUE_GRACE_DAYS, TRIAL_DAYS, TRIAL_PLAN
+from lib.plans import PAID_PLANS, PAST_DUE_GRACE_DAYS, PLAN_KEYS, TRIAL_DAYS, TRIAL_PLAN
 
 CONVERSION_GRACE = timedelta(days=3)
 ACTIVATION_WINDOW = timedelta(days=2)
@@ -42,6 +44,16 @@ def _switch_view(switch: Optional[dict]) -> Optional[dict]:
 
 
 def resolve(sub: Optional[dict], now: datetime) -> dict:
+    out = _resolve(sub, now)
+    comp = (sub or {}).get('comp') or {}
+    until = _dt(comp.get('until'))
+    out.update(base_plan=out['plan'], base_phase=out['phase'], comp_until=None)
+    if comp.get('plan') in PAID_PLANS and until and now < until and PLAN_KEYS.index(comp['plan']) > PLAN_KEYS.index(out['plan']):
+        out.update(plan=comp['plan'], phase='complimentary', comp_until=comp['until'], access_until=comp['until'])
+    return out
+
+
+def _resolve(sub: Optional[dict], now: datetime) -> dict:
     sub = sub or {}
     trial = sub.get('trial') or None
     autopay = sub.get('autopay') or {}

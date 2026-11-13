@@ -1,6 +1,5 @@
 import asyncio
 import hashlib
-import ipaddress
 import logging
 import os
 import secrets
@@ -11,12 +10,13 @@ from html import escape
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pymongo.errors import DuplicateKeyError
 
+from lib import platform_config
 from lib.audit import audit
 from lib.billing import history_entry, trial_document
 from lib.dates import today_iso
 from lib.plans import TRIAL_DAYS, TRIAL_PLAN
 from lib.db import db, transaction
-from lib.http_security import public_origin
+from lib.http_security import client_ip, public_origin
 from lib.tenancy import manage_business
 from lib.email import EMAIL_FROM_NAME, send_email
 from lib.security import SESSION_COOKIE, CSRF_COOKIE, csrf_cookie, new_csrf, valid_csrf, digest, rate_limit, clear_session_cookie, get_current_user, hash_password, set_session_cookie, verify_password
@@ -38,20 +38,7 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _client_ip(request: Request) -> str:
-    """Return a stable address while accepting forwarding headers only from an internal proxy."""
-    peer = request.client.host if request.client else "unknown"
-    try:
-        trusted_proxy = ipaddress.ip_address(peer).is_private or ipaddress.ip_address(peer).is_loopback
-    except ValueError:
-        trusted_proxy = False
-    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    if trusted_proxy and forwarded:
-        try:
-            return str(ipaddress.ip_address(forwarded))
-        except ValueError:
-            pass
-    return peer
+_client_ip = client_ip  # shared with the admin console (lib/http_security.py)
 
 
 def fy_label(today: datetime) -> str:
@@ -61,7 +48,10 @@ def fy_label(today: datetime) -> str:
 
 def org_out(org: dict) -> Organization:
     today = datetime.fromisoformat(today_iso("Asia/Kolkata"))
-    return Organization(**{k: v for k, v in org.items() if k in Organization.model_fields}, fy_label=fy_label(today))
+    suspension = org.get("suspension") or None
+    fields = {k: v for k, v in org.items() if k in Organization.model_fields and k not in ("suspended", "suspended_message")}
+    return Organization(**fields, fy_label=fy_label(today), suspended=bool(suspension),
+                        suspended_message=((suspension or {}).get("message") or "").strip())
 
 
 async def me_out(user: dict) -> MeOut:
@@ -141,6 +131,8 @@ async def _send_verification(user: dict) -> bool:
 async def register(body: RegisterIn, request: Request, response: Response, background: BackgroundTasks):
     await rate_limit(f'register-ip:{request.client.host}', 100, 3600)
     email = body.email.lower()
+    if not (await platform_config.get())['signups_open'] and not await db.invitations.find_one({'email': email, 'status': 'pending'}, {'_id': 1}):
+        raise HTTPException(403, 'New sign-ups are paused for a short while. Please try again later — existing accounts and team invitations still work.')
     if await db.users.find_one({"email": email}, {"_id": 1}):
         raise HTTPException(status_code=409, detail="An account with this email already exists. Try logging in.")
     now = _now().isoformat()
@@ -192,6 +184,8 @@ async def login(body: LoginIn, request: Request, response: Response):
             await audit(user["org_id"], user["id"], "login.failed", "Wrong password")
         raise HTTPException(status_code=401, detail="Email or password is incorrect")
     await db.login_attempts.delete_many({"email": email, "client_ip": client_ip})
+    if user.get("disabled"):
+        raise HTTPException(403, "This account has been disabled. Contact MAXIMUMOS support.")
     membership = await db.memberships.find_one({'user_id': user['id']}, sort=[('created_at', 1)])
     if not membership:
         raise HTTPException(403, 'No business membership is available. Contact your business owner.')

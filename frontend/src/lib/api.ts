@@ -39,6 +39,7 @@ async function request<T>(method: string, path: string, body?: JsonBody): Promis
   if (!res.ok) {
     const errBody = await res.json().catch(() => null);
     if (res.status === 401 && window.location.pathname.startsWith('/app')) window.location.replace('/login');
+    if (res.status === 423) window.dispatchEvent(new Event('mx:suspended'));
     throw new ApiError(res.status, errBody);
   }
 
