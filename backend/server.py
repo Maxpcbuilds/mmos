@@ -19,6 +19,7 @@ load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
 from lib.db import client, db, initialize_database
+from lib import scheduler
 from lib.http_security import public_origin, security_headers
 from models.auth import RootOut
 
@@ -28,7 +29,10 @@ from models.auth import RootOut
 async def lifespan(app: FastAPI):
     public_origin()
     await initialize_database()
+    jobs = scheduler.start()  # automations + email delivery, once a minute
     yield
+    if jobs:
+        jobs.cancel()
     client.close()
 
 
@@ -48,8 +52,10 @@ async def root():
 
 from routers import auth as auth_routes, customers as customer_routes, finance as finance_routes, org as org_routes  # noqa: E402
 from routers import analytics as analytics_routes, assistant as assistant_routes, billing as billing_routes, memberships, reminders as reminder_routes  # noqa: E402
+from routers import automations as automation_routes, notifications as notification_routes  # noqa: E402
+from routers import pay as pay_routes, payment_settings as payment_settings_routes  # noqa: E402
 
-for router in (auth_routes.router, org_routes.router, customer_routes.router, finance_routes.router, reminder_routes.router, analytics_routes.router, assistant_routes.router, billing_routes.router, memberships.router):
+for router in (auth_routes.router, org_routes.router, customer_routes.router, finance_routes.router, reminder_routes.router, analytics_routes.router, assistant_routes.router, billing_routes.router, automation_routes.router, notification_routes.router, pay_routes.router, payment_settings_routes.router, memberships.router):
     api_router.include_router(router, prefix='/v1')
     api_router.include_router(router, include_in_schema=False)  # compatibility aliases; same protection
 

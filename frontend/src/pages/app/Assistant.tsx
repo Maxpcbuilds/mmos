@@ -177,7 +177,7 @@ function ChatNotice({ usage }: { usage: AIUsage | undefined }) {
     return (
       <div className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/[0.06] p-4 text-sm" data-testid="ai-limit-reached">
         <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-300" />
-        <p className="text-slate-300">Your business has used all {usage.requests_limit} AI requests for {usage.period_label}. The allowance resets on {formatDate(usage.resets_on)}. Upgrades open in Phase 7.</p>
+        <p className="text-slate-300">Your business has used all {usage.requests_limit} AI requests for {usage.period_label}. The allowance resets on {formatDate(usage.resets_on)}. The owner can raise it from Settings → Plan & billing.</p>
       </div>
     );
   }

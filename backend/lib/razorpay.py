@@ -8,6 +8,12 @@ dashboard at the GST-inclusive monthly price). Without them, online payment endp
 Docs: create subscription POST /v1/subscriptions (future `start_at` delays the first charge);
 checkout signature = HMAC-SHA256(payment_id + "|" + stored subscription_id, key_secret);
 webhook signature = HMAC-SHA256(raw body, webhook_secret) in X-Razorpay-Signature.
+
+Invoice payments for businesses (lib/payments.py) use the same MAXIMUMOS account with Razorpay Route:
+each business is a Route "linked account" (POST /v2/accounts, stakeholder, route product, settlement bank
+account); customers pay an Order (POST /v1/orders, checkout signature = HMAC(order_id|payment_id)); the
+captured amount minus Razorpay's fee is transferred to the business (POST /v1/payments/:id/transfers).
+Needs RAZORPAY_ROUTE_ENABLED=true once Razorpay has approved Route for the account.
 """
 
 import hashlib
@@ -19,13 +25,26 @@ from typing import Optional
 import httpx
 
 logger = logging.getLogger(__name__)
-API_BASE = 'https://api.razorpay.com/v1'
+API_ROOT = 'https://api.razorpay.com'
+API_BASE = f'{API_ROOT}/v1'
 CHECKOUT_SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js'
 TOTAL_MONTHLY_CYCLES = 120
 
 
 class GatewayError(Exception):
     pass
+
+
+# Business category -> Razorpay profile category/subcategory for Route linked accounts.
+# Check against Razorpay's business category list when Route is first switched on for real.
+ROUTE_CATEGORIES = {
+    'retail-shop': ('ecommerce', 'ecommerce_marketplace'),
+    'coaching-centre': ('education', 'coaching'),
+    'freelancer': ('services', 'consulting_and_outsourcing'),
+    'digital-agency': ('it_and_software', 'web_development'),
+    'service-company': ('services', 'consulting_and_outsourcing'),
+    'other': ('services', 'consulting_and_outsourcing'),
+}
 
 
 def _hmac_hex(secret: str, message: bytes) -> str:
@@ -36,6 +55,7 @@ class RazorpayGateway:
     name = 'razorpay'
 
     def __init__(self, env=os.environ):
+        self.env = env
         self.key_id = (env.get('RAZORPAY_KEY_ID') or '').strip()
         self.key_secret = (env.get('RAZORPAY_KEY_SECRET') or '').strip()
         self.webhook_secret = (env.get('RAZORPAY_WEBHOOK_SECRET') or '').strip()
@@ -44,6 +64,11 @@ class RazorpayGateway:
     @property
     def configured(self) -> bool:
         return bool(self.key_id and self.key_secret and self.webhook_secret)
+
+    @property
+    def route_enabled(self) -> bool:
+        """Collecting invoice payments for businesses needs Razorpay Route approved on the MAXIMUMOS account."""
+        return self.configured and (self.env.get('RAZORPAY_ROUTE_ENABLED') or '').strip().lower() in ('1', 'true', 'yes')
 
     def plan_available(self, plan: str) -> bool:
         return self.configured and bool(self.plan_ids.get(plan))
@@ -64,10 +89,53 @@ class RazorpayGateway:
     def webhook_signature_valid(self, raw_body: bytes, signature: str) -> bool:
         return bool(self.webhook_secret and signature) and hmac.compare_digest(_hmac_hex(self.webhook_secret, raw_body), signature)
 
-    async def _request(self, method: str, path: str, body: dict) -> dict:
+    # ---------- invoice payments (Orders + Route) ----------
+
+    async def create_order(self, amount_paise: int, *, receipt: str, notes: dict) -> dict:
+        return await self._request('POST', '/orders', {'amount': amount_paise, 'currency': 'INR', 'receipt': receipt[:40], 'notes': notes})
+
+    async def fetch_payment(self, payment_id: str) -> dict:
+        return await self._request('GET', f'/payments/{payment_id}')
+
+    async def capture_payment(self, payment_id: str, amount_paise: int) -> dict:
+        return await self._request('POST', f'/payments/{payment_id}/capture', {'amount': amount_paise, 'currency': 'INR'})
+
+    async def order_payments(self, order_id: str) -> list[dict]:
+        return (await self._request('GET', f'/orders/{order_id}/payments')).get('items', [])
+
+    def order_signature_valid(self, order_id: str, payment_id: str, signature: str) -> bool:
+        expected = _hmac_hex(self.key_secret, f'{order_id}|{payment_id}'.encode())
+        return bool(signature) and hmac.compare_digest(expected, signature)
+
+    async def transfer(self, payment_id: str, account_id: str, amount_paise: int, notes: dict) -> dict:
+        body = {'transfers': [{'account': account_id, 'amount': amount_paise, 'currency': 'INR', 'notes': notes, 'on_hold': False}]}
+        return (await self._request('POST', f'/payments/{payment_id}/transfers', body))['items'][0]
+
+    async def onboard_linked_account(self, d: dict) -> dict:
+        """Route onboarding: account -> stakeholder -> route product -> settlement bank account (docs: /v2/accounts)."""
+        category, subcategory = ROUTE_CATEGORIES.get(d['business_category'], ROUTE_CATEGORIES['other'])
+        address = {'street1': d['street'][:100], 'street2': d.get('street2') or d['city'], 'city': d['city'], 'state': d['state'].upper(),
+                   'postal_code': d['postal_code'], 'country': 'IN'}
+        account = await self._request('POST', '/v2/accounts', {
+            'email': d['email'], 'phone': d['phone'], 'type': 'route', 'reference_id': d['reference_id'][:512],
+            'legal_business_name': d['legal_business_name'], 'business_type': d['business_type'], 'contact_name': d['contact_name'],
+            'profile': {'category': category, 'subcategory': subcategory, 'addresses': {'registered': address}},
+            'legal_info': {k: v for k, v in (('pan', d['pan']), ('gst', d.get('gstin'))) if v},
+        })
+        stakeholder = await self._request('POST', f'/v2/accounts/{account["id"]}/stakeholders', {'name': d['contact_name'], 'email': d['email'], 'kyc': {'pan': d['pan']}})
+        product = await self._request('POST', f'/v2/accounts/{account["id"]}/products', {'product_name': 'route', 'tnc_accepted': True})
+        product = await self._request('PATCH', f'/v2/accounts/{account["id"]}/products/{product["id"]}', {
+            'settlements': {'account_number': d['account_number'], 'ifsc_code': d['ifsc'], 'beneficiary_name': d['beneficiary_name']}, 'tnc_accepted': True})
+        return {'account_id': account['id'], 'stakeholder_id': stakeholder.get('id'), 'product_id': product['id'], 'activation_status': product.get('activation_status', 'requested')}
+
+    async def route_status(self, account_id: str, product_id: str) -> str:
+        return (await self._request('GET', f'/v2/accounts/{account_id}/products/{product_id}')).get('activation_status', 'requested')
+
+    async def _request(self, method: str, path: str, body: dict | None = None) -> dict:
+        url = f'{API_ROOT}{path}' if path.startswith('/v2/') else f'{API_BASE}{path}'
         try:
             async with httpx.AsyncClient(timeout=20) as client:
-                response = await client.request(method, f'{API_BASE}{path}', json=body, auth=(self.key_id, self.key_secret))
+                response = await client.request(method, url, json=body, auth=(self.key_id, self.key_secret))
         except httpx.HTTPError as exc:
             logger.error('Razorpay request failed: %s', type(exc).__name__)
             raise GatewayError('Payment provider unreachable') from exc

@@ -27,6 +27,7 @@ FEATURES = [
     ('crm', 'Customers, leads & follow-ups', {'free': True, 'starter': True, 'professional': True, 'business': True}),
     ('invoicing', 'GST invoices, payments & expenses', {'free': True, 'starter': True, 'professional': True, 'business': True}),
     ('reminder_queue', 'Payment reminder queue (WhatsApp / email copy)', {'free': True, 'starter': True, 'professional': True, 'business': True}),
+    ('pay_page', 'Payment page for every invoice: UPI QR, bank details & "I\'ve paid"', {'free': True, 'starter': True, 'professional': True, 'business': True}),
     ('ai_business', 'AI Business Manager', {'free': True, 'starter': True, 'professional': True, 'business': True}),
     ('ai_specialists', 'AI Finance & Customer Managers', {'free': False, 'starter': True, 'professional': True, 'business': True}),
     ('ai_reminders', 'AI-drafted, fact-checked payment reminders', {'free': False, 'starter': True, 'professional': True, 'business': True}),
@@ -34,8 +35,9 @@ FEATURES = [
     ('ai_sales', 'AI Sales Analyst', {'free': False, 'starter': False, 'professional': True, 'business': True}),
     ('analytics', 'Sales analytics, forecasts & at-risk customers', {'free': False, 'starter': False, 'professional': True, 'business': True}),
     ('priority_support', 'Priority support', {'free': False, 'starter': False, 'professional': False, 'business': True}),
-    ('email_reminders', 'Automatic email payment reminders', {'free': False, 'starter': 'soon', 'professional': 'soon', 'business': 'soon'}),
-    ('automations', 'Automations & scheduled reports', {'free': False, 'starter': False, 'professional': 'soon', 'business': 'soon'}),
+    ('email_reminders', 'Automatic payment reminder & thank-you emails', {'free': False, 'starter': True, 'professional': True, 'business': True}),
+    ('online_payments', 'Online payments recorded automatically', {'free': False, 'starter': True, 'professional': True, 'business': True}),
+    ('automations', 'Weekly business summary by email', {'free': False, 'starter': False, 'professional': True, 'business': True}),
     ('whatsapp', 'WhatsApp automation', {'free': False, 'starter': False, 'professional': False, 'business': 'soon'}),
     ('advanced_reports', 'Advanced reports', {'free': False, 'starter': False, 'professional': False, 'business': 'soon'}),
 ]
@@ -46,6 +48,15 @@ AI_REQUESTS = {plan['key']: plan['limits']['ai_requests_per_month'] for plan in 
 
 def price_with_gst_paise(price_inr: int) -> int:
     return price_inr * 100 * (100 + GST_RATE_PCT) // 100
+
+
+def has_feature(plan_key: str, feature: str) -> bool:
+    """Entitlement check used by the server; 'soon' never counts as included."""
+    return next(values for key, _, values in FEATURES if key == feature).get(plan_key) is True
+
+
+def minimum_plan(feature: str) -> str:
+    return next(p['key'] for p in PLANS if has_feature(p['key'], feature))
 
 
 def plan(key: str) -> dict:

@@ -107,9 +107,15 @@ def _assert_safe_email(subject: str, html: str) -> None:
     _assert_honest_anchor_text(scan)
 
 
-async def send_email(*, to: str, subject: str, html: str) -> str | None:
+def sender_name(name: str | None) -> str:
+    """Display name for the From header: no line breaks or address syntax, short."""
+    cleaned = re.sub(r'[\r\n<>"@]+', ' ', name or '').strip()[:80]
+    return cleaned or EMAIL_FROM_NAME
+
+
+async def send_email(*, to: str, subject: str, html: str, from_name: str | None = None) -> str | None:
     _assert_safe_email(subject, html)
-    payload = {"to": [to], "subject": subject, "html": html, "from_name": EMAIL_FROM_NAME}
+    payload = {"to": [to], "subject": subject, "html": html, "from_name": sender_name(from_name)}
     if EMAIL_REPLY_TO:
         payload["contact_email"] = EMAIL_REPLY_TO
     try:

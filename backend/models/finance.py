@@ -8,8 +8,10 @@ from models.auth import StrictInput
 
 
 InvoiceStatus = Literal['draft', 'sent', 'partial', 'paid', 'overdue']
-PaymentMethod = Literal['upi', 'bank_transfer', 'card', 'cash']
-ExpenseMethod = Literal['UPI', 'Bank transfer', 'Card', 'Cash']
+ManualPaymentMethod = Literal['upi', 'bank_transfer', 'card', 'cash']
+PaymentMethod = Literal['upi', 'bank_transfer', 'card', 'cash', 'online']  # 'online' only via Razorpay
+PaymentSource = Literal['manual', 'claim', 'online']
+ExpenseMethod = Literal['UPI', 'Bank transfer', 'Card', 'Cash', 'Auto-deducted']  # 'Auto-deducted': gateway fees
 SAC_RE = re.compile(r'^[0-9]{6}$')
 GST_RATES = {0, 5, 12, 18, 28}
 
@@ -41,6 +43,7 @@ class InvoiceCreateIn(StrictInput):
     issue_date: date
     due_date: date
     lines: list[InvoiceLineIn] = Field(min_length=1, max_length=50)
+    reminder_dates: list[date] = Field(default_factory=list, max_length=5)
 
     @model_validator(mode='after')
     def due_date_not_before_issue_date(self):
@@ -60,6 +63,7 @@ class PaymentOut(BaseModel):
     method: PaymentMethod
     received_on: str
     note: str
+    source: PaymentSource = 'manual'
 
 
 ReminderChannel = Literal['whatsapp', 'email', 'phone', 'sms', 'other']
@@ -98,6 +102,8 @@ class InvoiceOut(BaseModel):
     paid_paise: int
     payments: list[PaymentOut]
     reminders: list[ReminderLogOut] = Field(default_factory=list)
+    reminder_dates: list[str] = Field(default_factory=list)
+    pay_url: Optional[str] = None
     currency: Literal['INR'] = 'INR'
     created_at: str
     updated_at: str
@@ -109,7 +115,7 @@ class InvoiceStatusIn(StrictInput):
 
 class PaymentIn(StrictInput):
     amount_paise: int = Field(ge=1, le=100_000_000)
-    method: PaymentMethod
+    method: ManualPaymentMethod
     received_on: date
     note: str = Field(default='', max_length=240)
 
@@ -134,6 +140,7 @@ class ExpenseOut(ExpenseIn):
     id: str
     created_at: str
     updated_at: str
+    source: Literal['manual', 'online'] = 'manual'  # 'online': gateway fee recorded automatically
 
 
 class FinanceSummary(BaseModel):
@@ -193,3 +200,4 @@ class ReminderDraftOut(BaseModel):
     source: Literal['ai', 'template']
     notice: Optional[str] = None
     model: Optional[str] = None
+    pay_url: Optional[str] = None

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BadgeIndianRupee, BellRing, Copy, Mail, MessageCircle, Phone, Sparkles, Wand2 } from "lucide-react";
 import { toast } from "sonner";
@@ -179,7 +180,7 @@ export function PaymentReminders({ onRecordPayment }: { onRecordPayment: (invoic
           <li>Edit if you like, then send it by WhatsApp, email or a call.</li>
           <li>Log the reminder so your team knows who was contacted and when.</li>
         </ol>
-        <p className="mt-4 text-xs text-slate-500">Scheduled, automatic reminders arrive with Automations in Phase 8.</p>
+        <p className="mt-4 text-xs text-slate-500" data-testid="reminder-automation-hint">Prefer it automatic? Switch on <Link to="/app/automations" className="text-sky-300 hover:text-sky-200">payment reminder emails</Link> and customers are emailed at 9:00 AM IST before and after the due date — automatic reminders are logged here too.</p>
       </Panel>
       <ReminderDialog key={active?.invoice_id ?? "none"} item={active} onClose={() => setActive(null)} />
     </div>

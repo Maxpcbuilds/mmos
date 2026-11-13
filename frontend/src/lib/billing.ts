@@ -47,7 +47,7 @@ type RazorpayResponse = { razorpay_payment_id: string; razorpay_subscription_id:
 type RazorpayInstance = { open: () => void; on: (event: string, cb: (e: { error?: { description?: string } }) => void) => void };
 type RazorpayCtor = new (options: Record<string, unknown>) => RazorpayInstance;
 
-function loadScript(src: string): Promise<void> {
+export function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
     if (document.querySelector(`script[src="${src}"]`)) return resolve();
     const el = document.createElement("script");

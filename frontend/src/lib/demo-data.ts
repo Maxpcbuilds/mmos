@@ -131,28 +131,6 @@ export interface ForecastPoint {
   high_paise: number | null;
 }
 
-export interface Automation {
-  id: string;
-  org_id: string;
-  key: string;
-  name: string;
-  description: string;
-  trigger: string;
-  channel: "Email" | "WhatsApp" | "In-app";
-  enabled: boolean;
-  runs_30d: number;
-  phase: number;
-}
-
-export interface AutomationRun {
-  id: string;
-  automation_key: string;
-  automation_name: string;
-  at: string;
-  status: "success" | "skipped" | "failed";
-  detail: string;
-}
-
 export interface Recommendation {
   id: string;
   agent: AgentKey;
@@ -184,12 +162,6 @@ export interface AIUsage {
   period_label: string;
 }
 
-export interface Notification {
-  id: string;
-  title: string;
-  detail: string;
-  at: string;
-}
 
 const ORG = "org_nimbus_demo";
 const SELLER_GSTIN = "29ABCPN1234F1Z5";
@@ -436,37 +408,6 @@ export const leadSources = [
   { source: "Events", count: 3 },
 ];
 
-// ---------- Automations ----------
-const au = (key: string, name: string, description: string, trigger: string, channel: Automation["channel"], enabled: boolean, runs: number, phase: number): Automation => ({
-  id: `auto_${key}`,
-  org_id: ORG,
-  key,
-  name,
-  description,
-  trigger,
-  channel,
-  enabled,
-  runs_30d: runs,
-  phase,
-});
-
-export const automations: Automation[] = [
-  au("payment-reminder", "Payment reminders", "Polite reminder 3 days before due date, then on day 1, 7 and 15 overdue.", "Invoice due / overdue", "Email", true, 18, 8),
-  au("follow-up", "Customer follow-ups", "Nudge you when a lead or client has had no activity for 14 days.", "No activity 14 days", "In-app", true, 11, 8),
-  au("weekly-report", "Scheduled weekly report", "Monday 9:00 AM summary of revenue, dues and pipeline to the owner.", "Every Monday 09:00 IST", "Email", false, 4, 8),
-  au("welcome-email", "Welcome new customers", "Send a branded welcome note when a customer is added.", "Customer created", "Email", true, 3, 8),
-  au("whatsapp-reminder", "WhatsApp payment nudge", "Send dues reminders over WhatsApp Business (approved templates).", "Invoice overdue 7 days", "WhatsApp", false, 0, 8),
-];
-
-export const automationRuns: AutomationRun[] = [
-  { id: "run_1", automation_key: "payment-reminder", automation_name: "Payment reminders", at: "2026-03-15T09:00:00+05:30", status: "success", detail: "Sample: reminder queued for Pixel Kart D2C (NPS/2025-26/0043)" },
-  { id: "run_2", automation_key: "follow-up", automation_name: "Customer follow-ups", at: "2026-03-15T08:30:00+05:30", status: "success", detail: "Sample: 2 follow-ups added for today" },
-  { id: "run_3", automation_key: "welcome-email", automation_name: "Welcome new customers", at: "2026-03-14T17:12:00+05:30", status: "success", detail: "Sample: welcome note for Nova Fitness" },
-  { id: "run_4", automation_key: "payment-reminder", automation_name: "Payment reminders", at: "2026-03-14T09:00:00+05:30", status: "skipped", detail: "Sample: Urban Thread Boutique already paid" },
-  { id: "run_5", automation_key: "weekly-report", automation_name: "Scheduled weekly report", at: "2026-03-09T09:00:00+05:30", status: "failed", detail: "Sample: owner email bounced (illustrative failure state)" },
-  { id: "run_6", automation_key: "payment-reminder", automation_name: "Payment reminders", at: "2026-03-08T09:00:00+05:30", status: "success", detail: "Sample: reminder queued for Sharma Coaching Classes" },
-];
-
 // ---------- AI ----------
 export const agents: { key: AgentKey; name: string; role: string; skills: string[] }[] = [
   { key: "business", name: "Business Manager", role: "Your central AI — understands the whole business and coordinates the other agents.", skills: ["Business Q&A", "Daily briefings", "Actionable advice"] },
@@ -503,12 +444,6 @@ export const team: TeamMember[] = [
   { id: "tm_2", name: "Farhan Ali", email: "farhan@nimbuspixel.example", role: "Admin", last_active: "2026-03-14" },
   { id: "tm_3", name: "Priya Nair", email: "priya@nimbuspixel.example", role: "Accountant", last_active: "2026-03-12" },
   { id: "tm_4", name: "Dev Patel", email: "dev@nimbuspixel.example", role: "Staff", last_active: "2026-03-15" },
-];
-
-export const notifications: Notification[] = [
-  { id: "n1", title: "Invoice overdue", detail: "NPS/2025-26/0043 · Pixel Kart D2C", at: "Today" },
-  { id: "n2", title: "Payment received", detail: "₹70,800 · Urban Thread Boutique", at: "10/03/2026" },
-  { id: "n3", title: "New lead", detail: "Nova Fitness via Instagram", at: "10/03/2026" },
 ];
 
 // ---------- Derived (Phase 4+ server-side; computed here for preview only) ----------
@@ -579,8 +514,6 @@ export const demoApi = {
   expenses: () => expenses,
   followUps: () => followUps,
   monthly: () => monthly,
-  automations: () => automations,
-  automationRuns: () => automationRuns,
   team: () => team,
 };
 

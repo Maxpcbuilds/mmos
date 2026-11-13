@@ -2,6 +2,7 @@
 
 import logging
 import os
+import secrets
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -33,6 +34,7 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([('org_id', ASCENDING), ('issue_date', DESCENDING)], name='org_issue_date'),
         IndexModel([('org_id', ASCENDING), ('customer_id', ASCENDING), ('issue_date', DESCENDING)], name='org_customer_issue_date'),
         IndexModel([('org_id', ASCENDING), ('number', ASCENDING)], name='org_number_unique', unique=True),
+        IndexModel([('pay_token', ASCENDING)], name='pay_token_unique', unique=True, sparse=True),
     ],
     'invoice_counters': [IndexModel([('org_id', ASCENDING), ('fy', ASCENDING)], name='org_fy_unique', unique=True)],
     'expenses': [
@@ -71,6 +73,41 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([('org_id', ASCENDING), ('user_id', ASCENDING), ('at', DESCENDING)], name='org_user_at'),
     ],
     'rate_limits': [IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry')],
+    # Phase 8: one collection is the email outbox + delivery log and the in-app inbox (lib/notify.py).
+    'notifications': [
+        IndexModel([('id', ASCENDING)], unique=True, name='id_unique'),
+        IndexModel([('dedupe_key', ASCENDING)], unique=True, sparse=True, name='dedupe_unique'),
+        IndexModel([('channel', ASCENDING), ('status', ASCENDING), ('next_attempt_at', ASCENDING)], name='outbox'),
+        IndexModel([('org_id', ASCENDING), ('user_id', ASCENDING), ('channel', ASCENDING), ('created_at', DESCENDING)], name='inbox'),
+        IndexModel([('org_id', ASCENDING), ('channel', ASCENDING), ('automation', ASCENDING), ('created_at', DESCENDING)], name='org_delivery_log'),
+    ],
+    'notification_prefs': [IndexModel([('org_id', ASCENDING), ('user_id', ASCENDING)], unique=True, name='org_user_unique')],
+    'email_subscriptions': [
+        IndexModel([('token', ASCENDING)], unique=True, name='token_unique'),
+        IndexModel([('org_id', ASCENDING), ('category', ASCENDING), ('email', ASCENDING)], unique=True, name='org_category_email_unique'),
+    ],
+    'automation_jobs': [IndexModel([('org_id', ASCENDING), ('key', ASCENDING)], unique=True, name='org_key_unique')],
+    'automation_runs': [
+        IndexModel([('org_id', ASCENDING), ('job', ASCENDING), ('period', ASCENDING)], unique=True, name='org_job_period_unique'),
+        IndexModel([('org_id', ASCENDING), ('started_at', DESCENDING)], name='org_started'),
+    ],
+    'scheduler_runs': [IndexModel([('finished_at', ASCENDING)], expireAfterSeconds=60 * 86400, name='finished_ttl')],
+    # Getting paid (lib/payments.py)
+    'payment_settings': [IndexModel([('org_id', ASCENDING)], unique=True, name='org_unique')],
+    'online_accounts': [IndexModel([('org_id', ASCENDING)], unique=True, name='org_unique')],
+    'payment_claims': [
+        IndexModel([('id', ASCENDING)], unique=True, name='id_unique'),
+        IndexModel([('org_id', ASCENDING), ('created_at', DESCENDING)], name='org_created'),
+        IndexModel([('org_id', ASCENDING), ('invoice_id', ASCENDING), ('status', ASCENDING)], name='org_invoice_status'),
+    ],
+    'online_orders': [
+        IndexModel([('order_id', ASCENDING)], unique=True, name='order_unique'),
+        IndexModel([('status', ASCENDING), ('created_at', ASCENDING)], name='status_created'),
+    ],
+    'online_payments': [
+        IndexModel([('payment_id', ASCENDING)], unique=True, name='payment_unique'),
+        IndexModel([('transfer_status', ASCENDING), ('transfer_attempts', ASCENDING)], name='transfer_retry'),
+    ],
 }
 
 
@@ -105,6 +142,9 @@ async def initialize_database():
         if defaults:
             await db.organizations.update_one({'id': org['id']}, {'$set': defaults})
         await db.subscriptions.update_one({'org_id': org['id']}, {'$setOnInsert': {'id': str(uuid.uuid4()), 'plan': 'free', 'status': 'active', 'currency': 'INR', 'gateway': None, 'current_period_end': None, 'cancel_at_period_end': False}}, upsert=True)
+    # Every sent invoice gets a payment-page token (additive, idempotent).
+    async for invoice in db.invoices.find({'status': {'$ne': 'draft'}, 'pay_token': {'$exists': False}}, {'_id': 0, 'id': 1}):
+        await db.invoices.update_one({'id': invoice['id'], 'pay_token': {'$exists': False}}, {'$set': {'pay_token': secrets.token_urlsafe(18)}})
     # Database-level checks complement Pydantic. Do not claim full accounting schemas yet.
     specs = {
         'users': {'id': 'string', 'email': 'string', 'password_hash': 'string'},
@@ -120,6 +160,11 @@ async def initialize_database():
         'ai_usage': {'org_id': 'string', 'user_id': 'string', 'period': 'string', 'input_tokens': ['int', 'long'], 'output_tokens': ['int', 'long'], 'cost_micros_inr': ['int', 'long']},
         'ai_usage_counters': {'org_id': 'string', 'period': 'string', 'requests': ['int', 'long']},
         'ai_messages': {'id': 'string', 'org_id': 'string', 'user_id': 'string', 'author': 'string', 'text': 'string'},
+        'notifications': {'id': 'string', 'org_id': 'string', 'channel': 'string', 'created_at': 'string'},
+        'automation_jobs': {'org_id': 'string', 'key': 'string', 'enabled': 'bool'},
+        'email_subscriptions': {'org_id': 'string', 'category': 'string', 'email': 'string', 'token': 'string'},
+        'payment_claims': {'id': 'string', 'org_id': 'string', 'invoice_id': 'string', 'amount_paise': ['int', 'long'], 'status': 'string'},
+        'online_payments': {'payment_id': 'string', 'org_id': 'string', 'invoice_id': 'string', 'amount_paise': ['int', 'long']},
     }
     for collection, fields in specs.items():
         properties = {key: {'bsonType': kind} for key, kind in fields.items()}

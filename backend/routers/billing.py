@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pymongo.errors import DuplicateKeyError
 
-from lib import razorpay
+from lib import payments, razorpay
 from lib.audit import audit
 from lib.billing import history_entry, resolve, trial_blocker, trial_document, webhook_update
 from lib.db import db, transaction
@@ -209,6 +209,16 @@ async def razorpay_webhook(request: Request):
         await db.billing_events.insert_one({'event_id': event_id, 'event': event, 'received_at': _now()})
     except DuplicateKeyError:
         return {'status': 'duplicate'}
+    if event in ('payment.captured', 'order.paid'):
+        payment = ((payload.get('payload') or {}).get('payment') or {}).get('entity') or {}
+        order = await db.online_orders.find_one({'order_id': payment.get('order_id')}, {'_id': 0}) if payment.get('order_id') else None
+        if not order:
+            return {'status': 'ignored'}
+        try:
+            return {'status': await payments.record_online(order, payment)}
+        except Exception:
+            await db.billing_events.delete_one({'event_id': event_id})  # let Razorpay's retry try again
+            raise
     entity = ((payload.get('payload') or {}).get('subscription') or {}).get('entity') or {}
     sub = await db.subscriptions.find_one({'autopay.gateway_subscription_id': entity.get('id')}, {'_id': 0}) if entity.get('id') else None
     if not sub:

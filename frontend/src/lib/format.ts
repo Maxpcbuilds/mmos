@@ -53,3 +53,19 @@ export const initials = (name: string) =>
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
+
+const istDateTime = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+
+/** "12/11/2026, 9:05 am IST" from a full ISO timestamp, always in India time. */
+export function formatDateTimeIST(iso: string): string {
+  return `${istDateTime.format(new Date(iso))} IST`;
+}
+
+/** "just now", "5 min ago", "3 h ago", then DD/MM/YYYY (India time). */
+export function timeAgo(iso: string, now: number = Date.now()): string {
+  const minutes = Math.round((now - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.round(minutes / 60)} h ago`;
+  return formatDateTimeIST(iso).split(",")[0];
+}

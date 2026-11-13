@@ -9,7 +9,7 @@ from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from lib import ai_gateway
+from lib import ai_gateway, payments
 from lib.ai_provider import AIError, AINotConfigured, AIRejected, AIUnavailable
 from lib.audit import audit
 from lib.db import db, transaction
@@ -85,7 +85,10 @@ async def draft_reminder(invoice_id: str, body: ReminderDraftIn, user: dict = De
     item = await _unpaid_invoice_item(invoice_id, user['org_id'], today_ist())
     org = await db.organizations.find_one({'id': user['org_id']}, {'_id': 0, 'name': 1}) or {}
     facts = reminder_facts(item, user.get('name', ''), org.get('name', ''))
-    template = template_reminder(facts, body.tone)
+    pay_token = await payments.ensure_pay_token(await db.invoices.find_one({'id': invoice_id, 'org_id': user['org_id']}, {'_id': 0, 'id': 1, 'org_id': 1, 'status': 1, 'pay_token': 1}))
+    link = payments.pay_url(pay_token) if pay_token else None
+    suffix = f'\n\nView the invoice and pay: {link}' if link else ''
+    template = template_reminder(facts, body.tone) + suffix
     system, prompt = draft_prompt(facts, body.tone)
     try:
         result = await ai_gateway.run(
@@ -94,10 +97,10 @@ async def draft_reminder(invoice_id: str, body: ReminderDraftIn, user: dict = De
         )
     except AIError as exc:
         notice = next((text for kind, text in TEMPLATE_NOTICES.items() if isinstance(exc, kind)), TEMPLATE_NOTICES[AIUnavailable])
-        return ReminderDraftOut(text=template, source='template', notice=notice)
+        return ReminderDraftOut(text=template, source='template', notice=notice, pay_url=link)
     if result.blocked or not draft_is_faithful(result.text, facts):
-        return ReminderDraftOut(text=template, source='template', notice=UNFAITHFUL_NOTICE, model=result.model)
-    return ReminderDraftOut(text=result.text, source='ai', model=result.model)
+        return ReminderDraftOut(text=template, source='template', notice=UNFAITHFUL_NOTICE, model=result.model, pay_url=link)
+    return ReminderDraftOut(text=result.text.rstrip() + suffix, source='ai', model=result.model, pay_url=link)
 
 
 @router.post('/invoices/{invoice_id}/reminders', response_model=InvoiceOut, status_code=201)

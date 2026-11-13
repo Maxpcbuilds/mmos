@@ -1,16 +1,19 @@
 """Tenant-scoped financial records. Monetary values are integer paise and totals are server-calculated."""
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pymongo import ReturnDocument
 
 from lib.audit import audit
+from lib import payments
 from lib.db import db, transaction
 from lib.receivables import resolved_status, summarise, today_ist
 from lib.tenancy import manage_finance
+from lib.payment_rules import clean_reminder_dates
 from models.finance import ExpenseIn, ExpenseOut, FinanceSummary, InvoiceCreateIn, InvoiceOut, InvoiceStatusIn, PaymentIn
+from models.payments import ClaimConfirmIn, ClaimRejectIn, PaymentClaimOut, ReminderDatesIn
 
 
 router = APIRouter(prefix='/finance', tags=['finance'])
@@ -47,7 +50,7 @@ def _calculated_lines(lines, gst_enabled: bool) -> tuple[list[dict], int, int]:
 
 
 def _invoice_out(invoice: dict, today: date) -> dict:
-    return {**invoice, 'status': resolved_status(invoice, today)}
+    return {**invoice, 'status': resolved_status(invoice, today), 'pay_url': payments.pay_url(invoice['pay_token']) if invoice.get('pay_token') else None}
 
 
 async def _owned_invoice(invoice_id: str, org_id: str, *, session=None) -> dict:
@@ -90,6 +93,10 @@ async def create_invoice(body: InvoiceCreateIn, user: dict = Depends(manage_fina
     gross = subtotal + tax_total
     total = _round_to_rupee(gross)
     issue_date = body.issue_date.isoformat()
+    try:
+        reminder_dates = clean_reminder_dates(body.reminder_dates, earliest=body.issue_date, latest=body.due_date + timedelta(days=365))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     fy = _financial_year(body.issue_date)
     timestamp = _now()
 
@@ -108,7 +115,7 @@ async def create_invoice(body: InvoiceCreateIn, user: dict = Depends(manage_fina
             'fy': fy, 'issue_date': issue_date, 'due_date': body.due_date.isoformat(), 'status': 'draft',
             'intra_state': intra_state, 'gst_enabled': gst_enabled, 'lines': lines, 'subtotal_paise': subtotal,
             'cgst_paise': cgst, 'sgst_paise': sgst, 'igst_paise': igst, 'round_off_paise': total - gross,
-            'total_paise': total, 'paid_paise': 0, 'payments': [], 'currency': 'INR', 'created_at': timestamp, 'updated_at': timestamp,
+            'total_paise': total, 'paid_paise': 0, 'payments': [], 'reminder_dates': reminder_dates, 'currency': 'INR', 'created_at': timestamp, 'updated_at': timestamp,
         }
         await db.invoices.insert_one(invoice, session=session)
         await audit(user['org_id'], user['id'], 'invoice.created', invoice['number'], session=session)
@@ -123,7 +130,9 @@ async def mark_invoice_sent(invoice_id: str, body: InvoiceStatusIn, user: dict =
         invoice = await _owned_invoice(invoice_id, user['org_id'], session=session)
         if invoice['status'] != 'draft':
             raise HTTPException(409, 'Only draft invoices can be marked as sent')
-        await db.invoices.update_one({'id': invoice_id, 'org_id': user['org_id']}, {'$set': {'status': body.status, 'updated_at': _now()}}, session=session)
+        # Sending creates the customer's payment-page link (/pay/<token>).
+        await db.invoices.update_one({'id': invoice_id, 'org_id': user['org_id']},
+                                     {'$set': {'status': body.status, 'updated_at': _now(), 'pay_token': invoice.get('pay_token') or payments.new_pay_token()}}, session=session)
         await audit(user['org_id'], user['id'], 'invoice.sent', invoice['number'], session=session)
     await transaction(update)
     return _invoice_out(await _owned_invoice(invoice_id, user['org_id']), _today())
@@ -132,22 +141,51 @@ async def mark_invoice_sent(invoice_id: str, body: InvoiceStatusIn, user: dict =
 @router.post('/invoices/{invoice_id}/payments', response_model=InvoiceOut, status_code=201)
 async def record_payment(invoice_id: str, body: PaymentIn, user: dict = Depends(manage_finance)):
     async def record(session):
-        invoice = await _owned_invoice(invoice_id, user['org_id'], session=session)
-        if invoice['status'] == 'draft':
-            raise HTTPException(400, 'Mark the invoice as sent before recording a payment')
-        remaining = invoice['total_paise'] - invoice['paid_paise']
-        if body.amount_paise > remaining:
-            raise HTTPException(400, 'Payment cannot exceed the remaining balance')
-        payment = {'id': str(uuid.uuid4()), **body.model_dump(exclude={'received_on'}), 'received_on': body.received_on.isoformat()}
-        paid = invoice['paid_paise'] + body.amount_paise
-        await db.invoices.update_one(
-            {'id': invoice_id, 'org_id': user['org_id']},
-            {'$set': {'paid_paise': paid, 'status': 'paid' if paid == invoice['total_paise'] else 'partial', 'updated_at': _now()}, '$push': {'payments': payment}},
-            session=session,
-        )
-        await audit(user['org_id'], user['id'], 'invoice.payment_recorded', f'{invoice["number"]} · {body.amount_paise} paise', session=session)
-    await transaction(record)
+        return await payments.apply_payment(user['org_id'], invoice_id, amount_paise=body.amount_paise, method=body.method, received_on=body.received_on.isoformat(),
+                                            note=body.note, actor_user_id=user['id'], source='manual', session=session)
+    _, payment = await transaction(record)
+    invoice = await _owned_invoice(invoice_id, user['org_id'])
+    await payments.after_payment(user['org_id'], invoice, payment, user['id'])
+    return _invoice_out(invoice, _today())
+
+
+@router.patch('/invoices/{invoice_id}/reminder-dates', response_model=InvoiceOut)
+async def set_reminder_dates(invoice_id: str, body: ReminderDatesIn, user: dict = Depends(manage_finance)):
+    invoice = await _owned_invoice(invoice_id, user['org_id'])
+    if resolved_status(invoice, _today()) == 'paid':
+        raise HTTPException(400, 'This invoice is already paid')
+    try:
+        dates = clean_reminder_dates(body.dates, earliest=_today(), latest=_today() + timedelta(days=365))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    await db.invoices.update_one({'id': invoice_id, 'org_id': user['org_id']}, {'$set': {'reminder_dates': dates, 'updated_at': _now()}})
+    await audit(user['org_id'], user['id'], 'invoice.reminder_dates', f'{invoice["number"]} · {", ".join(dates) or "standard schedule"}')
     return _invoice_out(await _owned_invoice(invoice_id, user['org_id']), _today())
+
+
+@router.get('/payment-claims', response_model=list[PaymentClaimOut])
+async def list_payment_claims(user: dict = Depends(manage_finance)):
+    rows = await db.payment_claims.find({'org_id': user['org_id']}, {'_id': 0}).sort('created_at', -1).limit(100).to_list(100)
+    balances = {i['id']: i['total_paise'] - i['paid_paise'] for i in await db.invoices.find(
+        {'org_id': user['org_id'], 'id': {'$in': sorted({r['invoice_id'] for r in rows})}}, {'_id': 0, 'id': 1, 'total_paise': 1, 'paid_paise': 1}).to_list(100)}
+    rows.sort(key=lambda r: (r['status'] != 'pending', r['created_at']), reverse=False)
+    return [PaymentClaimOut(**r, invoice_balance_paise=balances.get(r['invoice_id'])) for r in rows]
+
+
+@router.post('/payment-claims/{claim_id}/confirm', response_model=InvoiceOut)
+async def confirm_payment_claim(claim_id: str, body: ClaimConfirmIn, user: dict = Depends(manage_finance)):
+    async def confirm(session):
+        return await payments.confirm_claim(user['org_id'], claim_id, user, amount_paise=body.amount_paise,
+                                            received_on=body.received_on.isoformat() if body.received_on else None, session=session)
+    invoice, payment = await transaction(confirm)
+    await payments.after_payment(user['org_id'], invoice, payment, user['id'])
+    return _invoice_out(await _owned_invoice(invoice['id'], user['org_id']), _today())
+
+
+@router.post('/payment-claims/{claim_id}/reject', status_code=204)
+async def reject_payment_claim(claim_id: str, body: ClaimRejectIn, user: dict = Depends(manage_finance)):
+    await payments.reject_claim(user['org_id'], claim_id, user, body.reason)
+    return Response(status_code=204)
 
 
 @router.get('/expenses', response_model=list[ExpenseOut])

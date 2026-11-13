@@ -4,12 +4,14 @@ import { apiGet } from "./api";
 import { useMe } from "./auth";
 
 export type InvoiceStatus = "draft" | "sent" | "partial" | "paid" | "overdue";
-export type PaymentMethod = "upi" | "bank_transfer" | "card" | "cash";
-export type ExpenseMethod = "UPI" | "Bank transfer" | "Card" | "Cash";
+export type ManualPaymentMethod = "upi" | "bank_transfer" | "card" | "cash";
+export type PaymentMethod = ManualPaymentMethod | "online";
+export type PaymentSource = "manual" | "claim" | "online";
+export type ExpenseMethod = "UPI" | "Bank transfer" | "Card" | "Cash" | "Auto-deducted";
 
 export interface InvoiceLineIn { description: string; sac: string; qty: number; rate_paise: number; gst_rate: number; }
 export interface InvoiceLineOut extends InvoiceLineIn { taxable_paise: number; tax_paise: number; }
-export interface PaymentOut { id: string; amount_paise: number; method: PaymentMethod; received_on: string; note: string; }
+export interface PaymentOut { id: string; amount_paise: number; method: PaymentMethod; received_on: string; note: string; source: PaymentSource; }
 export type ReminderChannel = "whatsapp" | "email" | "phone" | "sms" | "other";
 export type ReminderTone = "friendly" | "firm";
 export interface ReminderLogOut { id: string; sent_on: string; channel: ReminderChannel; note: string; by_user_id: string; at: string; }
@@ -18,7 +20,7 @@ export interface InvoiceOut {
   number: string; seller_gstin: string | null; fy: string; issue_date: string; due_date: string; status: InvoiceStatus;
   intra_state: boolean; gst_enabled: boolean; lines: InvoiceLineOut[]; subtotal_paise: number; cgst_paise: number;
   sgst_paise: number; igst_paise: number; round_off_paise: number; total_paise: number; paid_paise: number;
-  payments: PaymentOut[]; reminders: ReminderLogOut[]; currency: "INR"; created_at: string; updated_at: string;
+  payments: PaymentOut[]; reminders: ReminderLogOut[]; reminder_dates: string[]; pay_url: string | null; currency: "INR"; created_at: string; updated_at: string;
 }
 export interface ReminderItem {
   invoice_id: string; number: string; customer_id: string; customer_name: string; contact_person: string; phone: string; email: string;
@@ -31,11 +33,11 @@ export interface ReminderQueue {
 }
 export interface ReminderLogIn { channel: ReminderChannel; note: string; }
 export interface ReminderDraftIn { tone: ReminderTone; }
-export interface ReminderDraftOut { text: string; source: "ai" | "template"; notice: string | null; model: string | null; }
-export interface InvoiceCreateIn { customer_id: string; issue_date: string; due_date: string; lines: InvoiceLineIn[]; }
-export interface PaymentIn { amount_paise: number; method: PaymentMethod; received_on: string; note: string; }
+export interface ReminderDraftOut { text: string; source: "ai" | "template"; notice: string | null; model: string | null; pay_url: string | null; }
+export interface InvoiceCreateIn { customer_id: string; issue_date: string; due_date: string; lines: InvoiceLineIn[]; reminder_dates?: string[]; }
+export interface PaymentIn { amount_paise: number; method: ManualPaymentMethod; received_on: string; note: string; }
 export interface ExpenseIn { date: string; category: string; vendor: string; amount_paise: number; gst_paise: number; method: ExpenseMethod; note: string; }
-export interface ExpenseOut extends ExpenseIn { id: string; created_at: string; updated_at: string; }
+export interface ExpenseOut extends ExpenseIn { id: string; created_at: string; updated_at: string; source: "manual" | "online"; }
 export interface FinanceSummary {
   billed_paise: number; collected_paise: number; outstanding_paise: number; overdue_paise: number; expenses_paise: number;
   net_cash_paise: number; output_gst_paise: number; input_gst_paise: number; currency: "INR"; as_of: string;

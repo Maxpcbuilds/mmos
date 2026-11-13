@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from lib.audit import audit
+from lib import notify
 from lib.dates import today_iso
 from lib.db import db, transaction
 from lib.security import get_current_user
@@ -45,6 +46,9 @@ async def create_customer(body: CustomerIn, user: dict = Depends(manage_customer
         await db.customers.insert_one(dict(doc), session=session)
         await audit(user["org_id"], user["id"], "customer.created", doc["name"], session=session)
     await transaction(create)
+    if doc["segment"] == "lead":
+        source = f' · via {doc["source"]}' if doc.get("source") else ''
+        await notify.safe_notify_members(user["org_id"], "leads", "New lead", f'{doc["name"]}{source}', f'/app/customers?customer={doc["id"]}', exclude_user_id=user["id"])
     doc.pop("org_id")
     return doc
 

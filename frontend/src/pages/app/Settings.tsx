@@ -4,7 +4,6 @@ import type { FormEvent } from "react";
 import { ShieldCheck, KeyRound, Laptop, Download, Trash2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader, Panel, PanelTitle, PhaseTag } from "@/components/common";
 import { Field, SimpleSelect, businessTypes, indianStates, inputCls } from "@/components/fields";
@@ -16,6 +15,8 @@ import type { AuditEvent, MeOut, OrgUpdate, Organization } from "@/lib/auth";
 import { GSTIN_REGEX } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import TeamPanel from '@/components/TeamPanel';
+import { NotificationPreferences } from '@/components/NotificationPreferences';
+import { GetPaidSettings } from '@/components/payments/GetPaidSettings';
 import { OrganizationPanel } from '@/components/OrganizationControls';
 
 const roleDesc: Record<string, string> = {
@@ -128,26 +129,22 @@ function ActivityLog() {
   );
 }
 
-const SETTINGS_TABS = ["profile", "team", "billing", "notifications", "security", "data"] as const;
+const SETTINGS_TABS = ["profile", "team", "payments", "billing", "notifications", "security", "data"] as const;
 
 export default function SettingsPage() {
   const me = useMe().data;
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = SETTINGS_TABS.find((t) => t === searchParams.get("tab")) ?? "profile";
-  const [notif, setNotif] = useState({ overdue: true, payments: true, leads: true, weekly: false });
-  const flip = (k: keyof typeof notif) => (v: boolean) => {
-    setNotif((s) => ({ ...s, [k]: v }));
-    toast("Preference changed (demo)", { description: "Notification preferences are saved from Phase 8." });
-  };
 
   return (
     <div>
-      <PageHeader eyebrow="Settings" title="Settings" description="Manage your businesses, team access, plan & billing and security. Notification preferences arrive with automations." />
+      <PageHeader eyebrow="Settings" title="Settings" description="Manage your businesses, team access, how customers pay you, plan & billing, notifications and security." />
       <Tabs value={tab} onValueChange={(value) => setSearchParams(value === "profile" ? {} : { tab: String(value) }, { replace: true })}>
         <div className="overflow-x-auto pb-1">
           <TabsList className="bg-[#111827]" data-testid="settings-tabs">
             <TabsTrigger value="profile" data-testid="settings-tab-profile">Business profile</TabsTrigger>
             <TabsTrigger value="team" data-testid="settings-tab-team">Team & roles</TabsTrigger>
+            {me?.user.role !== "staff" && <TabsTrigger value="payments" data-testid="settings-tab-payments">Get paid</TabsTrigger>}
             <TabsTrigger value="billing" data-testid="settings-tab-billing">Plan & billing</TabsTrigger>
             <TabsTrigger value="notifications" data-testid="settings-tab-notifications">Notifications</TabsTrigger>
             <TabsTrigger value="security" data-testid="settings-tab-security">Security</TabsTrigger>
@@ -159,24 +156,11 @@ export default function SettingsPage() {
 
         <TabsContent value="team" className="mt-4"><TeamPanel /></TabsContent>
 
+        <TabsContent value="payments" className="mt-4">{me?.user.role === "staff" ? <Panel testId="get-paid-restricted"><p className="text-sm text-slate-400">Payment details are managed by owners, admins and accountants.</p></Panel> : <GetPaidSettings />}</TabsContent>
+
         <TabsContent value="billing" className="mt-4"><BillingPanel /></TabsContent>
 
-        <TabsContent value="notifications" className="mt-4">
-          <Panel testId="settings-notifications">
-            <PanelTitle title="Notifications" sub="Email from noreply@maximumos.com (planned)" right={<PhaseTag phase={8} />} />
-            {([
-              ["overdue", "Invoice overdue alerts"],
-              ["payments", "Payment received"],
-              ["leads", "New lead added"],
-              ["weekly", "Weekly business summary"],
-            ] as const).map(([k, label]) => (
-              <div key={k} className="flex items-center justify-between border-b border-slate-800/80 py-3 last:border-0">
-                <p className="text-sm text-slate-200">{label}</p>
-                <Switch checked={notif[k]} onCheckedChange={flip(k)} data-testid={`notif-toggle-${k}`} aria-label={label} />
-              </div>
-            ))}
-          </Panel>
-        </TabsContent>
+        <TabsContent value="notifications" className="mt-4"><NotificationPreferences /></TabsContent>
 
         <TabsContent value="security" className="mt-4">
           <div className="grid gap-4 md:grid-cols-3">

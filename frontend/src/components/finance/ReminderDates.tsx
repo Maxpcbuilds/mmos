@@ -1,0 +1,64 @@
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { CalendarPlus, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { inputCls } from "@/components/fields";
+import { apiPatch } from "@/lib/api";
+import { errorMessage } from "@/lib/auth";
+import { FINANCE_KEY } from "@/lib/finance";
+import type { InvoiceOut } from "@/lib/finance";
+import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+export const MAX_REMINDER_DATES = 5;
+
+/** Up to five dates; used both when creating an invoice and from the invoice list. */
+export function ReminderDatesInput({ dates, onChange, min, testId }: { dates: string[]; onChange: (dates: string[]) => void; min: string; testId: string }) {
+  return (
+    <div className="flex flex-col gap-2" data-testid={testId}>
+      {dates.map((d, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <input type="date" min={min} value={d} onChange={(e) => onChange(dates.map((x, j) => (j === i ? e.target.value : x)))} className={cn(inputCls, "h-9 flex-1 [color-scheme:dark]")} aria-label={`Reminder date ${i + 1}`} data-testid={`${testId}-${i}`} />
+          <button type="button" onClick={() => onChange(dates.filter((_, j) => j !== i))} className="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-800 text-slate-500 hover:text-red-300" aria-label="Remove date"><X className="size-4" /></button>
+        </div>
+      ))}
+      {dates.length < MAX_REMINDER_DATES && (
+        <Button type="button" variant="outline" size="sm" className="self-start gap-1.5" onClick={() => onChange([...dates, ""])} data-testid={`${testId}-add`}><CalendarPlus className="size-3.5" /> Add a date</Button>
+      )}
+    </div>
+  );
+}
+
+export function ReminderDatesDialog({ invoice, today, onClose }: { invoice: InvoiceOut | null; today: string; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [dates, setDates] = useState<string[]>(() => (invoice?.reminder_dates ?? []).filter((d) => d >= today));
+  const save = useMutation({
+    mutationFn: (body: { dates: string[] }) => apiPatch<InvoiceOut>(`/finance/invoices/${invoice?.id}/reminder-dates`, body),
+    onSuccess: (updated) => {
+      qc.invalidateQueries({ queryKey: FINANCE_KEY });
+      toast.success(updated.reminder_dates.length ? "Reminder dates saved" : "Back to the standard reminder schedule", { description: updated.number });
+      onClose();
+    },
+  });
+  if (!invoice) return null;
+  const clean = [...new Set(dates.filter(Boolean))].sort();
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="border-slate-800 bg-[#0F172A]" data-testid="reminder-dates-dialog">
+        <DialogHeader>
+          <DialogTitle className="text-slate-50">When should we remind {invoice.customer_name}?</DialogTitle>
+          <DialogDescription>{invoice.number} · due {formatDate(invoice.due_date)}. On each date at 9:00 AM IST the customer gets a reminder email with a link to pay. Leave empty to use the standard schedule (3 days before, then 1, 7, 15 and 30 days after the due date).</DialogDescription>
+        </DialogHeader>
+        <ReminderDatesInput dates={dates} onChange={setDates} min={today} testId="reminder-dates" />
+        <p className="text-xs text-slate-500">Needs “Payment reminder emails” switched on in Automations. No emails are sent once the invoice is paid.</p>
+        {save.isError && <p className="text-xs text-red-300" data-testid="reminder-dates-error">{errorMessage(save.error)}</p>}
+        <DialogFooter className="bg-transparent">
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button disabled={save.isPending} onClick={() => save.mutate({ dates: clean })} className="bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="reminder-dates-save">{save.isPending ? "Saving…" : "Save dates"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

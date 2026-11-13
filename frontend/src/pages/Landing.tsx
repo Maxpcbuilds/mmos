@@ -32,7 +32,7 @@ const faqs = [
   { q: "Is this preview connected to real data?", a: "No. Everything you see in this preview is sample data for a fictional Bengaluru agency, Nimbus Pixel Studio. Accounts, saving, emails, payments and AI are not live yet — each is tagged with the phase in which it arrives." },
   { q: "Do I need accounting knowledge?", a: "No. MAXIMUMOS is designed for owners, not accountants. The AI Finance Manager explains numbers in plain language, while totals and taxes are always calculated by regular, auditable server code — never guessed by AI." },
   { q: "Which businesses is it for?", a: "Small retail shops, coaching centres, freelancers, digital agencies and service companies first. Restaurants, clinics and manufacturers are planned for later." },
-  { q: "How will payments work?", a: "Subscriptions will be billed through Razorpay (UPI, cards, net banking) from Phase 7. No payment gateway is connected in this preview." },
+  { q: "How will payments work?", a: "Paid plans are billed monthly through Razorpay autopay (UPI Autopay, cards or e-mandate). Try Starter free for 14 days first — no card needed to start." },
   { q: "Will my business data be shared with AI providers?", a: "Only the minimum context needed for a request is sent, API keys stay on our servers, and usage is tracked against your plan limit. Details are in the public blueprint." },
 ];
 
@@ -147,6 +147,12 @@ function HeroSection() {
   );
 }
 
+const LIVE_THROUGH_PHASE = 8;
+
+function LiveBadge() {
+  return <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300">Live</span>;
+}
+
 function AgentsSection() {
   return (
     <section id="agents" className="relative border-t border-slate-800/70 py-20 lg:py-28">
@@ -155,7 +161,7 @@ function AgentsSection() {
             <p className="eyebrow mb-3">Your AI workforce</p>
             <h2 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">Five specialists. One business brain.</h2>
             <p className="mt-4 text-slate-400">The Business Manager understands your whole business and hands work to the right specialist. Calculations stay in regular code — AI explains, drafts and recommends.</p>
-            <div className="mt-4"><PhaseTag phase={5} label="AI goes live" /></div>
+            <div className="mt-4"><LiveBadge /></div>
           </div>
           <motion.div
             variants={stagger}
@@ -205,14 +211,14 @@ function FeaturesSection() {
           <div className="lg:sticky lg:top-28 lg:self-start">
             <p className="eyebrow mb-3">Everything in one place</p>
             <h2 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">Simple for beginners. Powerful as you grow.</h2>
-            <p className="mt-4 text-slate-400">Each capability ships in a tested phase. Tags show exactly when it goes live.</p>
+            <p className="mt-4 text-slate-400">Each capability shipped in its own tested phase, and all of them are live today.</p>
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
             {features.map((f) => (
               <div key={f.title} className="panel panel-hover p-6" data-testid={`feature-card-${f.title.toLowerCase().replace(/[^a-z]+/g, "-")}`}>
                 <div className="flex items-center justify-between">
                   <f.icon className="size-5 text-sky-300" />
-                  {f.phase > 1 ? <PhaseTag phase={f.phase} /> : <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300">In preview</span>}
+                  {f.phase <= LIVE_THROUGH_PHASE ? <LiveBadge /> : <PhaseTag phase={f.phase} />}
                 </div>
                 <h3 className="mt-5 text-lg font-semibold text-slate-100">{f.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-400">{f.text}</p>

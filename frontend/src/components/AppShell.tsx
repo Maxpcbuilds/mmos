@@ -6,7 +6,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react
 import { PHASE_LABEL, useSubscription } from "@/lib/billing";
 import { motion } from "motion/react";
 import {
-  LayoutDashboard, Bot, Users, Wallet, BarChart3, Workflow, FileText, Settings, Bell, Search,
+  LayoutDashboard, Bot, Users, Wallet, BarChart3, Workflow, FileText, Settings, Search,
   PanelLeftClose, PanelLeftOpen, Menu, BookOpen, LogOut, MoreHorizontal, Loader2, FlaskConical, MailWarning, Sparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Logo } from "@/components/common";
 import { cn } from "@/lib/utils";
-import { notifications } from "@/lib/demo-data";
+import { NotificationBell } from "./NotificationBell";
 import { errorMessage, useMe } from "@/lib/auth";
 import { endSession } from "@/lib/session";
 import { formatDate, initials } from "@/lib/format";
@@ -251,31 +251,10 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
                 className="h-9 w-56 rounded-lg border border-slate-800 bg-[#111827] pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-500 outline-none transition-[border-color,width] duration-200 focus:w-72 focus:border-sky-500/60 lg:w-64"
               />
             </div>
-            <span data-testid="sample-sections-badge" title="Overview, Customers, Finance, AI Assistant, Sales Analytics and Business profile are live. Automations, Reports and notifications show sample data until their phase ships." className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-indigo-600/50 bg-[#1E1B4B]/70 px-2.5 py-1 font-mono text-[11px] text-indigo-200 lg:inline-flex">
-              <FlaskConical className="size-3" /> Some sections use sample data
+            <span data-testid="sample-sections-badge" title="Everything is live except the Reports page, which still shows sample figures." className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-indigo-600/50 bg-[#1E1B4B]/70 px-2.5 py-1 font-mono text-[11px] text-indigo-200 lg:inline-flex">
+              <FlaskConical className="size-3" /> Reports use sample data
             </span>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                data-testid="notifications-button"
-                className="relative grid size-9 place-items-center rounded-lg border border-slate-800 text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
-                aria-label="Notifications"
-              >
-                <Bell className="size-4" />
-                <span className="absolute right-2 top-2 size-1.5 rounded-full bg-sky-400 animate-pulse-dot" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72 border-slate-800 bg-[#0F172A]">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="text-xs text-slate-400">Notifications · sample</DropdownMenuLabel>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                {notifications.map((n) => (
-                  <DropdownMenuItem key={n.id} data-testid={`notification-item-${n.id}`} className="flex flex-col items-start gap-0.5 py-2">
-                    <span className="text-sm text-slate-100">{n.title}</span>
-                    <span className="text-xs text-slate-500">{n.detail} · {n.at}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <NotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger
                 data-testid="user-menu-button"
