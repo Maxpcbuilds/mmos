@@ -41,9 +41,17 @@ class RegisterIn(StrictInput):
     gstin: Optional[str] = None
     password: str = Field(max_length=128)
     plan: Literal["free", "starter", "professional", "business"] = "free"
+    accept_terms: bool = Field(default=False, validate_default=True)  # the sign-up checkbox: Terms of Service + Privacy Policy (recorded with its version)
 
     _pw = field_validator("password")(check_password)
     _gst = field_validator("gstin")(clean_gstin)
+
+    @field_validator("accept_terms")
+    @classmethod
+    def _must_accept(cls, value: bool) -> bool:
+        if value is not True:
+            raise ValueError("Please accept the Terms of Service and Privacy Policy to create an account")
+        return value
 
 
 class LoginIn(StrictInput):

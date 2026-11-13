@@ -76,6 +76,7 @@ def register_account(client: httpx.Client, slug: str, password: str = STRONG_PAS
         "business_type": "services",
         "email": email,
         "password": password,
+        "accept_terms": True,
     }
     resp = client.post("/auth/register", json=payload)
     return email, password, resp

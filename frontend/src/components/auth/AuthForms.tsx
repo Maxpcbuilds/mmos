@@ -150,7 +150,10 @@ export function RegisterForm({ form, errors, set, onSubmit, pending, serverError
         <div>
           <label className="flex items-start gap-2.5 text-xs text-slate-400">
             <Checkbox checked={form.terms} onCheckedChange={(value) => set("terms")(value === true)} data-testid="register-terms-checkbox" className="mt-0.5" />
-            I agree to the Terms and Privacy Policy (to be published before launch).
+            <span>
+              I agree to the <a href="/terms" target="_blank" rel="noopener" className="text-sky-300 underline-offset-2 hover:underline" data-testid="register-terms-link">Terms of Service</a> and
+              {" "}<a href="/privacy" target="_blank" rel="noopener" className="text-sky-300 underline-offset-2 hover:underline" data-testid="register-privacy-link">Privacy Policy</a>, and I am 18 or older.
+            </span>
           </label>
           {errors.terms && <p className="mt-1 text-xs text-red-300" data-testid="terms-error">{errors.terms}</p>}
         </div>

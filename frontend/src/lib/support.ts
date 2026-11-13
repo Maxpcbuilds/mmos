@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "./api";
 import { useMe } from "./auth";
 
-export type TicketCategory = "question" | "billing" | "bug" | "feature" | "account";
+export type TicketCategory = "question" | "billing" | "bug" | "feature" | "account" | "privacy";
 export type TicketStatus = "open" | "waiting" | "closed";
 export interface TicketMessage { id: string; author: "customer" | "support"; author_name: string; text: string; at: string; internal?: boolean; }
 export interface Ticket {
@@ -14,6 +14,7 @@ export interface Ticket {
 export const CATEGORY_OPTIONS: { value: TicketCategory; label: string }[] = [
   { value: "question", label: "Question" }, { value: "billing", label: "Billing & plans" }, { value: "bug", label: "Something is broken" },
   { value: "feature", label: "Feature request" }, { value: "account", label: "Account & access" },
+  { value: "privacy", label: "Privacy & my data" },
 ];
 export const STATUS_LABEL: Record<TicketStatus, string> = { open: "Waiting for support", waiting: "Support replied", closed: "Closed" };
 

@@ -53,6 +53,7 @@ export interface RegisterIn {
   gstin: string | null;
   password: string;
   plan: "free" | "starter" | "professional" | "business";
+  accept_terms: boolean; // recorded with the policy version (DPDP Act consent)
 }
 
 export interface OrgUpdate {

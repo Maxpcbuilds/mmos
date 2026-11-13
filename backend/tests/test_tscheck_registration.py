@@ -51,6 +51,7 @@ def test_register_duplicate_email_rejected():
                 "business_type": "services",
                 "email": email,
                 "password": STRONG_PASSWORD,
+                "accept_terms": True,
             },
         )
         assert dup_resp.status_code in (400, 409), dup_resp.text
@@ -68,6 +69,23 @@ def test_register_weak_password_rejected():
                 "business_type": "services",
                 "email": email,
                 "password": "weak",
+                "accept_terms": True,
             },
         )
         assert resp.status_code == 422, resp.text
+
+
+def test_register_requires_accepting_terms():
+    with https_client() as client:
+        resp = client.post(
+            "/auth/register",
+            json={
+                "business_name": "No Consent Biz",
+                "owner_name": "No Consent",
+                "business_type": "services",
+                "email": unique_email("reg-consent"),
+                "password": STRONG_PASSWORD,
+            },
+        )
+        assert resp.status_code == 422, resp.text
+        assert "terms of service" in resp.text.lower()

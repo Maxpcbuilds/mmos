@@ -17,9 +17,9 @@ import { cn } from "@/lib/utils";
 const inputCls = "w-full rounded-lg border border-slate-700 bg-[#0F172A] px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-sky-500/60";
 const STATUS_TONE = { open: "bg-amber-500/15 text-amber-200", waiting: "bg-sky-500/15 text-sky-200", closed: "bg-slate-500/15 text-slate-300" };
 
-function NewTicket({ onCreated, onCancel }: { onCreated: (t: Ticket) => void; onCancel: () => void }) {
+function NewTicket({ onCreated, onCancel, initialCategory = "question" }: { onCreated: (t: Ticket) => void; onCancel: () => void; initialCategory?: TicketCategory }) {
   const [subject, setSubject] = useState("");
-  const [category, setCategory] = useState<TicketCategory>("question");
+  const [category, setCategory] = useState<TicketCategory>(initialCategory);
   const [message, setMessage] = useState("");
   const qc = useQueryClient();
   const create = useMutation({
@@ -105,7 +105,9 @@ export default function Support() {
   const me = useMe().data;
   const [params, setParams] = useSearchParams();
   const open = params.get("ticket");
-  const [creating, setCreating] = useState(false);
+  // Settings → Data & privacy links here with ?new=privacy to open a privacy request straight away.
+  const preset = CATEGORY_OPTIONS.find((o) => o.value === params.get("new"))?.value;
+  const [creating, setCreating] = useState(!!preset);
   const { data: tickets, isPending } = useTickets();
   const show = (id: string | null) => setParams(id ? { ticket: id } : {}, { replace: false });
   const mineOnly = me && me.user.role !== "owner" && me.user.role !== "admin";
@@ -114,7 +116,7 @@ export default function Support() {
     <div>
       <PageHeader eyebrow="Help" title="Help & support" description="Ask MAXIMUMOS support about billing, problems or ideas. Replies arrive here, in the bell and by email."
         actions={!creating && !open ? <Button onClick={() => setCreating(true)} className="gap-1.5 bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="support-new-button"><MessageSquarePlus className="size-4" /> New request</Button> : undefined} />
-      {creating && <NewTicket onCancel={() => setCreating(false)} onCreated={(t) => { setCreating(false); show(t.id); }} />}
+      {creating && <NewTicket initialCategory={preset} onCancel={() => setCreating(false)} onCreated={(t) => { setCreating(false); show(t.id); }} />}
       {open && !creating && <Thread id={open} onBack={() => show(null)} />}
       {!open && !creating && (
         <Panel testId="support-list">

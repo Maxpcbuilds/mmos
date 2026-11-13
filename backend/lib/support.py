@@ -21,7 +21,7 @@ from lib.email import EMAIL_FROM_NAME
 from lib.http_security import public_origin
 
 logger = logging.getLogger(__name__)
-CATEGORY_LABELS = {'question': 'Question', 'billing': 'Billing & plans', 'bug': 'Something is broken', 'feature': 'Feature request', 'account': 'Account & access'}
+CATEGORY_LABELS = {'question': 'Question', 'billing': 'Billing & plans', 'bug': 'Something is broken', 'feature': 'Feature request', 'account': 'Account & access', 'privacy': 'Privacy & my data'}
 PUBLIC_FIELDS = ('id', 'number', 'subject', 'category', 'status', 'requester_name', 'created_at', 'updated_at', 'unread_by_customer')
 
 

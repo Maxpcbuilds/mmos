@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { FormEvent } from "react";
-import { ShieldCheck, KeyRound, Laptop, Download, Trash2, Check } from "lucide-react";
+import { ShieldCheck, KeyRound, Laptop, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -18,6 +18,7 @@ import TeamPanel from '@/components/TeamPanel';
 import { NotificationPreferences } from '@/components/NotificationPreferences';
 import { GetPaidSettings } from '@/components/payments/GetPaidSettings';
 import { OrganizationPanel } from '@/components/OrganizationControls';
+import { PrivacyPanel } from '@/components/PrivacyPanel';
 
 const roleDesc: Record<string, string> = {
   Owner: "Everything, including billing and deleting the business",
@@ -166,39 +167,21 @@ export default function SettingsPage() {
           <div className="grid gap-4 md:grid-cols-3">
             {[
               { icon: KeyRound, live: true, title: "Password", text: "Hashed with bcrypt on the server. Forgot it? Use “Forgot password” on the login page to get a one-time reset link." },
-              { icon: ShieldCheck, live: false, title: "Two-factor authentication", text: "Authenticator-app codes for owners and admins." },
+              { icon: ShieldCheck, live: false, title: "Two-factor authentication", text: "Authenticator-app codes for business owners and admins. Already required for MAXIMUMOS staff." },
               { icon: Laptop, live: true, title: "Sessions", text: "You stay signed in for 7 days via a secure httpOnly cookie. Resetting your password signs out every device." },
             ].map((x) => (
               <Panel key={x.title} testId={`security-${x.title.toLowerCase().replace(/\W+/g, "-")}`}>
                 <x.icon className="size-5 text-sky-300" />
                 <h3 className="mt-3 text-base font-semibold text-slate-100">{x.title}</h3>
                 <p className="mt-1 text-sm text-slate-400">{x.text}</p>
-                <div className="mt-4">{x.live ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300" data-testid={`security-live-${x.title.toLowerCase()}`}><Check className="size-3" /> Live</span> : <PhaseTag phase={10} />}</div>
+                <div className="mt-4">{x.live ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300" data-testid={`security-live-${x.title.toLowerCase()}`}><Check className="size-3" /> Live</span> : <span className="rounded-full border border-slate-700 px-2 py-0.5 font-mono text-[10.5px] text-slate-400">Planned</span>}</div>
               </Panel>
             ))}
           </div>
           {(me?.user.role === 'owner' || me?.user.role === 'admin') ? <ActivityLog /> : <p className="mt-4 text-sm text-slate-400" data-testid="security-activity-restricted">Organization security activity is visible to Owners and Admins only.</p>}
         </TabsContent>
 
-        <TabsContent value="data" className="mt-4">
-          <Panel testId="settings-data-privacy">
-            <PanelTitle title="Data & privacy" sub="Aligned with India's Digital Personal Data Protection Act, 2023 and DPDP Rules, 2025" />
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-xl border border-slate-800 p-4">
-                <Download className="size-5 text-sky-300" />
-                <p className="mt-3 text-sm font-medium text-slate-100">Export all business data</p>
-                <p className="mt-1 text-xs text-slate-400">Download customers, invoices and expenses as CSV/Excel.</p>
-                <div className="mt-3 flex items-center gap-2"><Button size="sm" variant="outline" disabled data-testid="data-export-btn">Request export</Button><PhaseTag phase={4} /></div>
-              </div>
-              <div className="rounded-xl border border-red-500/20 p-4">
-                <Trash2 className="size-5 text-red-300" />
-                <p className="mt-3 text-sm font-medium text-slate-100">Delete business account</p>
-                <p className="mt-1 text-xs text-slate-400">Personal data is erased on request; financial records follow the retention policy described in the blueprint.</p>
-                <div className="mt-3 flex items-center gap-2"><Button size="sm" variant="outline" disabled data-testid="data-delete-btn">Delete account</Button><PhaseTag phase={9} /></div>
-              </div>
-            </div>
-          </Panel>
-        </TabsContent>
+        <TabsContent value="data" className="mt-4"><PrivacyPanel /></TabsContent>
       </Tabs>
     </div>
   );

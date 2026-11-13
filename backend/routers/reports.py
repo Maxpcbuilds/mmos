@@ -17,7 +17,6 @@ from lib.tenancy import manage_finance
 from models.reports import PeriodKey, ReportKey, ReportOut
 
 router = APIRouter(prefix='/reports', tags=['reports'])
-LIMIT = 10000
 
 
 async def _build(key: str, period_key: str, start: Optional[date], end: Optional[date], org_id: str) -> dict:
@@ -27,9 +26,9 @@ async def _build(key: str, period_key: str, start: Optional[date], end: Optional
     except reports.PeriodError as exc:
         raise HTTPException(422, str(exc)) from exc
     org = await db.organizations.find_one({'id': org_id}, {'_id': 0, 'name': 1}) or {}
-    invoices = await db.invoices.find({'org_id': org_id}, {'_id': 0, 'reminders': 0}).to_list(LIMIT)
-    expenses = await db.expenses.find({'org_id': org_id}, {'_id': 0}).to_list(LIMIT) if key in ('pnl', 'gst') else []
-    customers = await db.customers.find({'org_id': org_id}, {'_id': 0, 'id': 1, 'name': 1, 'segment': 1, 'created_at': 1}).to_list(LIMIT) if key == 'customers' else []
+    invoices = await db.invoices.find({'org_id': org_id}, {'_id': 0, 'reminders': 0}).to_list(None)
+    expenses = await db.expenses.find({'org_id': org_id}, {'_id': 0}).to_list(None) if key in ('pnl', 'gst') else []
+    customers = await db.customers.find({'org_id': org_id}, {'_id': 0, 'id': 1, 'name': 1, 'segment': 1, 'created_at': 1}).to_list(None) if key == 'customers' else []
     report = reports.build(key, invoices=invoices, expenses=expenses, customers=customers, period=period, today=today)
     return {**report, 'business': org.get('name', ''), 'generated_at': datetime.now(timezone.utc).isoformat()}
 

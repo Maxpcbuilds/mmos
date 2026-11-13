@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from lib import admin_health, admin_metrics, billing_tasks, entitlements, notify, platform_config, razorpay
+from lib import admin_health, admin_metrics, backups, billing_tasks, entitlements, erasure, launch, notify, platform_config, razorpay
 from lib.admin_auth import ACCESS_MINUTES, ROLE_LABELS, active_access, admin_audit, require_admin
 from lib.ai_gateway import current_period
 from lib.ai_provider import AIConfig
@@ -22,7 +22,7 @@ from lib.db import db
 from lib.plans import catalog, plan as plan_info
 from lib.receivables import format_date, format_inr, resolved_status, summarise, today_ist
 from models.admin import (
-    AccessOut, AdminCreateIn, AdminRoleIn, AdminRow, AiUsageOut, AuditRow, CompIn, ConfigIn, ConfigOut, ExtendTrialIn, HealthOut, OrgDetailOut,
+    AccessOut, AdminCreateIn, AdminRoleIn, AdminRow, AiUsageOut, AuditRow, BackupRun, BackupsOut, CompIn, ConfigIn, ConfigOut, EraseIn, ExtendTrialIn, HealthOut, LaunchOut, OrgDetailOut,
     OrgListOut, OverviewOut, ReasonIn, RefundIn, RevenueOut, SuspendIn, UserListOut,
 )
 from models.auth import MessageOut
@@ -362,6 +362,50 @@ async def sign_out_user(user_id: str, body: ReasonIn, admin: dict = Depends(supp
     return MessageOut(message='Signed out of every device.')
 
 
+# ======================= erasure requests (super admin; DPDP Act) =======================
+
+@router.post('/organizations/{org_id}/close', response_model=MessageOut)
+async def close_business(org_id: str, body: EraseIn, admin: dict = Depends(super_only)):
+    org = await _org_or_404(org_id)
+    if org.get('closed'):
+        raise HTTPException(409, 'This business is already closed.')
+    if ' '.join(body.confirm.split()).lower() != ' '.join(org['name'].split()).lower():
+        raise HTTPException(400, 'Type the business name exactly to confirm.')
+    sub = await db.subscriptions.find_one({'org_id': org_id}, {'_id': 0}) or {}
+    gw = razorpay.gateway()
+    for part in ('autopay', 'switch'):  # stop every mandate first: nothing may be charged after closing
+        row = sub.get(part) or {}
+        if row.get('gateway_subscription_id') and row.get('gateway') == gw.name and row.get('status') in ('pending', 'authorized', 'active'):
+            await billing_tasks.queue(org_id, 'cancel_subscription', {'subscription_id': row['gateway_subscription_id'], 'at_cycle_end': False},
+                                      f'cancel:{row["gateway_subscription_id"]}')
+    await db.subscriptions.update_one({'org_id': org_id}, {'$set': {'status': 'cancelled', 'cancel_at_period_end': True, 'autopay.status': 'cancelled', 'switch': None}})
+    result = await erasure.close_business(org_id, by=admin['email'], reason=body.reason)
+    await admin_audit(admin, 'org.closed_erased', target_type='organization', target_id=org_id, org_id=org_id, reason=body.reason,
+                      detail=f'{org["name"]}: ' + ', '.join(f'{k} {v}' for k, v in result['deleted'].items() if v))
+    await audit(org_id, None, 'support.closed', f"Closed and personal data erased at the owner's request; financial records kept until {result['retain_until']}")
+    return MessageOut(message=f'{org["name"]} is closed. Personal data is erased; financial records are kept until {format_date(result["retain_until"])}.')
+
+
+@router.post('/users/{user_id}/erase', response_model=MessageOut)
+async def erase_user(user_id: str, body: EraseIn, admin: dict = Depends(super_only)):
+    user = await _user_or_404(user_id)
+    await _guard_admin_target(admin, user_id)
+    if user.get('erased'):
+        raise HTTPException(409, 'This person was already erased.')
+    if body.confirm.strip().lower() != user['email'].lower():
+        raise HTTPException(400, "Type the person's email address exactly to confirm.")
+    if await db.platform_admins.find_one({'user_id': user_id, 'active': True}):
+        raise HTTPException(409, 'Remove their MAXIMUMOS admin access first (Settings → Admins).')
+    blocking = await erasure.blocking_businesses(user_id)
+    if blocking:
+        raise HTTPException(409, f'They are the only owner of {", ".join(blocking)}. Close that business first, or ask them to make someone else owner.')
+    result = await erasure.erase_user(user_id, by=admin['email'], reason=body.reason)
+    await db.admin_sessions.delete_many({'user_id': user_id})
+    await admin_audit(admin, 'user.erased', target_type='user', target_id=user_id, reason=body.reason,
+                      detail=mask_email(user['email']) + ': ' + ', '.join(f'{k} {v}' for k, v in result['deleted'].items() if v))
+    return MessageOut(message='Personal data erased. The account can no longer be used.')
+
+
 # ======================= revenue, AI, health =======================
 
 def _row(org_names: dict, sub: dict, **extra) -> dict:
@@ -419,6 +463,50 @@ async def ai_usage(period: str = Query('', pattern=r'^(\d{4}-\d{2})?$'), admin: 
 @router.get('/health', response_model=HealthOut)
 async def health(admin: dict = Depends(any_admin)):
     return await admin_health.checks()
+
+
+# ======================= launch checklist, backups (super admin) =======================
+
+@router.get('/launch', response_model=LaunchOut)
+async def launch_checklist(admin: dict = Depends(super_only)):
+    return await launch.checklist()
+
+
+@router.get('/backups', response_model=BackupsOut)
+async def backup_overview(admin: dict = Depends(super_only)):
+    return await backups.overview()
+
+
+async def _no_backup_running() -> None:
+    since = (utcnow() - backups.STALE_RUN).isoformat()
+    if await db.backup_runs.find_one({'kind': {'$in': ['backup', 'drill']}, 'status': 'running', 'started_at': {'$gte': since}}):
+        raise HTTPException(409, 'A backup or restore test is already running. Try again in a few minutes.')
+
+
+@router.post('/backups/run', response_model=BackupRun)
+async def backup_now(body: ReasonIn, admin: dict = Depends(super_only)):
+    if not backups.config_status()['configured']:
+        raise HTTPException(400, 'Backups are not set up yet: ' + '; '.join(backups.config_status()['problems']) + '.')
+    await _no_backup_running()
+    result = await backups.run_backup(by=admin['email'])
+    await admin_audit(admin, 'backup.run', target_type='backup', target_id=result['id'], reason=body.reason, detail=result['status'])
+    return await _run_out(result['id'])
+
+
+@router.post('/backups/drill', response_model=BackupRun)
+async def backup_drill(body: ReasonIn, admin: dict = Depends(super_only)):
+    if not backups.config_status()['configured']:
+        raise HTTPException(400, 'Backups are not set up yet.')
+    await _no_backup_running()
+    result = await backups.run_drill(by=admin['email'])
+    await admin_audit(admin, 'backup.drill', target_type='backup', target_id=result['id'], reason=body.reason, detail=result['status'])
+    return await _run_out(result['id'])
+
+
+async def _run_out(run_id: str) -> dict:
+    row = await db.backup_runs.find_one({'_id': run_id}, {'expires_at': 0})
+    row['id'] = row.pop('_id')
+    return row
 
 
 # ======================= settings, admins, audit (super admin) =======================

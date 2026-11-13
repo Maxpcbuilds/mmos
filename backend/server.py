@@ -7,11 +7,12 @@ from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 import os
 import logging
+import time
 from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 
 ROOT_DIR = Path(__file__).parent
@@ -50,6 +51,40 @@ api_router = APIRouter(prefix="/api")
 @api_router.get('/', response_model=RootOut)
 async def root():
     return RootOut(message='MAXIMUMOS API', version='v1')
+
+
+# Uptime monitors (e.g. UptimeRobot) poll these. /health: the server answers. /health/ready: the database
+# answers and background jobs ran in the last 15 minutes. Neither reveals anything else.
+@api_router.get('/health', include_in_schema=False)
+async def health():
+    return {'status': 'ok'}
+
+
+_probe_noted = 0.0
+_process_started = time.monotonic()
+
+
+@api_router.get('/health/ready', include_in_schema=False)
+async def ready():
+    try:
+        beat = await asyncio.wait_for(db.system_status.find_one({'_id': 'scheduler'}, {'_id': 0, 'last_run_at': 1}), timeout=3)
+    except Exception:  # noqa: BLE001 - any database problem means "not ready"
+        return JSONResponse({'status': 'down', 'database': 'down'}, status_code=503)
+    global _probe_noted
+    if time.monotonic() - _probe_noted > 60:  # lets the launch checklist see that a monitor is watching; ≤ 1 write a minute
+        _probe_noted = time.monotonic()
+        try:
+            await db.system_status.update_one({'_id': 'uptime_probe'}, {'$set': {'last_at': datetime.now(timezone.utc).isoformat()}}, upsert=True)
+        except Exception:  # noqa: BLE001
+            pass
+    jobs = 'off'
+    if scheduler.enabled():
+        last = datetime.fromisoformat(beat['last_run_at']) if beat and beat.get('last_run_at') else None
+        jobs = 'ok' if last and datetime.now(timezone.utc) - last < timedelta(minutes=15) else 'late'
+        if jobs == 'late' and time.monotonic() - _process_started < 180:
+            jobs = 'starting'  # just restarted: the first scheduler run is due within a minute
+    body = {'status': 'ok' if jobs != 'late' else 'degraded', 'database': 'ok', 'jobs': jobs}
+    return JSONResponse(body, status_code=200 if jobs != 'late' else 503)
 
 from routers import auth as auth_routes, customers as customer_routes, finance as finance_routes, org as org_routes  # noqa: E402
 from routers import analytics as analytics_routes, assistant as assistant_routes, billing as billing_routes, memberships, reminders as reminder_routes  # noqa: E402

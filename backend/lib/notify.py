@@ -117,7 +117,7 @@ async def is_unsubscribed(org_id: str, category: str, email: str) -> bool:
 
 
 async def unsubscribed_emails(org_id: str, category: str) -> set[str]:
-    rows = await db.email_subscriptions.find({'org_id': org_id, 'category': category, 'unsubscribed': True}, {'_id': 0, 'email': 1}).to_list(5000)
+    rows = await db.email_subscriptions.find({'org_id': org_id, 'category': category, 'unsubscribed': True}, {'_id': 0, 'email': 1}).to_list(None)
     return {row['email'] for row in rows}
 
 

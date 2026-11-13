@@ -16,6 +16,9 @@ load_dotenv(Path(__file__).parent.parent / ".env")
 mongo_url = os.environ["MONGO_URL"]
 client = AsyncIOMotorClient(mongo_url, tz_aware=True, serverSelectionTimeoutMS=10000)
 db = client[os.environ["DB_NAME"]]
+# Lists sent to the browser stop here (newest first). Totals, reports and the AI never use a capped list:
+# they read every matching row with to_list(None).
+LIST_LIMIT = 10_000
 
 logger = logging.getLogger(__name__)
 
@@ -107,6 +110,10 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([('org_id', ASCENDING), ('user_id', ASCENDING), ('at', DESCENDING)], name='org_user_at'),
     ],
     'rate_limits': [IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry')],
+    # Phase 10: backup runs and restore drills (lib/backups.py); server errors for the admin console (lib/http_security.py).
+    'backup_runs': [IndexModel([('kind', ASCENDING), ('started_at', DESCENDING)], name='kind_started'),
+                    IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry')],
+    'error_log': [IndexModel([('at', DESCENDING)], name='at'), IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry')],
     # Phase 8: one collection is the email outbox + delivery log and the in-app inbox (lib/notify.py).
     'notifications': [
         IndexModel([('id', ASCENDING)], unique=True, name='id_unique'),

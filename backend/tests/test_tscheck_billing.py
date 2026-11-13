@@ -45,7 +45,7 @@ def test_owner_starts_trial_once_and_ai_allowance_follows():
 def test_trial_from_signup_and_owner_only():
     with https_client() as client:
         resp = client.post("/auth/register", json={"business_name": "TsCheck Trial Signup", "owner_name": "Trial Owner", "business_type": "services",
-                                                   "email": unique_email("billing-signup"), "password": STRONG_PASSWORD, "plan": "starter"})
+                                                   "email": unique_email("billing-signup"), "password": STRONG_PASSWORD, "plan": "starter", "accept_terms": True})
         assert resp.status_code == 201, resp.text
         org_id = resp.json()["organization"]["id"]
         assert client.get("/billing/subscription").json()["phase"] == "trial"

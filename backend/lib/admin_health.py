@@ -5,12 +5,14 @@ Each check returns ok / warning / critical with a plain-language detail. Nothing
 
 from datetime import datetime, timedelta, timezone
 
-from lib import metrics, razorpay
+from lib import backups, metrics, razorpay
 from lib.payments import MAX_TRANSFER_ATTEMPTS
 from lib.db import db
 
 SCHEDULER_LATE = timedelta(minutes=3)
 SCHEDULER_DOWN = timedelta(minutes=15)
+BACKUP_STALE = timedelta(hours=30)
+DRILL_STALE = timedelta(days=8)
 RANK = {'ok': 0, 'warning': 1, 'critical': 2}
 
 
@@ -97,5 +99,32 @@ async def checks(now: datetime | None = None) -> dict:
     status = 'critical' if t['error_rate_pct'] >= 5 else 'warning' if t['error_rate_pct'] >= 1 or t['slow'] > 50 else 'ok'
     out.append(_check('errors', 'API errors', status, f'{t["errors_5xx"]} server errors in {t["requests"]} requests (24 h) · {t["slow"]} slower than 2 s', t['error_rate_pct']))
 
+    out.append(await backup_check(now))
+    recent = await db.error_log.find({}, {'_id': 0, 'expires_at': 0}).sort('at', -1).limit(20).to_list(20)
+
     overall = max((c['status'] for c in out), key=RANK.get)
-    return {'as_of': now.isoformat(), 'status': overall, 'checks': out, 'traffic_24h': t}
+    return {'as_of': now.isoformat(), 'status': overall, 'checks': out, 'traffic_24h': t, 'recent_errors': recent}
+
+
+async def backup_check(now: datetime) -> dict:
+    config = backups.config_status()
+    if not config['configured']:
+        return _check('backups', 'Database backups', 'warning', 'Backups are not set up: ' + '; '.join(config['problems']) + '. See Launch checklist.')
+    last_ok = await db.backup_runs.find_one({'kind': 'backup', 'status': 'done'}, sort=[('started_at', -1)])
+    last = await db.backup_runs.find_one({'kind': 'backup', 'status': {'$ne': 'running'}}, sort=[('started_at', -1)])
+    drill = await db.backup_runs.find_one({'kind': 'drill', 'status': {'$ne': 'running'}}, sort=[('started_at', -1)])
+    if not last_ok:
+        failed = f' The last attempt failed: {last["error"]}' if last and last.get('status') == 'failed' else ''
+        return _check('backups', 'Database backups', 'critical' if failed else 'warning',
+                      'No backup has finished yet. The first one runs after 02:30 IST, or use “Back up now”.' + failed)
+    age = now - _dt(last_ok['finished_at'])
+    if age > BACKUP_STALE:
+        return _check('backups', 'Database backups', 'critical', f'The last good backup is {_ago(age)} old.', last_ok['finished_at'])
+    if drill and drill.get('status') == 'failed':
+        return _check('backups', 'Database backups', 'critical', f'The latest restore test failed: {drill.get("error")}', last_ok['finished_at'])
+    detail = f'Last backup {_ago(age)} ({last_ok.get("documents", 0)} records, {round(last_ok.get("size_bytes", 0) / 1_048_576, 2)} MB).'
+    if last and last.get('status') == 'failed':
+        return _check('backups', 'Database backups', 'warning', detail + f' The latest attempt failed and will be retried: {last.get("error")}', last_ok['finished_at'])
+    if not drill or now - _dt(drill['finished_at']) > DRILL_STALE:
+        return _check('backups', 'Database backups', 'warning', detail + ' No restore test in the last 8 days.', last_ok['finished_at'])
+    return _check('backups', 'Database backups', 'ok', detail + f' Restore test passed {_ago(now - _dt(drill["finished_at"]))}.', last_ok['finished_at'])

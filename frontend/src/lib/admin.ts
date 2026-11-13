@@ -67,7 +67,22 @@ export interface Revenue {
 }
 export interface AiRow { model?: string; feature?: string; org_id?: string; name?: string; requests: number; ok: number; failed: number; input_tokens: number; output_tokens: number; cost_micros_inr: number; }
 export interface AiUsage { period: string; paused: boolean; models: { small: string; large: string }; totals: Record<string, number>; by_model: AiRow[]; by_feature: AiRow[]; top_businesses: AiRow[]; }
-export interface Health { as_of: string; status: HealthCheck["status"]; checks: HealthCheck[]; traffic_24h: { requests: number; errors_5xx: number; errors_4xx: number; slow: number; error_rate_pct: number }; }
+export interface ServerError { at: string; request_id: string; method: string; path: string; error: string; where: string; }
+export interface Health {
+  as_of: string; status: HealthCheck["status"]; checks: HealthCheck[]; recent_errors: ServerError[];
+  traffic_24h: { requests: number; errors_5xx: number; errors_4xx: number; slow: number; error_rate_pct: number };
+}
+export type LaunchStatus = "done" | "todo" | "recommended" | "manual" | "info";
+export interface LaunchItem { key: string; group: string; label: string; status: LaunchStatus; detail: string; fix: string; }
+export interface Launch { as_of: string; ready: boolean; todo: number; recommended: number; manual: number; items: LaunchItem[]; }
+export interface BackupRun {
+  id: string; kind: "backup" | "drill"; status: "running" | "done" | "failed"; by: string; started_at: string; finished_at: string | null; key: string | null;
+  size_bytes: number | null; documents: number | null; collections: number | null; seconds: number | null; attempts: number | null; error: string | null;
+}
+export interface Backups {
+  as_of: string; config: { configured: boolean; target: "s3" | "dir" | null; where: string | null; problems: string[] };
+  last_success: BackupRun | null; last_backup: BackupRun | null; last_drill: BackupRun | null; runs: BackupRun[];
+}
 export interface PlatformConfig {
   announcement: { active: boolean; text: string; tone: "info" | "warning" }; signups_open: boolean; ai_enabled: boolean;
   ai_models: { small: string | null; large: string | null }; default_models: { small: string; large: string }; updated_by: string | null; updated_at: string | null;

@@ -25,11 +25,11 @@ CUSTOMER_FIELDS = {'_id': 0, 'id': 1, 'name': 1, 'segment': 1, 'source': 1, 'nex
 
 
 async def _invoices(org_id: str) -> list[dict]:
-    return await db.invoices.find({'org_id': org_id}, INVOICE_FIELDS).to_list(5000)
+    return await db.invoices.find({'org_id': org_id}, INVOICE_FIELDS).to_list(None)
 
 
 async def _customers(org_id: str) -> list[dict]:
-    return await db.customers.find({'org_id': org_id}, CUSTOMER_FIELDS).to_list(5000)
+    return await db.customers.find({'org_id': org_id}, CUSTOMER_FIELDS).to_list(None)
 
 
 @router.get('/summary', response_model=AnalyticsSummary)
@@ -43,7 +43,7 @@ async def summary(months: int = Query(12), user: dict = Depends(manage_finance))
         await entitlements.ensure_feature(user['org_id'], 'analytics', plan_key=plan_key)
     today = today_ist()
     invoices, customers = await _invoices(user['org_id']), await _customers(user['org_id'])
-    expenses = await db.expenses.find({'org_id': user['org_id']}, {'_id': 0, 'date': 1, 'amount_paise': 1}).to_list(5000)
+    expenses = await db.expenses.find({'org_id': user['org_id']}, {'_id': 0, 'date': 1, 'amount_paise': 1}).to_list(None)
     series = analytics.monthly_series(invoices, expenses, customers, today, months)
     since = series[0]['month']
     return {

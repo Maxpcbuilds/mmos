@@ -152,3 +152,18 @@ def support_new_message(*, number: str, subject: str, business: str, category: s
     mail_subject = one_line(f'{"New ticket" if first else "Customer replied"} {number}: {subject}')
     body = _paragraphs(f'{business} · {category}\n\n{_quote(text)}') + _button('Open in the admin console', url)
     return mail_subject, _layout(platform, body, f'Internal {escape(platform)} support notification.')
+
+
+def ops_alert(*, problems: list[tuple[str, str]], resolved: list[str], url: str, platform: str) -> tuple[str, str]:
+    """Operations alert to MAXIMUMOS staff (lib/alerts.py): what is broken now and what recovered."""
+    if problems:
+        subject = one_line(f'[{platform}] Action needed: {problems[0][0]}' + (f' (+{len(problems) - 1} more)' if len(problems) > 1 else ''))
+    else:
+        subject = one_line(f'[{platform}] Recovered: {", ".join(resolved)}')
+    body = ''
+    if problems:
+        body += _paragraphs('These checks are failing right now:') + _rows(problems)
+    if resolved:
+        body += _paragraphs('Back to normal: ' + ', '.join(resolved) + '.')
+    body += _button('Open System health', url)
+    return subject, _layout(platform, body, f'Internal {escape(platform)} operations alert. You get one email when a problem starts, a reminder every 6 hours while it lasts, and one when it is fixed.')

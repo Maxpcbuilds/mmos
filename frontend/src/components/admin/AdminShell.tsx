@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Activity, Bot, Building2, FileClock, Gauge, IndianRupee, LifeBuoy, Loader2, LogOut, Settings2, Users } from "lucide-react";
+import { Activity, Bot, Building2, FileClock, Gauge, IndianRupee, LifeBuoy, Loader2, LogOut, Rocket, Settings2, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { ADMIN_KEY, adminPost, can, useAdminMe } from "@/lib/admin";
@@ -18,6 +18,7 @@ const ITEMS: Item[] = [
   { to: "/admin/ai", label: "AI usage", icon: Bot, id: "ai", show: () => true },
   { to: "/admin/support", label: "Support", icon: LifeBuoy, id: "support", show: (r) => can(r, "support") },
   { to: "/admin/health", label: "System health", icon: Activity, id: "health", show: () => true },
+  { to: "/admin/launch", label: "Launch checklist", icon: Rocket, id: "launch", show: (r) => can(r, "settings") },
   { to: "/admin/settings", label: "Settings", icon: Settings2, id: "settings", show: (r) => can(r, "settings") },
   { to: "/admin/audit", label: "Audit log", icon: FileClock, id: "audit", show: (r) => can(r, "audit") },
 ];

@@ -98,7 +98,7 @@ async def jobs_for(org_id: str) -> dict[str, dict]:
 
 async def plan_payment_reminders(org_id: str, run_date: date) -> list[dict]:
     """What the daily run on `run_date` would send: one row per invoice in a reminder stage it hasn't had yet."""
-    invoices = await db.invoices.find({'org_id': org_id, 'status': {'$ne': 'draft'}}, {'_id': 0, 'lines': 0}).to_list(5000)
+    invoices = await db.invoices.find({'org_id': org_id, 'status': {'$ne': 'draft'}}, {'_id': 0, 'lines': 0}).to_list(None)
     candidates = []
     for invoice in invoices:
         if resolved_status(invoice, run_date) in ('draft', 'paid'):
@@ -115,10 +115,10 @@ async def plan_payment_reminders(org_id: str, run_date: date) -> list[dict]:
             candidates.append((invoice, days, stage, f'reminder:{invoice["id"]}:{stage[1]}'))
     if not candidates:
         return []
-    done = await db.notifications.find({'org_id': org_id, 'dedupe_key': {'$in': [c[3] for c in candidates]}}, {'_id': 0, 'dedupe_key': 1}).to_list(5000)
+    done = await db.notifications.find({'org_id': org_id, 'dedupe_key': {'$in': [c[3] for c in candidates]}}, {'_id': 0, 'dedupe_key': 1}).to_list(None)
     done_keys = {row['dedupe_key'] for row in done}
     customer_ids = sorted({c[0]['customer_id'] for c in candidates})
-    contacts = {row['id']: row for row in await db.customers.find({'org_id': org_id, 'id': {'$in': customer_ids}}, {'_id': 0, 'id': 1, 'email': 1, 'contact_person': 1}).to_list(5000)}
+    contacts = {row['id']: row for row in await db.customers.find({'org_id': org_id, 'id': {'$in': customer_ids}}, {'_id': 0, 'id': 1, 'email': 1, 'contact_person': 1}).to_list(None)}
     unsubscribed = await notify.unsubscribed_emails(org_id, 'payment_reminders')
 
     rows = []
@@ -202,9 +202,9 @@ async def _send_payment_reminders(org: dict, job: dict, run_date: date, now: dat
 
 async def weekly_figures(org_id: str, run_date: date) -> tuple[str, dict]:
     start, end = last_week(run_date)
-    invoices = await db.invoices.find({'org_id': org_id}, {'_id': 0, 'lines': 0}).to_list(5000)
-    expenses = await db.expenses.find({'org_id': org_id, 'date': {'$gte': start.isoformat(), '$lte': end.isoformat()}}, {'_id': 0}).to_list(5000)
-    customers = await db.customers.find({'org_id': org_id}, {'_id': 0, 'next_follow_up': 1, 'segment': 1, 'created_at': 1}).to_list(5000)
+    invoices = await db.invoices.find({'org_id': org_id}, {'_id': 0, 'lines': 0}).to_list(None)
+    expenses = await db.expenses.find({'org_id': org_id, 'date': {'$gte': start.isoformat(), '$lte': end.isoformat()}}, {'_id': 0}).to_list(None)
+    customers = await db.customers.find({'org_id': org_id}, {'_id': 0, 'next_follow_up': 1, 'segment': 1, 'created_at': 1}).to_list(None)
     return f'{format_date(start.isoformat())} – {format_date(end.isoformat())}', summarise_week(invoices, expenses, customers, start, end, run_date)
 
 
@@ -263,7 +263,7 @@ async def _billing_reminders(org: dict, now: datetime) -> int:
 
 
 async def _overdue_alerts(org: dict, run_date: date, now: datetime) -> int:
-    invoices = await db.invoices.find({'org_id': org['id'], 'status': {'$nin': ['draft', 'paid']}}, {'_id': 0, 'lines': 0, 'reminders': 0, 'payments': 0}).to_list(5000)
+    invoices = await db.invoices.find({'org_id': org['id'], 'status': {'$nin': ['draft', 'paid']}}, {'_id': 0, 'lines': 0, 'reminders': 0, 'payments': 0}).to_list(None)
     created = 0
     for invoice in invoices:
         days = days_overdue(invoice, run_date)
@@ -276,7 +276,7 @@ async def _overdue_alerts(org: dict, run_date: date, now: datetime) -> int:
 
 async def _follow_up_digest(org: dict, run_date: date, now: datetime) -> int:
     today = run_date.isoformat()
-    rows = await db.customers.find({'org_id': org['id'], 'next_follow_up': {'$ne': None, '$lte': today}, 'segment': {'$ne': 'inactive'}}, {'_id': 0, 'next_follow_up': 1}).to_list(5000)
+    rows = await db.customers.find({'org_id': org['id'], 'next_follow_up': {'$ne': None, '$lte': today}, 'segment': {'$ne': 'inactive'}}, {'_id': 0, 'next_follow_up': 1}).to_list(None)
     rows = [r for r in rows if r.get('next_follow_up')]
     if not rows:
         return 0

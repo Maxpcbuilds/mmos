@@ -112,6 +112,8 @@ def suspended_path_allowed(path: str, method: str = 'GET') -> bool:
         return False  # no creating a fresh business from inside a suspended one
     if method == 'GET' and (tail.startswith('/notifications') or tail in ('/billing/subscription', '/billing/plans')):
         return True  # the bell and plan card keep working so the shell can show the notice cleanly
+    if method == 'GET' and tail in ('/organization/export', '/auth/my-data'):
+        return True  # people keep the right to a copy of their data while a business is suspended
     return tail in SUSPENDED_ALLOWED or tail.startswith('/support/')
 
 

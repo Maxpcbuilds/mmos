@@ -1,5 +1,7 @@
 """In-process scheduler: once a minute, run due automations, deliver queued email, reconcile online payments,
 retry billing follow-ups (cancel replaced mandates, refunds) and check for subscription charges we haven't heard about.
+Every 5 minutes it also emails staff about critical health checks (lib.alerts); once a day it backs up the
+database and weekly it test-restores the latest backup (lib.backups).
 
 Started from the FastAPI lifespan. Safe with several workers or restarts: runs are claimed per
 (business, job, period) and each email row is claimed before sending (see lib.automations / lib.notify).
@@ -11,7 +13,7 @@ import logging
 import os
 from datetime import datetime, timezone
 
-from lib import automations, billing_flow, billing_tasks, metrics, notify, payments
+from lib import alerts, automations, backups, billing_flow, billing_tasks, metrics, notify, payments
 
 logger = logging.getLogger(__name__)
 TICK_SECONDS = 60
@@ -23,7 +25,18 @@ async def tick(now: datetime | None = None) -> dict:
               'billing_tasks': await billing_tasks.run_due(now), 'subscriptions': await billing_flow.reconcile(now)}
     await metrics.flush()
     await metrics.heartbeat('scheduler', now, {'billing_tasks': result['billing_tasks'], 'subscriptions': result['subscriptions']})
+    result['alerts'] = await _guarded('alerts', alerts.run_due(now))
+    result['backup'] = await _guarded('backup', backups.run_due(now))
     return result
+
+
+async def _guarded(name: str, job) -> str:
+    """Alerts and backups must never stop the business jobs above from running on the next tick."""
+    try:
+        return await job
+    except Exception:  # noqa: BLE001
+        logger.exception('Scheduler job %s failed', name)
+        return 'error'
 
 
 async def _loop() -> None:

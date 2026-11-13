@@ -1,5 +1,5 @@
 import path from "node:path";
-import { defineConfig, type UserConfig } from "vite";
+import { defineConfig, type Plugin, type UserConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { visualEdits } from "@emergentbase/visual-edits/vite";
@@ -32,6 +32,33 @@ if (!hotReloadDisabled) {
   process.env.CHOKIDAR_USEPOLLING = "true";
 }
 
+// Production builds only: a Content-Security-Policy for the app's pages, so injected script can't run and
+// data can only go to our own API and Razorpay. (The dev server and Emergent's preview tools need inline
+// scripts, so `vite dev` is left alone.) frame-ancestors can't be set from a <meta> tag; the API sends it.
+// If a new third-party service is added (fonts, analytics…), add its origin here or the browser blocks it.
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' https://checkout.razorpay.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.razorpay.com",
+  "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+  "form-action 'self' https://api.razorpay.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: "maximumos-content-security-policy",
+    apply: "build",
+    transformIndexHtml: (html) => html.replace("<head>", `<head>
+    <meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}" />`),
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig(async () => {
   const emergentOverlay = await loadEmergentOverlay();
@@ -39,6 +66,7 @@ export default defineConfig(async () => {
     plugins: [
       react(),
       tailwindcss(),
+      contentSecurityPolicy(),
       ...(visualEditsDisabled ? [] : [visualEdits()]),
       // No isServe guard: this factory takes no ConfigEnv arg, so build purity here rests
       // on the package's own `apply: "serve"`.

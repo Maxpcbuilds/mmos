@@ -68,7 +68,7 @@ async def _unpaid_invoice_item(invoice_id: str, org_id: str, today: date) -> dic
 @router.get('/reminders', response_model=ReminderQueue)
 async def reminder_queue(user: dict = Depends(manage_finance)):
     today = today_ist()
-    invoices = await db.invoices.find({'org_id': user['org_id'], 'status': {'$ne': 'draft'}}, {'_id': 0, 'lines': 0}).to_list(2000)
+    invoices = await db.invoices.find({'org_id': user['org_id'], 'status': {'$ne': 'draft'}}, {'_id': 0, 'lines': 0}).to_list(None)
     rows = reminder_candidates(invoices, today)
     contacts = await _contacts(user['org_id'], sorted({row['customer_id'] for row in rows}))
     items = [_item(row, contacts.get(row['customer_id'], {})) for row in rows]

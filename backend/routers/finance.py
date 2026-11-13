@@ -8,7 +8,7 @@ from pymongo import ReturnDocument
 
 from lib.audit import audit
 from lib import entitlements, payments
-from lib.db import db, transaction
+from lib.db import LIST_LIMIT, db, transaction
 from lib.receivables import resolved_status, summarise, today_ist
 from lib.tenancy import manage_finance
 from lib.payment_rules import clean_reminder_dates
@@ -63,15 +63,15 @@ async def _owned_invoice(invoice_id: str, org_id: str, *, session=None) -> dict:
 @router.get('/summary', response_model=FinanceSummary)
 async def summary(user: dict = Depends(manage_finance)):
     today = _today()
-    invoices = await db.invoices.find({'org_id': user['org_id']}, {'_id': 0}).to_list(2000)
-    expenses = await db.expenses.find({'org_id': user['org_id']}, {'_id': 0}).to_list(2000)
+    invoices = await db.invoices.find({'org_id': user['org_id']}, {'_id': 0}).to_list(None)
+    expenses = await db.expenses.find({'org_id': user['org_id']}, {'_id': 0}).to_list(None)
     return FinanceSummary(**summarise(invoices, expenses, today), as_of=today.isoformat())
 
 
 @router.get('/invoices', response_model=list[InvoiceOut])
 async def list_invoices(user: dict = Depends(manage_finance)):
     today = _today()
-    invoices = await db.invoices.find({'org_id': user['org_id']}, INVOICE_PROJECTION).sort('issue_date', -1).to_list(2000)
+    invoices = await db.invoices.find({'org_id': user['org_id']}, INVOICE_PROJECTION).sort('issue_date', -1).to_list(LIST_LIMIT)
     return [_invoice_out(invoice, today) for invoice in invoices]
 
 
@@ -191,7 +191,7 @@ async def reject_payment_claim(claim_id: str, body: ClaimRejectIn, user: dict = 
 
 @router.get('/expenses', response_model=list[ExpenseOut])
 async def list_expenses(user: dict = Depends(manage_finance)):
-    return await db.expenses.find({'org_id': user['org_id']}, EXPENSE_PROJECTION).sort('date', -1).to_list(2000)
+    return await db.expenses.find({'org_id': user['org_id']}, EXPENSE_PROJECTION).sort('date', -1).to_list(LIST_LIMIT)
 
 
 @router.post('/expenses', response_model=ExpenseOut, status_code=201)

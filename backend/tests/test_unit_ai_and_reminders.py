@@ -69,6 +69,26 @@ async def test_falls_back_to_other_model_after_retry():
     assert len(seen) == 3
 
 
+async def test_timeout_moves_straight_to_the_other_model():
+    result, seen = await _run([httpx.ReadTimeout('slow'), _ok('from large')])
+    assert result.fallback_used and result.model == 'gemini-3.6-flash' and result.attempts == 2 and len(seen) == 2
+
+
+async def test_overall_deadline_stops_before_starting_a_doomed_request():
+    seen: list[httpx.Request] = []
+    with pytest.raises(AIUnavailable):
+        await generate(AIConfig(api_key='k', total_seconds=1.0), tier='small', system='s', contents=[], max_output_tokens=10,
+                       transport=_transport([_ok()], seen), sleep=_no_sleep)
+    assert seen == []
+
+
+def test_ai_wait_defaults_keep_users_under_half_a_minute(monkeypatch):
+    for key in ('AI_TIMEOUT_SECONDS', 'AI_TOTAL_SECONDS'):
+        monkeypatch.delenv(key, raising=False)
+    config = AIConfig.from_env()
+    assert config.timeout_seconds <= 15 and config.total_seconds <= 25
+
+
 async def test_missing_model_skips_straight_to_fallback():
     result, seen = await _run([httpx.Response(404), _ok()])
     assert result.fallback_used and len(seen) == 2
@@ -102,11 +122,11 @@ def test_parse_response_handles_blocks_and_thought_parts():
 
 def test_thinking_config_and_request_shape():
     assert thinking_config('gemini-3.1-flash-lite', 'small') == {'thinkingLevel': 'MINIMAL'}
-    assert thinking_config('gemini-3.6-flash', 'large') == {'thinkingLevel': 'LOW'}
+    assert thinking_config('gemini-3.6-flash', 'large') == {'thinkingLevel': 'MINIMAL'}
     assert thinking_config('gemini-2.5-flash-lite', 'small') == {'thinkingBudget': 0}
     body = build_request('gemini-3.6-flash', 'large', 'sys', [], 256)
     assert body['systemInstruction'] == {'parts': [{'text': 'sys'}]}
-    assert body['generationConfig'] == {'maxOutputTokens': 256, 'thinkingConfig': {'thinkingLevel': 'LOW'}}
+    assert body['generationConfig'] == {'maxOutputTokens': 256, 'thinkingConfig': {'thinkingLevel': 'MINIMAL'}}
     assert 'temperature' not in body['generationConfig']
 
 

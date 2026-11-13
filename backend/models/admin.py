@@ -18,6 +18,22 @@ class PlatformStatusOut(BaseModel):
     signups_open: bool = True
 
 
+class LegalOut(BaseModel):
+    """Company details for the public legal pages (lib/legal.py); empty strings until set in the environment."""
+    brand: str
+    legal_name: str
+    address: str
+    contact_email: str
+    phone: str
+    grievance_officer: str
+    grievance_email: str
+    gstin: str
+    ai_billing: Literal['free', 'paid']
+    version: str
+    effective_date: str
+    complete: bool
+
+
 # ---------- auth ----------
 
 class AdminLoginIn(StrictInput):
@@ -203,6 +219,7 @@ class HealthOut(BaseModel):
     status: Literal['ok', 'warning', 'critical']
     checks: list[dict]
     traffic_24h: dict[str, Any]
+    recent_errors: list[dict] = []  # unhandled server errors, newest first (type, path, request id — no data)
 
 
 # ---------- settings ----------
@@ -268,7 +285,7 @@ class AuditRow(BaseModel):
 
 # ---------- support tickets ----------
 
-TicketCategory = Literal['question', 'billing', 'bug', 'feature', 'account']
+TicketCategory = Literal['question', 'billing', 'bug', 'feature', 'account', 'privacy']
 TicketStatus = Literal['open', 'waiting', 'closed']
 
 
@@ -320,3 +337,60 @@ class AdminTicketOut(TicketOut):
     requester_email: str = ''
     assigned_to: Optional[str] = None
     unread_by_support: bool = False
+
+
+# ---------- launch checklist, backups (Phase 10) ----------
+
+class LaunchItem(BaseModel):
+    key: str
+    group: str
+    label: str
+    status: Literal['done', 'todo', 'recommended', 'manual', 'info']
+    detail: str
+    fix: str = ''
+
+
+class LaunchOut(BaseModel):
+    as_of: str
+    ready: bool
+    todo: int
+    recommended: int
+    manual: int
+    items: list[LaunchItem]
+
+
+class BackupRun(BaseModel):
+    id: str
+    kind: Literal['backup', 'drill']
+    status: Literal['running', 'done', 'failed']
+    by: str = 'scheduler'
+    started_at: str
+    finished_at: Optional[str] = None
+    key: Optional[str] = None
+    size_bytes: Optional[int] = None
+    documents: Optional[int] = None
+    collections: Optional[int] = None
+    seconds: Optional[float] = None
+    attempts: Optional[int] = None
+    error: Optional[str] = None
+
+
+class BackupConfig(BaseModel):
+    configured: bool
+    target: Optional[Literal['s3', 'dir']] = None
+    where: Optional[str] = None
+    problems: list[str]
+
+
+class BackupsOut(BaseModel):
+    as_of: str
+    config: BackupConfig
+    last_success: Optional[BackupRun] = None
+    last_backup: Optional[BackupRun] = None
+    last_drill: Optional[BackupRun] = None
+    runs: list[BackupRun]
+
+
+class EraseIn(ReasonIn):
+    """Irreversible: the admin types the business name (or the person's email) to confirm."""
+    confirm: str = Field(min_length=1, max_length=200)

@@ -68,6 +68,11 @@ export default function AdminBusiness() {
       actions.push({ key: "cancel", label: "Cancel autopay", title: "Cancel autopay", description: "Cancels at Razorpay. A paid plan stays until its period ends; nothing more is charged.", confirm: "Cancel autopay", danger: true, path: `/organizations/${id}/cancel-autopay` });
     }
   }
+  if (admin.role === "super_admin" && !d.suspension?.reason.startsWith("Closed and erased")) {
+    actions.push({ key: "close", label: "Close & erase…", title: `Close ${d.name} and erase its personal data`, danger: true, path: `/organizations/${id}/close`,
+      description: "For a privacy request from the owner. Autopay is cancelled, the team loses access, and customers, contact details, notes, AI chats, notifications and payment details are deleted. Invoices, expenses and bills are kept for the legal retention period. This cannot be undone.",
+      confirm: "Close and erase", fields: [{ key: "confirm", label: "Type the business name to confirm", type: "text" }], body: (v) => ({ reason: v.reason, confirm: v.confirm }) });
+  }
   const refundOf = (bill: OrgDetail["bills"][number]): Action => ({
     key: `refund-${bill.id}`, label: "Refund", title: `Refund on ${bill.number}`, description: `Up to ${formatINR(bill.total_paise)} minus earlier refunds goes back to the original payment method. A credit note / refund receipt is issued and the business's expense is lowered.`,
     confirm: "Refund", danger: true, path: `/bills/${bill.id}/refund`, fields: [{ key: "amount", label: "Amount in ₹", type: "number", min: 1, defaultValue: String(bill.total_paise / 100) }],

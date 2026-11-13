@@ -325,19 +325,19 @@ function LandingFooter() {
               </div>
             </div>
             <div className="text-sm">
-              <p className="mb-3 font-medium text-slate-300">Contact (planned)</p>
+              <p className="mb-3 font-medium text-slate-300">Help</p>
               <div className="flex flex-col gap-2 text-slate-500">
-                <span>hello@maximumos.com</span>
-                <span>support@maximumos.com</span>
-                <span>billing@maximumos.com</span>
+                <Link to="/contact" className="hover:text-slate-200" data-testid="footer-contact">Contact us</Link>
+                <Link to="/refunds" className="hover:text-slate-200" data-testid="footer-refunds">Refunds & cancellation</Link>
+                <span>Customers: Help & support inside the app</span>
               </div>
             </div>
             <div className="text-sm">
               <p className="mb-3 font-medium text-slate-300">Company</p>
               <div className="flex flex-col gap-2 text-slate-500">
+                <Link to="/privacy" className="hover:text-slate-200" data-testid="footer-privacy">Privacy policy</Link>
+                <Link to="/terms" className="hover:text-slate-200" data-testid="footer-terms">Terms of service</Link>
                 <Link to="/blueprint" className="hover:text-slate-200">Blueprint Rev 3.1</Link>
-                <span>Privacy policy (before launch)</span>
-                <span>Terms (before launch)</span>
               </div>
             </div>
           </div>

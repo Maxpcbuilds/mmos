@@ -28,7 +28,7 @@ export function Box({ title, sub, children, testId, className, right }: { title?
     <section className={cn("min-w-0 rounded-2xl border border-slate-800 bg-[#111827] p-5", className)} data-testid={testId}>
       {(title || right) && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-          <div>{title && <h2 className="text-sm font-semibold text-slate-100">{title}</h2>}{sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}</div>
+          <div>{title && <h2 className="text-sm font-semibold text-slate-100">{title}</h2>}{sub && <p className="mt-0.5 text-xs text-slate-500 [overflow-wrap:anywhere]">{sub}</p>}</div>
           {right}
         </div>
       )}
@@ -54,6 +54,7 @@ const TONES: Record<string, string> = {
   complimentary: "bg-sky-500/15 text-sky-200", activating: "bg-sky-500/15 text-sky-200", suspended: "bg-red-500/20 text-red-200",
   open: "bg-amber-500/15 text-amber-200", waiting: "bg-sky-500/15 text-sky-200", closed: "bg-slate-500/15 text-slate-300",
   pending: "bg-amber-500/15 text-amber-200", running: "bg-sky-500/15 text-sky-200", done: "bg-emerald-500/15 text-emerald-200", failed: "bg-red-500/15 text-red-200",
+  todo: "bg-red-500/15 text-red-200", recommended: "bg-amber-500/15 text-amber-200", manual: "bg-violet-500/20 text-violet-200", info: "bg-slate-500/15 text-slate-300",
 };
 
 export function Pill({ value, label, testId }: { value: string; label?: string; testId?: string }) {

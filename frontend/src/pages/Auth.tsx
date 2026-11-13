@@ -57,6 +57,7 @@ function sendAuthRequest(mode: "login" | "register", form: AuthFormState, plan: 
     gstin: form.gstin.trim() ? form.gstin.trim().toUpperCase() : null,
     password: form.password,
     plan: plan ? (plan.key as RegisterIn["plan"]) : "free",
+    accept_terms: form.terms,
   };
   return apiPost<MeOut>("/auth/register", body);
 }

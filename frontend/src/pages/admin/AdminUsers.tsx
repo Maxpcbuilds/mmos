@@ -9,11 +9,12 @@ import type { UserRow } from "@/lib/admin";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-type Act = { user: UserRow; kind: "disable" | "enable" | "sign-out" };
+type Act = { user: UserRow; kind: "disable" | "enable" | "sign-out" | "erase" };
 const COPY = {
   disable: { title: "Disable this account", description: "They are signed out everywhere and can't sign in until enabled. Their businesses and data are untouched.", confirm: "Disable", danger: true },
   enable: { title: "Enable this account", description: "They can sign in again with their password.", confirm: "Enable", danger: false },
   "sign-out": { title: "Sign out everywhere", description: "Ends all their sessions (for example after a lost phone). They can sign in again straight away.", confirm: "Sign out everywhere", danger: false },
+  erase: { title: "Erase this person's data", description: "For a privacy request. Their name, email and password are wiped, they leave every business, and their AI chats and notifications are deleted. This cannot be undone. If they are the only owner of a business, close that business first.", confirm: "Erase for good", danger: true },
 };
 
 export default function AdminUsers() {
@@ -47,6 +48,9 @@ export default function AdminUsers() {
                       {u.disabled
                         ? <Button size="sm" variant="outline" onClick={() => setAct({ user: u, kind: "enable" })} data-testid={`admin-user-enable-${u.id}`}>Enable</Button>
                         : <Button size="sm" variant="destructive" onClick={() => setAct({ user: u, kind: "disable" })} data-testid={`admin-user-disable-${u.id}`}>Disable</Button>}
+                      {admin.role === "super_admin" && !u.is_admin && u.name !== "Erased user" && (
+                        <Button size="sm" variant="outline" className="border-red-500/40 text-red-200" onClick={() => setAct({ user: u, kind: "erase" })} data-testid={`admin-user-erase-${u.id}`}>Erase…</Button>
+                      )}
                     </div>
                   )}
                 </td>
@@ -57,7 +61,8 @@ export default function AdminUsers() {
       </Box>
       {act && (
         <ReasonDialog open {...COPY[act.kind]} description={`${act.user.name} · ${COPY[act.kind].description}`} onClose={() => setAct(null)}
-          onSubmit={async (v) => { const r = await adminPost<{ message: string }>(`/users/${act.user.id}/${act.kind}`, { reason: v.reason }); toast.success(r.message); await qc.invalidateQueries({ queryKey: ADMIN_KEY }); }} />
+          fields={act.kind === "erase" ? [{ key: "confirm", label: "Type their full email address to confirm", type: "text" }] : []}
+          onSubmit={async (v) => { const r = await adminPost<{ message: string }>(`/users/${act.user.id}/${act.kind}`, act.kind === "erase" ? { reason: v.reason, confirm: v.confirm } : { reason: v.reason }); toast.success(r.message); await qc.invalidateQueries({ queryKey: ADMIN_KEY }); }} />
       )}
     </div>
   );

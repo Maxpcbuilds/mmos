@@ -35,12 +35,12 @@ SECTION_ROLES = {**{key: FINANCE_ROLES for key in FINANCE_SECTIONS}, **{key: CRM
 AGENTS: dict[str, dict] = {
     'business': {
         'name': 'Business Manager', 'roles': ALL_ROLES,
-        'sections': ('business', 'finance', 'receivables', 'at_risk', 'customers', 'followups'),
+        'sections': ('business', 'finance', 'trend', 'receivables', 'at_risk', 'customers', 'followups'),
         'persona': 'You are the central business manager. Give a clear picture of where the business stands and the most useful next actions.',
     },
     'finance': {
         'name': 'Finance Manager', 'roles': FINANCE_ROLES,
-        'sections': ('business', 'finance', 'receivables', 'expenses'),
+        'sections': ('business', 'finance', 'trend', 'receivables', 'expenses'),
         'persona': 'You explain invoices, collections, expenses, cash and GST figures in plain language and help prioritise collections.',
     },
     'customer': {
@@ -251,10 +251,10 @@ async def build_context(user: dict, agent: str, plan: str) -> dict:
             {'_id': 0, 'number': 1, 'customer_id': 1, 'customer_name': 1, 'status': 1, 'issue_date': 1, 'due_date': 1, 'total_paise': 1,
              'paid_paise': 1, 'cgst_paise': 1, 'sgst_paise': 1, 'igst_paise': 1, 'payments.amount_paise': 1,
              'payments.received_on': 1, 'reminders.sent_on': 1},
-        ).to_list(2000)
-        expenses = await db.expenses.find({'org_id': org_id}, {'_id': 0, 'date': 1, 'category': 1, 'amount_paise': 1, 'gst_paise': 1}).to_list(2000)
+        ).to_list(None)
+        expenses = await db.expenses.find({'org_id': org_id}, {'_id': 0, 'date': 1, 'category': 1, 'amount_paise': 1, 'gst_paise': 1}).to_list(None)
     if any(key in CRM_SECTIONS or key == 'at_risk' for key in allowed):
-        customers = await db.customers.find({'org_id': org_id}, {'_id': 0, 'id': 1, 'name': 1, 'segment': 1, 'source': 1, 'next_follow_up': 1, 'created_at': 1}).to_list(2000)
+        customers = await db.customers.find({'org_id': org_id}, {'_id': 0, 'id': 1, 'name': 1, 'segment': 1, 'source': 1, 'next_follow_up': 1, 'created_at': 1}).to_list(None)
 
     builders = {
         'business': lambda: _business_facts(org, user, plan, today),

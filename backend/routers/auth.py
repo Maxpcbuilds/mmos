@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import json
 import logging
 import os
 import secrets
@@ -10,7 +11,7 @@ from html import escape
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pymongo.errors import DuplicateKeyError
 
-from lib import platform_config
+from lib import data_export, legal, platform_config
 from lib.audit import audit
 from lib.billing import history_entry, trial_document
 from lib.dates import today_iso
@@ -129,7 +130,7 @@ async def _send_verification(user: dict) -> bool:
 
 @router.post("/register", response_model=MeOut, status_code=201)
 async def register(body: RegisterIn, request: Request, response: Response, background: BackgroundTasks):
-    await rate_limit(f'register-ip:{request.client.host}', 100, 3600)
+    await rate_limit(f'register-ip:{_client_ip(request)}', 100, 3600)
     email = body.email.lower()
     if not (await platform_config.get())['signups_open'] and not await db.invitations.find_one({'email': email, 'status': 'pending'}, {'_id': 1}):
         raise HTTPException(403, 'New sign-ups are paused for a short while. Please try again later — existing accounts and team invitations still work.')
@@ -146,6 +147,7 @@ async def register(body: RegisterIn, request: Request, response: Response, backg
     user = {
         "id": user_id, "org_id": org_id, "name": body.owner_name.strip(), "email": email, "role": "owner",
         "email_verified": False, "password_hash": await asyncio.to_thread(hash_password, body.password), "token_version": 0, "created_at": now, 'memberships_migrated': True,
+        'consents': [legal.consent_record(_client_ip(request), now)],  # what they agreed to at sign-up (DPDP Act consent record)
     }
     async def create(session):
         await db.users.insert_one(dict(user), session=session)
@@ -238,7 +240,7 @@ async def session(request: Request):
 
 @router.post("/verify-email", response_model=MessageOut)
 async def verify_email(body: TokenIn, request: Request):
-    await rate_limit(f'token-ip:{request.client.host}', 100, 900)
+    await rate_limit(f'token-ip:{_client_ip(request)}', 100, 900)
     async def consume(session):
         rec = await _consume_token(body.token, 'verify', session)
         user = await db.users.find_one_and_update({'id': rec['user_id']}, {'$set': {'email_verified': True}}, session=session)
@@ -260,7 +262,7 @@ async def resend_verification(user: dict = Depends(get_current_user)):
 
 @router.post("/forgot-password", response_model=MessageOut)
 async def forgot_password(body: ForgotIn, request: Request, background: BackgroundTasks):
-    await rate_limit(f'recovery-ip:{request.client.host}', 100, 900)
+    await rate_limit(f'recovery-ip:{_client_ip(request)}', 100, 900)
     generic = MessageOut(message="If an account exists for this email, a reset link is on its way.")
     user = await db.users.find_one({"email": body.email.lower()}, {"_id": 0})
     if not user:
@@ -287,7 +289,7 @@ async def forgot_password(body: ForgotIn, request: Request, background: Backgrou
 
 @router.post("/reset-password", response_model=MessageOut)
 async def reset_password(body: ResetIn, request: Request, response: Response):
-    await rate_limit(f'token-ip:{request.client.host}', 100, 900)
+    await rate_limit(f'token-ip:{_client_ip(request)}', 100, 900)
     hashed = await asyncio.to_thread(hash_password, body.password)
     async def consume(session):
         rec = await _consume_token(body.token, 'reset', session)
@@ -301,6 +303,16 @@ async def reset_password(body: ResetIn, request: Request, response: Response):
     await transaction(consume)
     clear_session_cookie(response)
     return MessageOut(message="Password updated. Please log in with your new password.")
+
+
+@router.get("/my-data", include_in_schema=False)
+async def my_data(user: dict = Depends(get_current_user)):
+    """What MAXIMUMOS holds about the signed-in person (DPDP Act right of access), as one JSON file."""
+    await rate_limit(f'export-personal:{user["id"]}', 5, 3600)
+    data = await data_export.personal_export(user)
+    await audit(user['org_id'], user['id'], 'data.exported', 'Downloaded their personal data')
+    return Response(json.dumps(data, ensure_ascii=False, default=str, indent=1), media_type='application/json; charset=utf-8',
+                    headers={'Content-Disposition': f'attachment; filename="maximumos-my-data-{data["created_at"][:10]}.json"'})
 
 
 @router.get("/activity", response_model=list[AuditEvent])
