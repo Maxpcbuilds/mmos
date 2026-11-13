@@ -35,6 +35,12 @@ def _days_until(moment: datetime, now: datetime) -> int:
     return max(0, math.ceil((moment - now).total_seconds() / 86400))
 
 
+def _switch_view(switch: Optional[dict]) -> Optional[dict]:
+    if not switch or switch.get('status') not in ('pending', 'authorized', 'failed'):
+        return None
+    return {key: switch.get(key) for key in ('plan', 'kind', 'status', 'starts_at')}
+
+
 def resolve(sub: Optional[dict], now: datetime) -> dict:
     sub = sub or {}
     trial = sub.get('trial') or None
@@ -48,6 +54,7 @@ def resolve(sub: Optional[dict], now: datetime) -> dict:
         'trial_ends_at': trial['ends_at'] if trial else None, 'trial_days_left': None, 'trial_used': bool(trial),
         'autopay_status': autopay_status, 'autopay_plan': autopay.get('plan'), 'next_charge_at': None,
         'access_until': None, 'grace_until': sub.get('grace_until'), 'cancel_at_period_end': bool(sub.get('cancel_at_period_end')),
+        'switch': _switch_view(sub.get('switch')),
     }
 
     if status in ('active', 'past_due', 'cancelled') and stored_plan in PAID_PLANS:
@@ -59,6 +66,9 @@ def resolve(sub: Optional[dict], now: datetime) -> dict:
                 return {**out, 'plan': stored_plan, 'phase': 'past_due', 'access_until': sub.get('grace_until')}
         if status == 'cancelled' and period_end and now < period_end:
             return {**out, 'plan': stored_plan, 'phase': 'cancelled', 'access_until': sub.get('current_period_end')}
+        held = scheduled_switch_holds(sub, now)
+        if held:  # the period just ended and the scheduled plan's first charge is on its way
+            return {**out, 'plan': held, 'phase': 'active'}
         return out  # lapsed paid plan → Free
 
     if trial and status == 'trialing':
@@ -128,3 +138,86 @@ def trial_document(user_id: str, now: datetime) -> dict:
 
 def history_entry(event: str, detail: str = '', *, at: Optional[datetime] = None) -> dict:
     return {'at': (at or datetime.now(timezone.utc)).isoformat(), 'event': event, 'detail': detail[:200]}
+
+
+# ---------- switching between paid plans ----------
+#
+# Razorpay can't change the plan of a UPI Autopay or e-mandate subscription, so a switch is a NEW
+# subscription (mandate) kept in `switch` until it is charged, then promoted to `autopay`:
+#   upgrade   — higher price while active: charged now; the old mandate is cancelled at once and the
+#               unused part of its last payment is refunded (pro rata by time).
+#   scheduled — lower price, or continuing after a cancellation: starts when the paid period ends; the
+#               old mandate is cancelled at the end of its cycle, so the two never both charge.
+# Events for subscriptions that were replaced are ignored (see `previous_subscription_ids`).
+
+SWITCH_OPEN = ('pending', 'authorized')
+
+
+def switch_kind(state: dict, target_plan: str, prices: dict[str, int]) -> str:
+    return 'upgrade' if state['phase'] == 'active' and prices[target_plan] > prices[state['plan']] else 'scheduled'
+
+
+def change_blocker(sub: Optional[dict], state: dict, target_plan: str) -> Optional[str]:
+    """Why this business can't switch to target_plan right now, or None."""
+    switch = (sub or {}).get('switch') or {}
+    if state['phase'] not in ('active', 'cancelled'):
+        if state['phase'] == 'past_due':
+            return 'A payment is overdue. Once it goes through you can change plans.'
+        return 'Plan changes are for paid plans. Use "Set up autopay" to choose a plan.'
+    if switch.get('status') in SWITCH_OPEN:
+        return 'A plan change is already waiting. Cancel it first to choose a different one.'
+    if target_plan == state['plan'] and state['phase'] == 'active':
+        return "You're already on this plan."
+    if not (sub or {}).get('current_period_end'):
+        return "We couldn't find your current billing period. Please contact support to change plans."
+    return None
+
+
+def unused_refund_paise(amount_paise: int, period_start: Optional[str], period_end: Optional[str], now: datetime) -> int:
+    """The unused share of a period's payment, by time, rounded down to the paisa (0 if unknown)."""
+    start, end = _dt(period_start), _dt(period_end)
+    if not (start and end) or end <= start or now >= end or amount_paise <= 0:
+        return 0
+    remaining = (end - max(now, start)).total_seconds()
+    return int(amount_paise * remaining // (end - start).total_seconds())
+
+
+def promotion_update(sub: dict, entity: dict, now: datetime) -> dict:
+    """$set that makes the charged switch subscription the business's plan."""
+    switch = sub['switch']
+    update = {
+        'status': 'active', 'plan': switch['plan'], 'gateway': switch.get('gateway', 'razorpay'), 'cancel_at_period_end': False, 'grace_until': None,
+        'autopay': {'status': 'authorized', 'plan': switch['plan'], 'gateway': switch.get('gateway', 'razorpay'),
+                    'gateway_subscription_id': switch['gateway_subscription_id'], 'created_at': switch.get('created_at'),
+                    'authorized_at': switch.get('authorized_at') or now.isoformat(), 'start_at': switch.get('starts_at')},
+        'switch': None,
+    }
+    if entity.get('current_end'):
+        update.update({'current_period_start': _ts(entity.get('current_start')), 'current_period_end': _ts(entity.get('current_end'))})
+    return update
+
+
+def switch_event_update(sub: dict, event: str, entity: dict, now: datetime) -> Optional[dict]:
+    """$set for a verified event on the pending switch subscription, or None to ignore it."""
+    switch = sub.get('switch') or {}
+    if switch.get('status') not in SWITCH_OPEN:
+        return None
+    if event == 'subscription.authenticated':
+        return {'switch.status': 'authorized', 'switch.authorized_at': switch.get('authorized_at') or now.isoformat()}
+    if event in ('subscription.activated', 'subscription.charged'):
+        return promotion_update(sub, entity, now)
+    if event in ('subscription.pending', 'subscription.halted'):
+        return {'switch.status': 'failed', 'switch.failed_at': now.isoformat()}
+    if event in ('subscription.cancelled', 'subscription.completed'):
+        return {'switch.status': 'cancelled'}
+    return None
+
+
+def scheduled_switch_holds(sub: Optional[dict], now: datetime) -> Optional[str]:
+    """While an authorised scheduled switch is about to be charged at the period end, the business keeps
+    the new plan for up to CONVERSION_GRACE instead of dropping to Free in between. Returns that plan."""
+    switch = (sub or {}).get('switch') or {}
+    starts = _dt(switch.get('starts_at'))
+    if switch.get('status') == 'authorized' and switch.get('kind') == 'scheduled' and starts and starts <= now < starts + CONVERSION_GRACE:
+        return switch.get('plan')
+    return None

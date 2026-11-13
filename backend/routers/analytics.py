@@ -1,11 +1,14 @@
 """Sales analytics — tenant-scoped reads only. All figures come from lib/analytics.py (pure code).
 
 Available to finance roles (owner, admin, accountant). Staff have no finance access.
+Plans: the 6-month summary (Overview figures) works on every plan; the 12-month view, top customers,
+services, lead sources, the forecast and at-risk customers need the 'analytics' feature (Professional+).
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from lib import analytics
+from lib import analytics, entitlements
+from lib.plans import has_feature
 from lib.db import db
 from lib.receivables import today_ist
 from lib.tenancy import manage_finance
@@ -34,6 +37,10 @@ async def summary(months: int = Query(12), user: dict = Depends(manage_finance))
     # Query strings arrive as text, which never matches Literal[6, 12]; validate the int explicitly.
     if months not in WINDOW_MONTHS:
         raise HTTPException(422, f'months must be one of {", ".join(map(str, WINDOW_MONTHS))}')
+    plan_key = await entitlements.current_plan(user['org_id'])
+    full = has_feature(plan_key, 'analytics')
+    if months != 6 and not full:
+        await entitlements.ensure_feature(user['org_id'], 'analytics', plan_key=plan_key)
     today = today_ist()
     invoices, customers = await _invoices(user['org_id']), await _customers(user['org_id'])
     expenses = await db.expenses.find({'org_id': user['org_id']}, {'_id': 0, 'date': 1, 'amount_paise': 1}).to_list(5000)
@@ -41,13 +48,14 @@ async def summary(months: int = Query(12), user: dict = Depends(manage_finance))
     since = series[0]['month']
     return {
         'as_of': today.isoformat(), 'months': series, 'kpis': analytics.kpis(invoices, customers, series, today),
-        'top_customers': analytics.top_customers(invoices, today, since), 'services': analytics.services(invoices, today, since),
-        'lead_sources': analytics.lead_sources(customers, invoices, today), 'segments': analytics.segments(customers),
+        'top_customers': analytics.top_customers(invoices, today, since) if full else [], 'services': analytics.services(invoices, today, since) if full else [],
+        'lead_sources': analytics.lead_sources(customers, invoices, today) if full else [], 'segments': analytics.segments(customers), 'full': full,
     }
 
 
 @router.get('/forecast', response_model=ForecastOut)
 async def forecast(user: dict = Depends(manage_finance)):
+    await entitlements.ensure_feature(user['org_id'], 'analytics')
     today = today_ist()
     series = analytics.monthly_series(await _invoices(user['org_id']), [], [], today, FORECAST_HISTORY_MONTHS)
     return analytics.forecast(series, today)
@@ -55,5 +63,6 @@ async def forecast(user: dict = Depends(manage_finance)):
 
 @router.get('/at-risk', response_model=list[AtRiskCustomer])
 async def at_risk(user: dict = Depends(manage_finance)):
+    await entitlements.ensure_feature(user['org_id'], 'analytics')
     today = today_ist()
     return analytics.at_risk(await _customers(user['org_id']), await _invoices(user['org_id']), today)

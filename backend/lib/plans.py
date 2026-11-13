@@ -77,3 +77,56 @@ def catalog() -> dict:
         'features': [{'key': key, 'label': label, 'values': values} for key, label, values in FEATURES],
         'gst_rate_pct': GST_RATE_PCT, 'trial_plan': TRIAL_PLAN, 'trial_days': TRIAL_DAYS, 'currency': 'INR',
     }
+
+
+# ---------- entitlement messages (pure; used by lib/entitlements.py) ----------
+
+LIMIT_KEYS = ('users', 'customers', 'invoices_per_month')
+LIMIT_NOUNS = {'users': 'team members', 'customers': 'customers', 'invoices_per_month': 'invoices this month'}
+# feature -> (subject, verb) so messages read naturally ("... are part of", "... is part of").
+FEATURE_NOUNS = {
+    'analytics': ('Sales analytics, forecasts and at-risk customers', 'are'), 'ai_specialists': ('The AI Finance and Customer Managers', 'are'),
+    'ai_sales': ('The AI Sales Analyst', 'is'), 'ai_reminders': ('AI-drafted payment reminders', 'are'), 'team_roles': ('Team members', 'are'),
+    'email_reminders': ('Automatic reminder emails', 'are'), 'automations': ('The weekly business summary', 'is'), 'online_payments': ('Online payments', 'are'),
+}
+
+
+def limit_of(plan_key: str, kind: str):
+    return plan(plan_key)['limits'][kind]
+
+
+def next_plan_with_more(plan_key: str, kind: str):
+    """The cheapest plan that allows more of `kind` than plan_key does, or None."""
+    current = limit_of(plan_key, kind)
+    for p in PLANS:
+        value = p['limits'][kind]
+        if p['price_inr'] > plan(plan_key)['price_inr'] and (value is None or (current is not None and value > current)):
+            return p['key']
+    return None
+
+
+def limit_block(plan_key: str, kind: str, used: int, adding: int = 1):
+    """A friendly reason this business can't add `adding` more of `kind`, or None when it can.
+
+    Existing data is never touched: a business over its limit after a downgrade keeps everything
+    and only stops adding new items until it is back under the limit or upgrades.
+    """
+    limit = limit_of(plan_key, kind)
+    if limit is None or used + adding <= limit:
+        return None
+    noun = LIMIT_NOUNS[kind]
+    better = next_plan_with_more(plan_key, kind)
+    upgrade = f' Upgrade to {plan(better)["name"]} in Settings → Plan & billing to add more.' if better else ''
+    return f'The {plan(plan_key)["name"]} plan includes up to {limit} {noun}, and this business has {used}.{upgrade}'
+
+
+def feature_block(plan_key: str, feature: str):
+    """Why the current plan can't use `feature`, or None when it can."""
+    if has_feature(plan_key, feature):
+        return None
+    noun, verb = FEATURE_NOUNS.get(feature) or (next(label for key, label, _ in FEATURES if key == feature), 'is')
+    try:
+        needed = plan(minimum_plan(feature))['name']
+    except StopIteration:
+        return f'{noun} {verb} coming soon.'
+    return f'{noun} {verb} part of the {needed} plan. Upgrade in Settings → Plan & billing.'

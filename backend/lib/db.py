@@ -58,6 +58,18 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([('org_id', ASCENDING)], unique=True, name='org_unique'),
         IndexModel([('trial.started_by', ASCENDING)], name='trial_started_by', sparse=True),
         IndexModel([('autopay.gateway_subscription_id', ASCENDING)], name='autopay_gateway_id', sparse=True),
+        IndexModel([('switch.gateway_subscription_id', ASCENDING)], name='switch_gateway_id', sparse=True),
+    ],
+    'platform_bills': [
+        IndexModel([('id', ASCENDING)], unique=True, name='id_unique'),
+        IndexModel([('source_key', ASCENDING)], unique=True, name='source_unique'),
+        IndexModel([('org_id', ASCENDING), ('issued_at', DESCENDING)], name='org_issued'),
+    ],
+    'platform_counters': [IndexModel([('series', ASCENDING), ('fy', ASCENDING)], unique=True, name='series_fy_unique')],
+    'billing_tasks': [
+        IndexModel([('id', ASCENDING)], unique=True, name='id_unique'),
+        IndexModel([('dedupe_key', ASCENDING)], unique=True, name='dedupe_unique'),
+        IndexModel([('status', ASCENDING), ('next_attempt_at', ASCENDING)], name='status_due'),
     ],
     'billing_events': [
         IndexModel([('event_id', ASCENDING)], unique=True, name='event_unique'),
@@ -165,6 +177,8 @@ async def initialize_database():
         'email_subscriptions': {'org_id': 'string', 'category': 'string', 'email': 'string', 'token': 'string'},
         'payment_claims': {'id': 'string', 'org_id': 'string', 'invoice_id': 'string', 'amount_paise': ['int', 'long'], 'status': 'string'},
         'online_payments': {'payment_id': 'string', 'org_id': 'string', 'invoice_id': 'string', 'amount_paise': ['int', 'long']},
+        'platform_bills': {'id': 'string', 'org_id': 'string', 'source_key': 'string', 'kind': 'string', 'number': 'string', 'total_paise': ['int', 'long']},
+        'billing_tasks': {'id': 'string', 'org_id': 'string', 'kind': 'string', 'dedupe_key': 'string', 'status': 'string'},
     }
     for collection, fields in specs.items():
         properties = {key: {'bsonType': kind} for key, kind in fields.items()}

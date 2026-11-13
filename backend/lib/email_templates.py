@@ -116,3 +116,21 @@ def payment_failed(*, name: str, business: str, plan_name: str, access_until: st
         f'and {plan_name} stays on until {access_until}.\n\nTo avoid moving to the Free plan, check your autopay details in Plan & billing.'
     ) + _button('Check autopay', billing_url)
     return subject, _layout(platform, body, f'Sent by {escape(platform)} because you own this business account. We never ask for passwords or card details by email.')
+
+
+def subscription_bill(*, name: str, business: str, title: str, number: str, amount: str, plan_name: str, period: str, bill_url: str, platform: str) -> tuple[str, str]:
+    subject = one_line(f'Your {platform} {title.lower()} {number} for {business}')
+    body = _paragraphs(
+        f'Hi {name},\n\nThanks for your payment of {amount} for the {plan_name} plan ({period}).\n\n'
+        f'Your {title.lower()} {number} is ready. It has also been added to your expenses in {platform} automatically.'
+    ) + _button(f'View {title.lower()}', bill_url)
+    return subject, _layout(platform, body, f'Sent by {escape(platform)} because you own this business account. We never ask for passwords or card details by email.')
+
+
+def subscription_refund(*, name: str, business: str, amount: str, reason: str, number: str, bill_url: str, platform: str) -> tuple[str, str]:
+    subject = one_line(f'{platform} refund of {amount} for {business}')
+    body = _paragraphs(
+        f'Hi {name},\n\nWe have refunded {amount} to your original payment method. {reason}\n\n'
+        f'Banks usually show refunds within 5–7 working days. Your document {number} is ready, and your expenses in {platform} have been updated.'
+    ) + _button('View refund details', bill_url)
+    return subject, _layout(platform, body, f'Sent by {escape(platform)} because you own this business account. We never ask for passwords or card details by email.')

@@ -1,4 +1,5 @@
-"""In-process scheduler: once a minute, run due automations, deliver queued email and reconcile online payments.
+"""In-process scheduler: once a minute, run due automations, deliver queued email, reconcile online payments,
+retry billing follow-ups (cancel replaced mandates, refunds) and check for subscription charges we haven't heard about.
 
 Started from the FastAPI lifespan. Safe with several workers or restarts: runs are claimed per
 (business, job, period) and each email row is claimed before sending (see lib.automations / lib.notify).
@@ -10,7 +11,7 @@ import logging
 import os
 from datetime import datetime, timezone
 
-from lib import automations, notify, payments
+from lib import automations, billing_flow, billing_tasks, notify, payments
 
 logger = logging.getLogger(__name__)
 TICK_SECONDS = 60
@@ -18,7 +19,8 @@ TICK_SECONDS = 60
 
 async def tick(now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
-    return {'runs': await automations.run_due(now), 'delivery': await notify.deliver_due(now), 'online': await payments.reconcile(now)}
+    return {'runs': await automations.run_due(now), 'delivery': await notify.deliver_due(now), 'online': await payments.reconcile(now),
+            'billing_tasks': await billing_tasks.run_due(now), 'subscriptions': await billing_flow.reconcile(now)}
 
 
 async def _loop() -> None:

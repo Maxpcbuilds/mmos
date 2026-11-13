@@ -9,7 +9,8 @@ from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from lib import ai_gateway, payments
+from lib import ai_gateway, entitlements, payments
+from lib.plans import feature_block
 from lib.ai_provider import AIError, AINotConfigured, AIRejected, AIUnavailable
 from lib.audit import audit
 from lib.db import db, transaction
@@ -89,6 +90,9 @@ async def draft_reminder(invoice_id: str, body: ReminderDraftIn, user: dict = De
     link = payments.pay_url(pay_token) if pay_token else None
     suffix = f'\n\nView the invoice and pay: {link}' if link else ''
     template = template_reminder(facts, body.tone) + suffix
+    plan_block = feature_block(await entitlements.current_plan(user['org_id']), 'ai_reminders')
+    if plan_block:
+        return ReminderDraftOut(text=template, source='template', notice=f"{plan_block} Here's the standard reminder template.", pay_url=link)
     system, prompt = draft_prompt(facts, body.tone)
     try:
         result = await ai_gateway.run(

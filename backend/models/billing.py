@@ -55,6 +55,18 @@ class HistoryEntry(BaseModel):
     detail: str = ''
 
 
+class UsageRow(BaseModel):
+    used: int
+    limit: Optional[int] = None  # None = unlimited
+
+
+class SwitchOut(BaseModel):
+    plan: PaidPlanKey
+    kind: Literal['upgrade', 'scheduled']
+    status: Literal['pending', 'authorized', 'failed']
+    starts_at: Optional[str] = None
+
+
 class SubscriptionOut(BaseModel):
     plan: PlanKey
     plan_name: str
@@ -76,6 +88,10 @@ class SubscriptionOut(BaseModel):
     trial_blocker: Optional[str] = None
     gateway: GatewayInfo
     history: list[HistoryEntry] = Field(default_factory=list)
+    features: dict[str, bool] = Field(default_factory=dict)
+    usage: dict[str, UsageRow] = Field(default_factory=dict)
+    switch: Optional[SwitchOut] = None
+    can_change_plan: bool = False
 
 
 class CheckoutIn(StrictInput):
@@ -99,3 +115,60 @@ class CheckoutVerifyIn(StrictInput):
     razorpay_payment_id: str = Field(min_length=1, max_length=100)
     razorpay_subscription_id: str = Field(min_length=1, max_length=100)
     razorpay_signature: str = Field(min_length=1, max_length=200)
+
+
+class ChangePreviewOut(BaseModel):
+    plan: PaidPlanKey
+    plan_name: str
+    current_plan: PlanKey
+    blocker: Optional[str] = None
+    kind: Literal['upgrade', 'scheduled']
+    charge_now_paise: int
+    refund_paise: int
+    starts_at: Optional[str] = None
+    monthly_paise: int
+
+
+class BillParty(BaseModel):
+    legal_name: Optional[str] = None
+    name: Optional[str] = None
+    trade_name: Optional[str] = None
+    gstin: Optional[str] = None
+    address: str = ''
+    state_code: str = ''
+    state_name: str = ''
+    email: str = ''
+    sac: Optional[str] = None
+
+
+class BillSummary(BaseModel):
+    id: str
+    kind: Literal['invoice', 'credit_note']
+    tax_invoice: bool
+    title: str
+    number: str
+    issue_date: str
+    plan_name: Optional[str] = None
+    total_paise: int
+    original_number: Optional[str] = None
+
+
+class BillOut(BillSummary):
+    fy: str
+    issued_at: str
+    payment_id: Optional[str] = None
+    refund_id: Optional[str] = None
+    plan: Optional[PlanKey] = None
+    period_start: Optional[str] = None
+    period_end: Optional[str] = None
+    description: str
+    sac: Optional[str] = None
+    seller: BillParty
+    buyer: BillParty
+    taxable_paise: int
+    cgst_paise: int
+    sgst_paise: int
+    igst_paise: int
+    rate_pct: int
+    intra_state: bool
+    amount_words: str

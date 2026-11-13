@@ -70,6 +70,7 @@ class AnalyticsSummary(BaseModel):
     services: list[ServiceRow]
     lead_sources: list[LeadSourceRow]
     segments: SegmentCounts
+    full: bool = True  # False on plans without Sales analytics: top customers, services and lead sources are left empty
     currency: Literal['INR'] = 'INR'
 
 

@@ -5,8 +5,10 @@ from datetime import timedelta
 from html import escape
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from pymongo.errors import DuplicateKeyError
+from lib import entitlements
 from lib.audit import audit
 from lib.db import db, transaction
+from lib.plans import limit_of, plan as plan_info
 from lib.email import send_email, EMAIL_FROM_NAME
 from lib.http_security import public_origin
 from lib.security import get_current_user, digest, now, rate_limit, set_session_cookie
@@ -121,6 +123,9 @@ async def invite(body: InviteIn, background: BackgroundTasks, user=Depends(manag
     existing = await db.users.find_one({'email': email})
     if existing and await db.memberships.find_one({'org_id': user['org_id'], 'user_id': existing['id']}):
         raise HTTPException(409, 'This person already belongs to your business.')
+    # Re-inviting the same email replaces its pending invitation, so it doesn't take a new seat.
+    replacing = await db.invitations.find_one({'org_id': user['org_id'], 'email': email, 'status': 'pending', 'expires_at': {'$gt': now()}}, {'_id': 1})
+    await entitlements.ensure_room(user['org_id'], 'users', adding=0 if replacing else 1)
     token = secrets.token_urlsafe(32)
     row = {'id': str(uuid.uuid4()), 'org_id': user['org_id'], 'email': email, 'role': body.role, 'token_hash': digest(token), 'inviter_id': user['id'], 'status': 'pending', 'expires_at': now() + timedelta(days=3), 'delivery': 'pending'}
     link = f'{public_origin()}/join?token={token}'
@@ -168,6 +173,10 @@ async def accept(body: TokenIn, user=Depends(get_current_user)):
         inviter = await db.memberships.find_one({'org_id': row['org_id'], 'user_id': row['inviter_id'], 'role': {'$in': ['owner', 'admin']}}, session=session)
         if not inviter or (row['role'] == 'admin' and inviter['role'] != 'owner'):
             raise HTTPException(400, 'The inviter no longer has permission. Request a new invitation.')
+        plan_key = await entitlements.current_plan(row['org_id'], session=session)
+        seats = limit_of(plan_key, 'users')
+        if seats is not None and await db.memberships.count_documents({'org_id': row['org_id']}, session=session) >= seats:
+            raise HTTPException(402, f"This business's {plan_info(plan_key)['name']} plan has no free team seats right now. Ask the owner to upgrade, then open the invitation again.")
         await db.memberships.insert_one({'id': str(uuid.uuid4()), 'user_id': user['id'], 'org_id': row['org_id'], 'role': row['role'], 'created_at': now().isoformat()}, session=session)
         await db.sessions.update_one({'token_hash': user['_session_hash']}, {'$set': {'org_id': row['org_id']}}, session=session)
         await audit(row['org_id'], user['id'], 'invitation.accepted', session=session)

@@ -1,8 +1,9 @@
 """Plans, the 14-day trial, autopay (Razorpay Subscriptions) and verified payment webhooks.
 
 Only the owner manages billing. Payment state changes only through a verified checkout signature
-(mandate authorised) or a signature-verified webhook (charged, failed, cancelled) — never from
-anything the browser claims. Webhooks are exempt from CSRF in lib/http_security.py because they
+(mandate authorised), a signature-verified webhook (charged, failed, cancelled) or Razorpay's own API
+when we poll it (lib/billing_flow.py) — never from anything the browser claims. Switching between
+paid plans creates a new mandate (Razorpay can't change UPI / e-mandate subscriptions); see lib/billing.py. Webhooks are exempt from CSRF in lib/http_security.py because they
 are authenticated by HMAC instead.
 """
 
@@ -12,19 +13,21 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pymongo.errors import DuplicateKeyError
 
-from lib import payments, razorpay
+from lib import billing_flow, billing_tasks, entitlements, payments, platform_bills, razorpay
 from lib.audit import audit
-from lib.billing import history_entry, resolve, trial_blocker, trial_document, webhook_update
+from lib.billing import SWITCH_OPEN, change_blocker, history_entry, resolve, switch_kind, trial_blocker, trial_document, unused_refund_paise
 from lib.db import db, transaction
-from lib.plans import PAID_PLANS, TRIAL_DAYS, TRIAL_PLAN, catalog, plan, price_with_gst_paise
+from lib.plans import PAID_PLANS, PLANS, TRIAL_DAYS, TRIAL_PLAN, catalog, plan, price_with_gst_paise
 from lib.receivables import format_date, format_inr
 from lib.security import digest, get_current_user
-from lib.tenancy import manage_billing
-from models.billing import CatalogOut, CheckoutIn, CheckoutOut, CheckoutVerifyIn, SubscriptionOut
+from lib.tenancy import manage_billing, require_roles
+from models.billing import BillOut, BillSummary, CatalogOut, ChangePreviewOut, CheckoutIn, CheckoutOut, CheckoutVerifyIn, SubscriptionOut
 
 router = APIRouter(prefix='/billing', tags=['billing'])
 HISTORY_LIMIT = 50
 MAX_WEBHOOK_BYTES = 1_000_000
+PRICES = {p['key']: p['price_inr'] for p in PLANS}
+read_bills = require_roles('owner', 'accountant')
 
 
 def _now() -> datetime:
@@ -58,6 +61,8 @@ async def subscription_out(user: dict) -> dict:
     charge_plan = state['autopay_plan'] if state['next_charge_at'] and state['autopay_plan'] else (state['plan'] if state['phase'] == 'active' else None)
     return {
         **state, 'plan_name': current['name'], 'limits': current['limits'], 'can_manage': is_owner,
+        'features': entitlements.features(state['plan']), 'usage': await entitlements.usage_snapshot(user['org_id'], state['plan']),
+        'can_change_plan': is_owner and state['phase'] in ('active', 'cancelled') and not (state['switch'] and state['switch']['status'] in SWITCH_OPEN),
         'can_start_trial': is_owner and blocker is None, 'trial_blocker': blocker,
         'next_charge_paise': price_with_gst_paise(plan(charge_plan)['price_inr']) if charge_plan and state['next_charge_at'] else None,
         'gateway': {'configured': gw.configured, 'plans_available': [p for p in PAID_PLANS if gw.plan_available(p)]},
@@ -110,7 +115,7 @@ async def checkout(body: CheckoutIn, user: dict = Depends(manage_billing)):
     sub = await _subscription(user['org_id'])
     state = resolve(sub, now)
     if state['phase'] in ('active', 'past_due', 'cancelled'):
-        raise HTTPException(409, 'You already have a paid plan. Plan changes are handled by support for now.')
+        raise HTTPException(409, 'You already have a paid plan. Use "Change plan" to switch.')
     if state['phase'] == 'activating':
         raise HTTPException(409, "Your last payment is still being confirmed. Please check back in a few minutes.")
     if state['autopay_status'] == 'authorized' and state['phase'] in ('trial', 'trial_converting') and state['autopay_plan'] == body.plan:
@@ -161,6 +166,125 @@ async def verify_checkout(body: CheckoutVerifyIn, user: dict = Depends(manage_bi
     return await subscription_out(user)
 
 
+def _change_terms(sub: dict, state: dict, target: str, now: datetime) -> dict:
+    kind = switch_kind(state, target, PRICES)
+    monthly = price_with_gst_paise(PRICES[target])
+    if kind == 'upgrade':
+        last = sub.get('last_payment') or {}
+        same = last.get('subscription_id') == (sub.get('autopay') or {}).get('gateway_subscription_id')
+        paid = int(last.get('amount_paise') or 0) if same else price_with_gst_paise(PRICES[state['plan']])
+        refund = unused_refund_paise(paid, sub.get('current_period_start'), sub.get('current_period_end'), now)
+        return {'kind': kind, 'charge_now_paise': monthly, 'refund_paise': refund if refund >= billing_flow.MIN_REFUND_PAISE else 0, 'starts_at': None, 'monthly_paise': monthly}
+    return {'kind': kind, 'charge_now_paise': 0, 'refund_paise': 0, 'starts_at': sub.get('current_period_end'), 'monthly_paise': monthly}
+
+
+@router.get('/change/preview', response_model=ChangePreviewOut)
+async def preview_change(plan_key: str, user: dict = Depends(manage_billing)):
+    if plan_key not in PAID_PLANS:
+        raise HTTPException(422, 'Choose Starter, Professional or Business.')
+    now = _now()
+    sub = await _subscription(user['org_id'])
+    state = resolve(sub, now)
+    blocker = change_blocker(sub, state, plan_key)
+    terms = _change_terms(sub, state, plan_key, now) if not blocker else {
+        'kind': 'scheduled', 'charge_now_paise': 0, 'refund_paise': 0, 'starts_at': None, 'monthly_paise': price_with_gst_paise(PRICES[plan_key])}
+    return {'plan': plan_key, 'plan_name': plan(plan_key)['name'], 'current_plan': state['plan'], 'blocker': blocker, **terms}
+
+
+@router.post('/change', response_model=CheckoutOut)
+async def start_change(body: CheckoutIn, user: dict = Depends(manage_billing)):
+    gw = razorpay.gateway()
+    if not gw.configured or not gw.plan_available(body.plan):
+        raise HTTPException(503, f"The {plan(body.plan)['name']} plan isn't available for online payment yet.")
+    now = _now()
+    sub = await _subscription(user['org_id'])
+    state = resolve(sub, now)
+    blocker = change_blocker(sub, state, body.plan)
+    if blocker:
+        raise HTTPException(409, blocker)
+    terms = _change_terms(sub, state, body.plan, now)
+    starts_at = terms['starts_at']
+    try:
+        created = await gw.create_subscription(body.plan, start_at=int(datetime.fromisoformat(starts_at).timestamp()) if starts_at else None,
+                                               expire_by=int((now + timedelta(hours=24)).timestamp()),
+                                               notes={'org_id': user['org_id'], 'plan': body.plan, 'purpose': f'plan_change:{terms["kind"]}'})
+    except razorpay.GatewayError as exc:
+        raise HTTPException(502, "Couldn't start checkout with the payment provider. Please try again.") from exc
+    switch = {'status': 'pending', 'plan': body.plan, 'kind': terms['kind'], 'gateway': gw.name, 'gateway_subscription_id': created['id'],
+              'created_at': now.isoformat(), 'starts_at': starts_at, 'from_plan': state['plan']}
+    await db.subscriptions.update_one({'org_id': user['org_id']}, {'$set': {'switch': switch},
+                                      '$push': _push_history(history_entry('switch.checkout_started', f'{plan(state["plan"])["name"]} → {plan(body.plan)["name"]}', at=now))})
+    when = f', starts {format_date(starts_at)}' if starts_at else ', charged now'
+    return {
+        'mode': gw.name, 'key_id': gw.key_id, 'subscription_id': created['id'], 'script_url': razorpay.CHECKOUT_SCRIPT, 'name': 'MAXIMUMOS',
+        'description': f'{plan(body.plan)["name"]} plan · {format_inr(terms["monthly_paise"])}/month incl. GST{when}',
+        'prefill_name': user.get('name', ''), 'prefill_email': user.get('email', ''), 'first_charge_at': starts_at, 'amount_paise': terms['monthly_paise'],
+    }
+
+
+@router.post('/change/verify', response_model=SubscriptionOut)
+async def verify_change(body: CheckoutVerifyIn, user: dict = Depends(manage_billing)):
+    gw = razorpay.gateway()
+    if not gw.configured:
+        raise HTTPException(503, "Online payments aren't set up yet.")
+    sub = await _subscription(user['org_id'])
+    switch = sub.get('switch') or {}
+    stored_id = switch.get('gateway_subscription_id')
+    if not stored_id or switch.get('status') not in SWITCH_OPEN or body.razorpay_subscription_id != stored_id \
+            or not gw.checkout_signature_valid(body.razorpay_payment_id, stored_id, body.razorpay_signature):
+        raise HTTPException(400, "We couldn't verify this payment authorisation. No changes were made.")
+    now = _now()
+    detail = f'{plan(switch["from_plan"])["name"] if switch.get("from_plan") else ""} → {plan(switch["plan"])["name"]}'
+
+    async def authorise(session):
+        await db.subscriptions.update_one(
+            {'org_id': user['org_id'], 'switch.gateway_subscription_id': stored_id},
+            {'$set': {'switch.status': 'authorized', 'switch.authorized_at': switch.get('authorized_at') or now.isoformat(), 'switch.payment_id': body.razorpay_payment_id},
+             '$push': _push_history(history_entry('switch.authorized', detail, at=now))}, session=session)
+        await audit(user['org_id'], user['id'], 'billing.switch_authorized', detail, session=session)
+
+    await transaction(authorise)
+    old = sub.get('autopay') or {}
+    if switch.get('kind') == 'scheduled' and old.get('gateway_subscription_id') and old.get('status') != 'cancelled':
+        # Stop the old mandate at the end of its paid cycle so the two plans never both charge.
+        await db.subscriptions.update_one({'org_id': user['org_id']}, {'$set': {'status': 'cancelled', 'cancel_at_period_end': True, 'autopay.status': 'cancelled'}})
+        await billing_tasks.queue(user['org_id'], 'cancel_subscription', {'subscription_id': old['gateway_subscription_id'], 'at_cycle_end': True},
+                                  f'cancel:{old["gateway_subscription_id"]}', now=now)
+    return await subscription_out(user)
+
+
+@router.post('/change/cancel', response_model=SubscriptionOut)
+async def cancel_change(user: dict = Depends(manage_billing)):
+    sub = await _subscription(user['org_id'])
+    switch = sub.get('switch') or {}
+    if switch.get('status') not in (*SWITCH_OPEN, 'failed'):
+        raise HTTPException(400, "There's no plan change to cancel.")
+    if switch.get('status') in SWITCH_OPEN:
+        try:
+            await razorpay.gateway().cancel_subscription(switch['gateway_subscription_id'], at_cycle_end=False)
+        except razorpay.GatewayError as exc:
+            if 'cancel' not in str(exc).lower():
+                raise HTTPException(502, "Couldn't reach the payment provider. Nothing was changed — please try again.") from exc
+    now = _now()
+    await db.subscriptions.update_one({'org_id': user['org_id'], 'switch.gateway_subscription_id': switch['gateway_subscription_id']},
+                                      {'$set': {'switch': None}, '$push': _push_history(history_entry('switch.cancelled', plan(switch['plan'])['name'], at=now))})
+    await audit(user['org_id'], user['id'], 'billing.switch_cancelled', plan(switch['plan'])['name'])
+    return await subscription_out(user)
+
+
+@router.get('/bills', response_model=list[BillSummary])
+async def list_bills(user: dict = Depends(read_bills)):
+    return await platform_bills.list_for(user['org_id'])
+
+
+@router.get('/bills/{bill_id}', response_model=BillOut)
+async def get_bill(bill_id: str, user: dict = Depends(read_bills)):
+    bill = await platform_bills.find(user['org_id'], bill_id)
+    if not bill:
+        raise HTTPException(404, 'Bill not found')
+    return bill
+
+
 @router.post('/cancel', response_model=SubscriptionOut)
 async def cancel(user: dict = Depends(manage_billing)):
     now = _now()
@@ -178,7 +302,13 @@ async def cancel(user: dict = Depends(manage_billing)):
             await gw.cancel_subscription(autopay['gateway_subscription_id'], at_cycle_end=paid)
         except razorpay.GatewayError as exc:
             raise HTTPException(502, "Couldn't reach the payment provider. Nothing was cancelled — please try again.") from exc
+    switch = sub.get('switch') or {}
+    if switch.get('status') in SWITCH_OPEN:  # a waiting plan change would otherwise start charging later
+        await billing_tasks.queue(user['org_id'], 'cancel_subscription', {'subscription_id': switch['gateway_subscription_id'], 'at_cycle_end': False},
+                                  f'cancel:{switch["gateway_subscription_id"]}', now=now)
     update = {'status': 'cancelled', 'cancel_at_period_end': True, 'autopay.status': 'cancelled'} if paid else {'autopay.status': 'cancelled'}
+    if switch.get('status') in SWITCH_OPEN:
+        update['switch'] = None
     detail = f'Plan ends {format_date(state["access_until"])}' if paid and state['access_until'] else 'Autopay cancelled'
 
     async def apply(session):
@@ -220,18 +350,11 @@ async def razorpay_webhook(request: Request):
             await db.billing_events.delete_one({'event_id': event_id})  # let Razorpay's retry try again
             raise
     entity = ((payload.get('payload') or {}).get('subscription') or {}).get('entity') or {}
-    sub = await db.subscriptions.find_one({'autopay.gateway_subscription_id': entity.get('id')}, {'_id': 0}) if entity.get('id') else None
-    if not sub:
+    payment = ((payload.get('payload') or {}).get('payment') or {}).get('entity') or None
+    if not event.startswith('subscription.') or not entity.get('id'):
         return {'status': 'ignored'}
-    now = _now()
-    update = webhook_update(sub, event, entity, now)
-    if update is None:
-        return {'status': 'ignored'}
-
-    async def apply(session):
-        await db.subscriptions.update_one({'org_id': sub['org_id'], 'autopay.gateway_subscription_id': entity['id']},
-                                          {'$set': update, '$push': _push_history(history_entry(event, entity.get('status', ''), at=now))}, session=session)
-        await audit(sub['org_id'], None, f'billing.{event}', entity.get('status', ''), session=session)
-
-    await transaction(apply)
-    return {'status': 'ok'}
+    try:
+        return {'status': await billing_flow.apply_event(event, entity, payment, now=_now())}
+    except Exception:
+        await db.billing_events.delete_one({'event_id': event_id})  # let Razorpay's retry try again
+        raise

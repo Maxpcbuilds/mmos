@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pymongo import ReturnDocument
 
 from lib.audit import audit
-from lib import payments
+from lib import entitlements, payments
 from lib.db import db, transaction
 from lib.receivables import resolved_status, summarise, today_ist
 from lib.tenancy import manage_finance
@@ -101,6 +101,7 @@ async def create_invoice(body: InvoiceCreateIn, user: dict = Depends(manage_fina
     timestamp = _now()
 
     async def create(session):
+        await entitlements.ensure_room(user['org_id'], 'invoices_per_month', session=session)
         counter = await db.invoice_counters.find_one_and_update(
             {'org_id': user['org_id'], 'fy': fy},
             {'$inc': {'sequence': 1}, '$setOnInsert': {'created_at': timestamp}},

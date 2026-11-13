@@ -82,6 +82,19 @@ class RazorpayGateway:
     async def cancel_subscription(self, subscription_id: str, *, at_cycle_end: bool) -> dict:
         return await self._request('POST', f'/subscriptions/{subscription_id}/cancel', {'cancel_at_cycle_end': 1 if at_cycle_end else 0})
 
+    async def fetch_subscription(self, subscription_id: str) -> dict:
+        return await self._request('GET', f'/subscriptions/{subscription_id}')
+
+    async def subscription_invoices(self, subscription_id: str) -> list[dict]:
+        """Razorpay raises one invoice per subscription charge; each paid one carries payment_id and its billing period."""
+        return (await self._request('GET', f'/invoices?subscription_id={subscription_id}&count=100')).get('items', [])
+
+    async def refund_payment(self, payment_id: str, amount_paise: int, notes: dict) -> dict:
+        return await self._request('POST', f'/payments/{payment_id}/refund', {'amount': amount_paise, 'speed': 'normal', 'notes': notes})
+
+    async def payment_refunds(self, payment_id: str) -> list[dict]:
+        return (await self._request('GET', f'/payments/{payment_id}/refunds?count=100')).get('items', [])
+
     def checkout_signature_valid(self, payment_id: str, subscription_id: str, signature: str) -> bool:
         expected = _hmac_hex(self.key_secret, f'{payment_id}|{subscription_id}'.encode())
         return bool(signature) and hmac.compare_digest(expected, signature)

@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from lib import ai_gateway
+from lib import ai_gateway, entitlements
 from lib.ai_context import AGENTS, agent_allowed, build_context, system_prompt
 from lib.ai_provider import AIError, AINotConfigured, AIRejected, AIUnavailable, route_tier
 from lib.db import db
@@ -45,9 +45,14 @@ def _public(message: dict) -> dict:
     return {key: value for key, value in message.items() if key not in ('org_id', 'user_id')}
 
 
-def _require_agent(agent: str, user: dict) -> None:
+AGENT_FEATURES = {'finance': 'ai_specialists', 'customer': 'ai_specialists', 'sales': 'ai_sales'}
+
+
+async def _require_agent(agent: str, user: dict) -> None:
     if not agent_allowed(agent, user['role']):
         raise HTTPException(403, f'Your role does not include the {AGENTS[agent]["name"]}.')
+    if agent in AGENT_FEATURES:
+        await entitlements.ensure_feature(user['org_id'], AGENT_FEATURES[agent])
 
 
 @router.get('/usage', response_model=UsageOut)
@@ -58,7 +63,7 @@ async def usage(user: dict = Depends(get_current_user)):
 @router.get('/context', response_model=ContextOut)
 async def context(agent: AgentKey = Query('business'), user: dict = Depends(get_current_user)):
     """Exactly what the chosen agent would see for this user — shown in the UI for transparency."""
-    _require_agent(agent, user)
+    await _require_agent(agent, user)
     return await build_context(user, agent, await ai_gateway.plan_for(user['org_id']))
 
 
@@ -70,7 +75,7 @@ async def list_messages(user: dict = Depends(get_current_user)):
 
 @router.post('/messages', response_model=ChatReplyOut, status_code=201)
 async def send_message(body: ChatIn, user: dict = Depends(get_current_user)):
-    _require_agent(body.agent, user)
+    await _require_agent(body.agent, user)
     plan = await ai_gateway.plan_for(user['org_id'])
     business = await build_context(user, body.agent, plan)
     history = await db.ai_messages.find({'org_id': user['org_id'], 'user_id': user['id']}, {'_id': 0, 'author': 1, 'text': 1}).sort('at', -1).to_list(HISTORY_TURNS)
