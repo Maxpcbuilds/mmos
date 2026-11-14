@@ -1,17 +1,17 @@
-"""Automations: switch scheduled emails on/off, see exactly who the next run will email, preview the
-email, and read the delivery log. Owners and admins manage; accountants can look. Staff have no access
+"""Automations: switch scheduled emails and WhatsApp reminders on/off, see exactly who the next run will
+remind and how, preview the email, and read the delivery log. Owners and admins manage; accountants can look. Staff have no access
 (these screens show amounts owed)."""
 
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from lib import automations as auto
+from lib import automations as auto, whatsapp
 from lib.audit import audit
 from lib.billing import resolve
 from lib.db import db
 from lib.email import EMAIL_FROM_NAME
-from lib.plans import plan as plan_info
+from lib.plans import has_feature, minimum_plan, plan as plan_info
 from lib.tenancy import manage_business, require_roles
 from models.automations import (AutomationActivity, AutomationKey, AutomationList, AutomationOut, AutomationUpdate, DeliveryOut,
                                 EmailPreview, LastRun, RunOut, UpcomingReminder, UpcomingReminders)
@@ -35,7 +35,13 @@ def _run_summary(job: str, result: dict) -> str:
     parts = []
     reminders = result.get('payment_reminders')
     if reminders:
-        parts.append(reminders.get('paused') or f'{reminders.get("queued", 0)} reminder email(s) queued, {reminders.get("skipped_count", 0)} held back')
+        if reminders.get('paused'):
+            parts.append(reminders['paused'])
+        else:
+            sent = f'{reminders.get("queued", 0)} reminder email(s)'
+            if reminders.get('whatsapp_queued'):
+                sent += f' and {reminders["whatsapp_queued"]} WhatsApp reminder(s)'
+            parts.append(f'{sent} queued, {reminders.get("skipped_count", 0)} held back')
     if result.get('overdue_alerts'):
         parts.append(f'{result["overdue_alerts"]} overdue alert(s)')
     if result.get('follow_up_alerts'):
@@ -65,12 +71,15 @@ async def _item(org_id: str, spec: dict, plan_key: str, jobs: dict, now: datetim
     enabled = bool(job.get('enabled'))
     is_entitled = auto.entitled(plan_key, spec['key'])
     since = (now - timedelta(days=30)).isoformat()
-    base = {'org_id': org_id, 'channel': 'email', 'automation': spec['key'], 'created_at': {'$gte': since}}
-    contact = None
+    base = {'org_id': org_id, 'channel': {'$in': ['email', 'whatsapp']}, 'automation': spec['key'], 'created_at': {'$gte': since}}
+    contact, email_on, whatsapp_on, channel = None, True, False, spec['channel']
     if spec['key'] == 'payment_reminders':
         contact = (job.get('settings') or {}).get('contact_email') or await auto.default_contact_email(org_id)
+        email_on, whatsapp_on = auto.reminder_channels(job)
+        channel = {(True, True): 'Email and WhatsApp to your customers', (False, True): 'WhatsApp to your customers'}.get((email_on, whatsapp_on), channel)
     return AutomationOut(
-        **{k: spec[k] for k in ('key', 'name', 'description', 'schedule', 'channel', 'available')},
+        **{k: spec[k] for k in ('key', 'name', 'description', 'schedule', 'available')}, channel=channel,
+        email_on=email_on, whatsapp_on=whatsapp_on,
         required_plan=required, entitled=is_entitled, enabled=enabled,
         state='paused' if enabled and not is_entitled else 'on' if enabled else 'off',
         contact_email=contact,
@@ -109,8 +118,18 @@ async def update_automation(key: AutomationKey, body: AutomationUpdate, user: di
         if body.enabled and not contact:
             raise HTTPException(400, 'Add the email address customers should reply to.')
         settings['contact_email'] = str(contact).lower() if contact else ''
-    elif body.contact_email:
-        raise HTTPException(400, 'This automation has no contact email setting.')
+        if body.whatsapp:
+            if not auto.entitled(plan_key, 'payment_reminders') or not has_feature(plan_key, 'whatsapp_reminders'):
+                raise HTTPException(403, f'WhatsApp reminders need the {plan_info(minimum_plan("whatsapp_reminders"))["name"]} plan or higher.')
+            if not await whatsapp.account(user['org_id']):
+                raise HTTPException(400, 'Connect your WhatsApp number first.')
+        for channel in ('email', 'whatsapp'):
+            if getattr(body, channel) is not None:
+                settings[channel] = getattr(body, channel)
+        if not any(auto.reminder_channels({'settings': settings})):
+            raise HTTPException(400, 'Choose email, WhatsApp or both.')
+    elif body.contact_email or body.email is not None or body.whatsapp is not None:
+        raise HTTPException(400, 'This automation has no contact or channel settings.')
     update = {'enabled': body.enabled, 'settings': settings, 'updated_by': user['id'], 'updated_at': now.isoformat()}
     if body.enabled and not current.get('enabled'):
         update['enabled_at'] = now.isoformat()
@@ -175,11 +194,13 @@ async def preview_email(key: AutomationKey, user: dict = Depends(view_automation
 @router.get('/activity', response_model=AutomationActivity)
 async def activity(user: dict = Depends(view_automations)):
     rows = await db.notifications.find(
-        {'org_id': user['org_id'], 'channel': 'email', 'automation': {'$in': list(auto.AUTOMATION_KEYS)}},
-        {'_id': 0, 'html': 0}).sort('created_at', -1).limit(50).to_list(50)
-    deliveries = [DeliveryOut(id=r['id'], kind=r['kind'], automation=r.get('automation'), to=r['to'], subject=r['subject'], status=r['status'],
+        {'org_id': user['org_id'], 'channel': {'$in': ['email', 'whatsapp']}, 'automation': {'$in': list(auto.AUTOMATION_KEYS)}},
+        {'_id': 0, 'html': 0, 'params': 0}).sort('created_at', -1).limit(50).to_list(50)
+    deliveries = [DeliveryOut(id=r['id'], channel=r['channel'], kind=r['kind'], automation=r.get('automation'),
+                              to=whatsapp.masked(r['to']) if r['channel'] == 'whatsapp' else r['to'], subject=r['subject'], status=r['status'],
                               attempts=r.get('attempts', 0), detail=r.get('last_error'), created_at=r['created_at'], sent_at=r.get('sent_at'),
-                              next_attempt_at=_iso(r.get('next_attempt_at')) if r['status'] == 'queued' and r.get('attempts') else None)
+                              next_attempt_at=_iso(r.get('next_attempt_at')) if r['status'] == 'queued' and r.get('attempts') else None,
+                              wa_status=r.get('wa_status'))
                   for r in rows]
     runs = await db.automation_runs.find({'org_id': user['org_id']}, {'_id': 0}).sort('started_at', -1).limit(14).to_list(14)
     return AutomationActivity(deliveries=deliveries, runs=[

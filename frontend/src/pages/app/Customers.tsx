@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { Search, UserPlus, Phone, Mail, MapPin, Building2, CalendarClock, Info, Pencil, Trash2, Loader2 } from "lucide-react";
+import { Search, UserPlus, Phone, Mail, MapPin, Building2, CalendarClock, Info, Pencil, Trash2, Loader2, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -53,19 +53,21 @@ function validateForm(f: FormState): Record<string, string> {
   return er;
 }
 
-const toBody = (f: FormState): CustomerIn => ({
+const toBody = (f: FormState, whatsappOk: boolean): CustomerIn => ({
   name: f.name.trim(), contact_person: f.contact.trim(), email: f.email.trim(), phone: f.phone.replace(/\s/g, ""),
   city: f.city.trim(), state_code: f.state, gstin: f.gstin.trim() || null, segment: f.segment as Segment,
-  source: f.source.trim(), next_follow_up: f.followUp || null,
+  source: f.source.trim(), next_follow_up: f.followUp || null, whatsapp_ok: whatsappOk,
 });
 
 function CustomerFormDialog({ open, onOpenChange, editing, onSaved }: { open: boolean; onOpenChange: (v: boolean) => void; editing: CustomerOut | null; onSaved: (c: CustomerOut) => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState<FormState>(emptyForm);
+  const [whatsappOk, setWhatsappOk] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   useEffect(() => {
     if (open) {
       setF(editing ? toForm(editing) : emptyForm);
+      setWhatsappOk(editing?.whatsapp_ok ?? false);
       setErrors({});
     }
   }, [editing, open]);
@@ -86,7 +88,7 @@ function CustomerFormDialog({ open, onOpenChange, editing, onSaved }: { open: bo
     const er = validateForm(f);
     setErrors(er);
     if (Object.keys(er).length) return;
-    save.mutate(toBody(f));
+    save.mutate(toBody(f, whatsappOk));
   };
 
   return (
@@ -106,6 +108,16 @@ function CustomerFormDialog({ open, onOpenChange, editing, onSaved }: { open: bo
           <Field label="Mobile" htmlFor="c-phone" error={errors.phone}>
             <input id="c-phone" value={f.phone} inputMode="tel" onChange={(e) => set("phone")(e.target.value)} aria-invalid={!!errors.phone} className={inputCls} placeholder="98450 12345" data-testid="customer-phone-input" />
           </Field>
+          <label htmlFor="c-whatsapp" className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-neutral-800 bg-surface/60 p-3 text-sm text-neutral-200 sm:col-span-2">
+            <input id="c-whatsapp" type="checkbox" checked={whatsappOk} onChange={(e) => setWhatsappOk(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-mint-400" data-testid="customer-whatsapp-ok" />
+            <span>
+              This customer agreed to get WhatsApp messages from us
+              <span className="mt-0.5 block text-xs text-neutral-500">
+                Needed for automatic WhatsApp reminders. They can reply STOP at any time.
+                {editing?.whatsapp_opted_out_at && !editing.whatsapp_ok && <span className="text-amber-200/90" data-testid="customer-whatsapp-stopped"> They replied STOP on {formatDate(editing.whatsapp_opted_out_at)}: tick this only if they've agreed again.</span>}
+              </span>
+            </span>
+          </label>
           <Field label="Email" htmlFor="c-email" error={errors.email} className="sm:col-span-2">
             <input id="c-email" type="email" value={f.email} onChange={(e) => set("email")(e.target.value)} aria-invalid={!!errors.email} className={inputCls} data-testid="customer-email-input" />
           </Field>
@@ -241,6 +253,12 @@ function CustomerDetail({ customer, onClose, onEdit }: { customer: CustomerOut |
               <div className="flex flex-col gap-2.5 text-sm text-neutral-300">
                 <p className="flex items-center gap-2" data-testid="customer-detail-email"><Mail className="size-4 text-neutral-500" />{customer.email}</p>
                 <p className="flex items-center gap-2" data-testid="customer-detail-phone"><Phone className="size-4 text-neutral-500" />+91 {customer.phone.slice(0, 5)} {customer.phone.slice(5)}</p>
+                <p className="flex items-center gap-2" data-testid="customer-detail-whatsapp">
+                  <MessageCircle className="size-4 text-neutral-500" />
+                  {customer.whatsapp_ok ? <span>WhatsApp reminders: <span className="text-mint-300">agreed</span></span>
+                    : customer.whatsapp_opted_out_at ? <span>WhatsApp reminders: <span className="text-amber-200/90">replied STOP on {formatDate(customer.whatsapp_opted_out_at)}</span></span>
+                    : <span className="text-neutral-400">WhatsApp reminders: not agreed yet</span>}
+                </p>
                 <p className="flex items-center gap-2" data-testid="customer-detail-location"><MapPin className="size-4 text-neutral-500" />{location}</p>
                 <p className="flex items-center gap-2"><Building2 className="size-4 text-neutral-500" /><span className="font-mono text-xs">{customer.gstin ?? "Unregistered (no GSTIN)"}</span></p>
                 <p className="flex items-center gap-2" data-testid="customer-detail-followup"><CalendarClock className="size-4 text-neutral-500" />Next follow-up: {customer.next_follow_up ? formatDate(customer.next_follow_up) : "—"}</p>

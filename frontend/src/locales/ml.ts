@@ -344,7 +344,7 @@ const dict: Dict = {
   "When should we remind {name}?": "{name}-നെ എപ്പോൾ ഓർമ്മിപ്പിക്കണം?",
   "due {date}": "അവസാന തീയതി {date}",
   "On each date at 9:00 AM IST the customer gets a reminder email with a link to pay. Leave empty to use the standard schedule (3 days before, then 1, 7, 15 and 30 days after the due date).": "ഓരോ തീയതിയിലും രാവിലെ 9:00 IST-ന് ഉപഭോക്താവിന് പണമടയ്ക്കാനുള്ള ലിങ്കോടെ ഓർമ്മപ്പെടുത്തൽ ഇമെയിൽ ലഭിക്കും. സാധാരണ ഷെഡ്യൂൾ ഉപയോഗിക്കാൻ ഒഴിച്ചിടുക (അവസാന തീയതിക്ക് 3 ദിവസം മുമ്പ്, പിന്നീട് 1, 7, 15, 30 ദിവസങ്ങൾക്ക് ശേഷം).",
-  "Needs “Payment reminder emails” switched on in Automations. No emails are sent once the invoice is paid.": "ഓട്ടോമേഷനിൽ “Payment reminder emails” ഓണാക്കിയിരിക്കണം. ഇൻവോയ്സ് അടച്ചുകഴിഞ്ഞാൽ ഇമെയിലുകൾ അയയ്ക്കില്ല.",
+  "Needs “Payment reminders” switched on in Automations. No reminders are sent once the invoice is paid.": "ഓട്ടോമേഷനിൽ “Payment reminders” ഓണാക്കിയിരിക്കണം. ഇൻവോയ്സ് അടച്ചുകഴിഞ്ഞാൽ ഓർമ്മപ്പെടുത്തലുകൾ അയയ്ക്കില്ല.",
   "Saving…": "സേവ് ചെയ്യുന്നു…",
   "Save dates": "തീയതികൾ സേവ് ചെയ്യുക",
 
@@ -434,6 +434,8 @@ const dict: Dict = {
   "Sales analytics, forecasts & at-risk customers": "വിൽപ്പന വിശകലനം, പ്രവചനങ്ങൾ & നഷ്ടപ്പെടാൻ സാധ്യതയുള്ള ഉപഭോക്താക്കൾ",
   "Priority support": "മുൻഗണനാ പിന്തുണ",
   "Automatic payment reminder & thank-you emails": "ഓട്ടോമാറ്റിക് പേയ്മെന്റ് ഓർമ്മപ്പെടുത്തൽ & നന്ദി ഇമെയിലുകൾ",
+  "Automatic payment reminders on WhatsApp, from your own number": "നിങ്ങളുടെ സ്വന്തം നമ്പറിൽ നിന്ന് WhatsApp-ൽ ഓട്ടോമാറ്റിക് പേയ്മെന്റ് ഓർമ്മപ്പെടുത്തലുകൾ",
+  "WhatsApp reminders": "WhatsApp ഓർമ്മപ്പെടുത്തലുകൾ",
   "Online payments recorded automatically": "ഓൺലൈൻ പേയ്മെന്റുകൾ സ്വയം രേഖപ്പെടുത്തും",
   "Weekly business summary by email": "ഇമെയിലിൽ പ്രതിവാര ബിസിനസ് സംഗ്രഹം",
   "Tax invoice": "ടാക്സ് ഇൻവോയ്സ്",

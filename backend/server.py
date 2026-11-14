@@ -90,10 +90,10 @@ from routers import auth as auth_routes, customers as customer_routes, finance a
 from routers import analytics as analytics_routes, assistant as assistant_routes, billing as billing_routes, memberships, reminders as reminder_routes  # noqa: E402
 from routers import automations as automation_routes, notifications as notification_routes  # noqa: E402
 from routers import pay as pay_routes, payment_settings as payment_settings_routes, reports as report_routes  # noqa: E402
-from routers import platform as platform_routes, support as support_routes  # noqa: E402
+from routers import platform as platform_routes, support as support_routes, whatsapp as whatsapp_routes  # noqa: E402
 from routers import admin as admin_routes, admin_auth as admin_auth_routes, admin_support as admin_support_routes  # noqa: E402
 
-for router in (auth_routes.router, org_routes.router, customer_routes.router, finance_routes.router, reminder_routes.router, analytics_routes.router, assistant_routes.router, billing_routes.router, automation_routes.router, notification_routes.router, pay_routes.router, payment_settings_routes.router, report_routes.router, platform_routes.router, support_routes.router, memberships.router):
+for router in (auth_routes.router, org_routes.router, customer_routes.router, finance_routes.router, reminder_routes.router, analytics_routes.router, assistant_routes.router, billing_routes.router, automation_routes.router, notification_routes.router, pay_routes.router, payment_settings_routes.router, report_routes.router, platform_routes.router, support_routes.router, memberships.router, whatsapp_routes.router):
     api_router.include_router(router, prefix='/v1')
     api_router.include_router(router, include_in_schema=False)  # compatibility aliases; same protection
 

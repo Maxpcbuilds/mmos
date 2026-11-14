@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pymongo.errors import DuplicateKeyError
 
-from lib import billing_flow, billing_tasks, entitlements, payments, platform_bills, razorpay
+from lib import billing_flow, billing_tasks, entitlements, payments, platform_bills, razorpay, whatsapp
 from lib.audit import audit
 from lib.billing import SWITCH_OPEN, change_blocker, history_entry, resolve, switch_kind, trial_blocker, trial_document, unused_refund_paise
 from lib.db import db, transaction
@@ -73,7 +73,7 @@ async def subscription_out(user: dict) -> dict:
 @router.get('/plans', response_model=CatalogOut)
 async def plans():
     """Public: the same catalog drives Landing, Register and Settings."""
-    return catalog()
+    return catalog(whatsapp=whatsapp.available())
 
 
 @router.get('/subscription', response_model=SubscriptionOut)

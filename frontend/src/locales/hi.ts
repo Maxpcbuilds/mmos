@@ -344,7 +344,7 @@ const dict: Dict = {
   "When should we remind {name}?": "{name} को कब याद दिलाएँ?",
   "due {date}": "देय {date}",
   "On each date at 9:00 AM IST the customer gets a reminder email with a link to pay. Leave empty to use the standard schedule (3 days before, then 1, 7, 15 and 30 days after the due date).": "हर तारीख को सुबह 9:00 बजे IST पर ग्राहक को पेमेंट लिंक के साथ रिमाइंडर ईमेल मिलेगा। सामान्य शेड्यूल के लिए खाली छोड़ें (देय तिथि से 3 दिन पहले, फिर 1, 7, 15 और 30 दिन बाद)।",
-  "Needs “Payment reminder emails” switched on in Automations. No emails are sent once the invoice is paid.": "इसके लिए ऑटोमेशन में “Payment reminder emails” चालू होना चाहिए। इनवॉइस का पेमेंट होने के बाद कोई ईमेल नहीं जाता।",
+  "Needs “Payment reminders” switched on in Automations. No reminders are sent once the invoice is paid.": "इसके लिए ऑटोमेशन में “Payment reminders” चालू होना चाहिए। इनवॉइस का पेमेंट होने के बाद कोई रिमाइंडर नहीं जाता।",
   "Saving…": "सेव हो रहा है…",
   "Save dates": "तारीख़ें सेव करें",
 
@@ -434,6 +434,8 @@ const dict: Dict = {
   "Sales analytics, forecasts & at-risk customers": "बिक्री विश्लेषण, अनुमान और जोखिम वाले ग्राहक",
   "Priority support": "प्राथमिकता सहायता",
   "Automatic payment reminder & thank-you emails": "ऑटोमैटिक पेमेंट रिमाइंडर और धन्यवाद ईमेल",
+  "Automatic payment reminders on WhatsApp, from your own number": "आपके अपने नंबर से WhatsApp पर ऑटोमैटिक पेमेंट रिमाइंडर",
+  "WhatsApp reminders": "WhatsApp रिमाइंडर",
   "Online payments recorded automatically": "ऑनलाइन पेमेंट अपने-आप दर्ज",
   "Weekly business summary by email": "ईमेल पर हफ़्ते का बिज़नेस सारांश",
   "Tax invoice": "टैक्स इनवॉइस",

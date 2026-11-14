@@ -33,17 +33,17 @@ if (!hotReloadDisabled) {
 }
 
 // Production builds only: a Content-Security-Policy for the app's pages, so injected script can't run and
-// data can only go to our own API and Razorpay. (The dev server and Emergent's preview tools need inline
+// data can only go to our own API, Razorpay and Meta (WhatsApp sign-up). (The dev server and Emergent's preview tools need inline
 // scripts, so `vite dev` is left alone.) frame-ancestors can't be set from a <meta> tag; the API sends it.
 // If a new third-party service is added (fonts, analytics…), add its origin here or the browser blocks it.
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' https://checkout.razorpay.com",
+  "script-src 'self' https://checkout.razorpay.com https://connect.facebook.net",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.razorpay.com",
-  "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+  "connect-src 'self' https://*.razorpay.com https://*.facebook.com https://connect.facebook.net",
+  "frame-src https://api.razorpay.com https://checkout.razorpay.com https://*.facebook.com",
   "form-action 'self' https://api.razorpay.com",
   "object-src 'none'",
   "base-uri 'self'",

@@ -27,6 +27,8 @@ class AutomationOut(BaseModel):
     enabled: bool
     state: Literal['on', 'off', 'paused', 'unavailable']
     contact_email: Optional[str] = None
+    email_on: bool = True
+    whatsapp_on: bool = False
     next_run_at: Optional[str] = None
     last_run: Optional[LastRun] = None
     sent_30d: int = 0
@@ -44,6 +46,9 @@ class AutomationList(BaseModel):
 class AutomationUpdate(StrictInput):
     enabled: bool
     contact_email: Optional[EmailStr] = None
+    # Payment reminders only: which channels to use. None = leave as is.
+    email: Optional[bool] = None
+    whatsapp: Optional[bool] = None
 
 
 class UpcomingReminder(BaseModel):
@@ -57,6 +62,12 @@ class UpcomingReminder(BaseModel):
     will_send: bool
     reason: Optional[str] = None
     owner_date: bool = False
+    email_send: bool = False
+    email_reason: Optional[str] = None
+    whatsapp_used: bool = False
+    whatsapp_label: str = ''
+    whatsapp_send: bool = False
+    whatsapp_reason: Optional[str] = None
 
 
 class UpcomingReminders(BaseModel):
@@ -76,6 +87,7 @@ class EmailPreview(BaseModel):
 
 class DeliveryOut(BaseModel):
     id: str
+    channel: Literal['email', 'whatsapp'] = 'email'
     kind: str
     automation: Optional[str] = None
     to: str
@@ -86,6 +98,7 @@ class DeliveryOut(BaseModel):
     created_at: str
     sent_at: Optional[str] = None
     next_attempt_at: Optional[str] = None
+    wa_status: Optional[Literal['sent', 'delivered', 'read', 'failed']] = None
 
 
 class RunOut(BaseModel):

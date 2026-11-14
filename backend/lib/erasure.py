@@ -51,6 +51,7 @@ async def close_business(org_id: str, *, by: str, reason: str, now: datetime | N
         ('email_subscriptions', {'org_id': org_id}),
         ('payment_settings', {'org_id': org_id}),
         ('automation_jobs', {'org_id': org_id}),
+        ('whatsapp_accounts', {'org_id': org_id}),
         ('invitations', {'org_id': org_id}),
         ('memberships', {'org_id': org_id}),
     ):

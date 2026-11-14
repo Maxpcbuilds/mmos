@@ -24,6 +24,7 @@ export const SERVER_TEXT = [
   msg("Sales analytics, forecasts & at-risk customers"),
   msg("Priority support"),
   msg("Automatic payment reminder & thank-you emails"),
+  msg("Automatic payment reminders on WhatsApp, from your own number"),
   msg("Online payments recorded automatically"),
   msg("Weekly business summary by email"),
 

@@ -22,6 +22,8 @@ class CustomerIn(StrictInput):
     segment: Segment = "lead"
     source: str = Field(default="", max_length=60)
     next_follow_up: Optional[date] = None
+    # The customer agreed to get WhatsApp messages from this business (WhatsApp requires it). None = leave as is.
+    whatsapp_ok: Optional[bool] = None
 
     _gst = field_validator("gstin")(clean_gstin)
 
@@ -65,6 +67,8 @@ class CustomerOut(BaseModel):
     segment: Segment
     source: str
     next_follow_up: Optional[str] = None
+    whatsapp_ok: bool = False
+    whatsapp_opted_out_at: Optional[str] = None
     notes: list[CustomerNote] = []
     created_at: str
     updated_at: str

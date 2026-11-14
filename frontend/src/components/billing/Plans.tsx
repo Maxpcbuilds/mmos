@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Bot, Check, ChevronDown, Clock, FileText, Minus, Users, UserRound } from "lucide-react";
+import { Bot, Check, ChevronDown, Clock, FileText, MessageCircle, Minus, Users, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Catalog, PlanLimits, PlanOut } from "@/lib/billing";
 import { formatINR } from "@/lib/format";
@@ -9,6 +9,7 @@ import { msg, useT } from "@/lib/i18n";
 import type { Translate } from "@/lib/i18n";
 
 const limitText = (t: Translate, value: number | null) => (value == null ? t("Unlimited") : value.toLocaleString("en-IN"));
+const WHATSAPP_ROW = msg("WhatsApp reminders");
 const LIMIT_ROWS: { key: keyof PlanLimits; label: string; icon: LucideIcon; monthly?: boolean }[] = [
   { key: "users", label: msg("Team members"), icon: UserRound },
   { key: "customers", label: msg("Customers"), icon: Users },
@@ -98,6 +99,16 @@ export function PlanComparison({ catalog, current }: { catalog: Catalog; current
                   {catalog.plans.map((p) => <td key={p.key} className="px-3 py-2.5 text-center font-mono text-neutral-200">{limitText(t, p.limits[key])}</td>)}
                 </tr>
               ))}
+              {catalog.whatsapp_available && (
+                <tr className="border-b border-neutral-800/70" data-testid="plan-compare-whatsapp">
+                  <td className="px-4 py-2.5 text-neutral-300"><span className="inline-flex items-center gap-1.5"><MessageCircle className="size-3.5 text-neutral-500" />{t(WHATSAPP_ROW)} / {t("month")}</span></td>
+                  {catalog.plans.map((p) => (
+                    <td key={p.key} className="px-3 py-2.5 text-center font-mono text-neutral-200">
+                      {p.limits.whatsapp_per_month ? p.limits.whatsapp_per_month.toLocaleString("en-IN") : <Minus className="mx-auto size-4 text-neutral-600" aria-label={t("Not included")} />}
+                    </td>
+                  ))}
+                </tr>
+              )}
               {catalog.features.map((row) => (
                 <tr key={row.key} className="border-b border-neutral-800/70 last:border-0">
                   <td className="px-4 py-2.5 text-neutral-300">{t(row.label)}</td>

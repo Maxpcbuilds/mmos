@@ -125,6 +125,9 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([('channel', ASCENDING), ('status', ASCENDING), ('next_attempt_at', ASCENDING)], name='outbox'),
         IndexModel([('org_id', ASCENDING), ('user_id', ASCENDING), ('channel', ASCENDING), ('created_at', DESCENDING)], name='inbox'),
         IndexModel([('org_id', ASCENDING), ('channel', ASCENDING), ('automation', ASCENDING), ('created_at', DESCENDING)], name='org_delivery_log'),
+        # WhatsApp: delivery receipts find their message by Meta's id; the monthly allowance counts by month.
+        IndexModel([('provider_id', ASCENDING)], sparse=True, name='provider_id'),
+        IndexModel([('org_id', ASCENDING), ('channel', ASCENDING), ('month', ASCENDING), ('status', ASCENDING)], name='org_channel_month'),
     ],
     'notification_prefs': [IndexModel([('org_id', ASCENDING), ('user_id', ASCENDING)], unique=True, name='org_user_unique')],
     'email_subscriptions': [
@@ -140,6 +143,10 @@ INDEXES: dict[str, list[IndexModel]] = {
     # Getting paid (lib/payments.py)
     'payment_settings': [IndexModel([('org_id', ASCENDING)], unique=True, name='org_unique')],
     'online_accounts': [IndexModel([('org_id', ASCENDING)], unique=True, name='org_unique')],
+    # WhatsApp reminders (lib/whatsapp.py): one connected number per business, and a number belongs to one business.
+    'whatsapp_accounts': [IndexModel([('org_id', ASCENDING)], unique=True, name='org_unique'),
+                          IndexModel([('phone_number_id', ASCENDING)], unique=True, name='phone_number_unique'),
+                          IndexModel([('waba_id', ASCENDING)], name='waba')],
     'payment_claims': [
         IndexModel([('id', ASCENDING)], unique=True, name='id_unique'),
         IndexModel([('org_id', ASCENDING), ('created_at', DESCENDING)], name='org_created'),
@@ -207,6 +214,7 @@ async def initialize_database():
         'ai_messages': {'id': 'string', 'org_id': 'string', 'user_id': 'string', 'author': 'string', 'text': 'string'},
         'notifications': {'id': 'string', 'org_id': 'string', 'channel': 'string', 'created_at': 'string'},
         'automation_jobs': {'org_id': 'string', 'key': 'string', 'enabled': 'bool'},
+        'whatsapp_accounts': {'org_id': 'string', 'phone_number_id': 'string', 'waba_id': 'string', 'token_sealed': 'string', 'status': 'string'},
         'email_subscriptions': {'org_id': 'string', 'category': 'string', 'email': 'string', 'token': 'string'},
         'payment_claims': {'id': 'string', 'org_id': 'string', 'invoice_id': 'string', 'amount_paise': ['int', 'long'], 'status': 'string'},
         'online_payments': {'payment_id': 'string', 'org_id': 'string', 'invoice_id': 'string', 'amount_paise': ['int', 'long']},

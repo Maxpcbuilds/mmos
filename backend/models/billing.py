@@ -13,6 +13,7 @@ class PlanLimits(BaseModel):
     customers: Optional[int] = None
     invoices_per_month: Optional[int] = None
     ai_requests_per_month: int
+    whatsapp_per_month: int = 0
 
 
 class PlanOut(BaseModel):
@@ -42,6 +43,7 @@ class CatalogOut(BaseModel):
     trial_plan: PlanKey
     trial_days: int
     currency: Literal['INR'] = 'INR'
+    whatsapp_available: bool = False
 
 
 class GatewayInfo(BaseModel):

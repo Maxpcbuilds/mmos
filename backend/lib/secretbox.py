@@ -1,8 +1,9 @@
 """Encrypts small secrets at rest (authenticator secrets) with Fernet (AES-128-CBC + HMAC-SHA256).
 
-Two purposes, each with its own derived key, so one can never open the other's secrets:
+Three purposes, each with its own derived key, so one can never open another's secrets:
 - admin (the default): MAXIMUMOS staff in the admin console. Key: ADMIN_MFA_KEY, else JWT_SECRET.
 - user: business accounts' two-step sign-in (lib/user_mfa.py). Key: USER_MFA_KEY, else JWT_SECRET.
+- whatsapp: each business's WhatsApp access token and number PIN (lib/whatsapp.py). Key: WHATSAPP_TOKEN_KEY, else JWT_SECRET.
 Each key is stretched with HKDF and a purpose-specific label, so the database alone never reveals an
 authenticator secret. Rotating a key means those people set up their authenticator again (an admin can reset it).
 """
@@ -16,7 +17,8 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 PURPOSE = b'maximumos admin mfa v1'
 USER_PURPOSE = b'maximumos user mfa v1'
-_KEY_VARS = {PURPOSE: 'ADMIN_MFA_KEY', USER_PURPOSE: 'USER_MFA_KEY'}
+WHATSAPP_PURPOSE = b'maximumos whatsapp token v1'
+_KEY_VARS = {PURPOSE: 'ADMIN_MFA_KEY', USER_PURPOSE: 'USER_MFA_KEY', WHATSAPP_PURPOSE: 'WHATSAPP_TOKEN_KEY'}
 
 
 class SecretUnreadable(Exception):
@@ -26,7 +28,7 @@ class SecretUnreadable(Exception):
 def _fernet(env=os.environ, purpose: bytes = PURPOSE) -> Fernet:
     material = (env.get(_KEY_VARS[purpose]) or env.get('JWT_SECRET') or '').encode()
     if not material:  # HKDF stretches any secret; JWT_SECRET already protects every session
-        raise RuntimeError(f'Set {_KEY_VARS[purpose]} (or JWT_SECRET) to protect authenticator secrets')
+        raise RuntimeError(f'Set {_KEY_VARS[purpose]} (or JWT_SECRET) to protect stored secrets')
     key = HKDF(algorithm=hashes.SHA256(), length=32, salt=b'maximumos', info=purpose).derive(material)
     return Fernet(base64.urlsafe_b64encode(key))
 

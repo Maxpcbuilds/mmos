@@ -13,13 +13,13 @@ PAID_PLANS = ('starter', 'professional', 'business')
 
 PLANS = [
     {'key': 'free', 'name': 'Free', 'price_inr': 0, 'tagline': 'Run the basics, free forever', 'popular': False,
-     'limits': {'users': 1, 'customers': 25, 'invoices_per_month': 10, 'ai_requests_per_month': 25}},
+     'limits': {'users': 1, 'customers': 25, 'invoices_per_month': 10, 'ai_requests_per_month': 25, 'whatsapp_per_month': 0}},
     {'key': 'starter', 'name': 'Starter', 'price_inr': 299, 'tagline': 'For solo owners & freelancers', 'popular': False,
-     'limits': {'users': 2, 'customers': 500, 'invoices_per_month': None, 'ai_requests_per_month': 300}},
+     'limits': {'users': 2, 'customers': 500, 'invoices_per_month': None, 'ai_requests_per_month': 300, 'whatsapp_per_month': 100}},
     {'key': 'professional', 'name': 'Professional', 'price_inr': 599, 'tagline': 'For growing teams', 'popular': True,
-     'limits': {'users': 5, 'customers': None, 'invoices_per_month': None, 'ai_requests_per_month': 1000}},
+     'limits': {'users': 5, 'customers': None, 'invoices_per_month': None, 'ai_requests_per_month': 1000, 'whatsapp_per_month': 500}},
     {'key': 'business', 'name': 'Business', 'price_inr': 1199, 'tagline': 'For multi-team businesses', 'popular': False,
-     'limits': {'users': 15, 'customers': None, 'invoices_per_month': None, 'ai_requests_per_month': 3000}},
+     'limits': {'users': 15, 'customers': None, 'invoices_per_month': None, 'ai_requests_per_month': 3000, 'whatsapp_per_month': 2000}},
 ]
 
 # (key, label, {plan: value}) — one row of the comparison table.
@@ -36,11 +36,14 @@ FEATURES = [
     ('analytics', 'Sales analytics, forecasts & at-risk customers', {'free': False, 'starter': False, 'professional': True, 'business': True}),
     ('priority_support', 'Priority support', {'free': False, 'starter': False, 'professional': False, 'business': True}),
     ('email_reminders', 'Automatic payment reminder & thank-you emails', {'free': False, 'starter': True, 'professional': True, 'business': True}),
+    ('whatsapp_reminders', 'Automatic payment reminders on WhatsApp, from your own number', {'free': False, 'starter': True, 'professional': True, 'business': True}),
     ('online_payments', 'Online payments recorded automatically', {'free': False, 'starter': True, 'professional': True, 'business': True}),
     ('automations', 'Weekly business summary by email', {'free': False, 'starter': False, 'professional': True, 'business': True}),
 ]
 # Only list what works today. A 'soon' row is a promise to paying customers, so add one only when it is close to
-# shipping. WhatsApp automation (needs Meta Business verification) and advanced reports were removed for launch.
+# shipping. Advanced reports were removed for launch. WhatsApp reminders are listed only once WhatsApp is set up
+# on the server (catalog(whatsapp=...)), because they need MAXIMUMOS approved as a Meta Tech Provider first.
+WHATSAPP_FEATURES = frozenset({'whatsapp_reminders'})
 
 PLAN_KEYS = tuple(plan['key'] for plan in PLANS)
 AI_REQUESTS = {plan['key']: plan['limits']['ai_requests_per_month'] for plan in PLANS}
@@ -63,18 +66,22 @@ def plan(key: str) -> dict:
     return next(p for p in PLANS if p['key'] == key)
 
 
-def catalog() -> dict:
+def catalog(*, whatsapp: bool = True) -> dict:
+    """whatsapp=False hides WhatsApp reminders (and their monthly allowance) while the server can't send them."""
+    features = [row for row in FEATURES if whatsapp or row[0] not in WHATSAPP_FEATURES]
     plans = []
     for p in PLANS:
-        included = [label for _, label, values in FEATURES if values[p['key']] is True]
-        soon = [label for _, label, values in FEATURES if values[p['key']] == 'soon']
+        included = [label for _, label, values in features if values[p['key']] is True]
+        soon = [label for _, label, values in features if values[p['key']] == 'soon']
+        p = {**p, 'limits': {**p['limits'], 'whatsapp_per_month': p['limits']['whatsapp_per_month'] if whatsapp else 0}}
         plans.append({
             **p, 'price_paise': p['price_inr'] * 100, 'price_with_gst_paise': price_with_gst_paise(p['price_inr']),
             'included': included, 'coming_soon': soon, 'trial_days': TRIAL_DAYS if p['key'] == TRIAL_PLAN else 0,
         })
     return {
         'plans': plans,
-        'features': [{'key': key, 'label': label, 'values': values} for key, label, values in FEATURES],
+        'features': [{'key': key, 'label': label, 'values': values} for key, label, values in features],
+        'whatsapp_available': whatsapp,
         'gst_rate_pct': GST_RATE_PCT, 'trial_plan': TRIAL_PLAN, 'trial_days': TRIAL_DAYS, 'currency': 'INR',
     }
 
@@ -87,7 +94,7 @@ LIMIT_NOUNS = {'users': 'team members', 'customers': 'customers', 'invoices_per_
 FEATURE_NOUNS = {
     'analytics': ('Sales analytics, forecasts and at-risk customers', 'are'), 'ai_specialists': ('The AI Finance and Customer Managers', 'are'),
     'ai_sales': ('The AI Sales Analyst', 'is'), 'ai_reminders': ('AI-drafted payment reminders', 'are'), 'team_roles': ('Team members', 'are'),
-    'email_reminders': ('Automatic reminder emails', 'are'), 'automations': ('The weekly business summary', 'is'), 'online_payments': ('Online payments', 'are'),
+    'email_reminders': ('Automatic reminder emails', 'are'), 'whatsapp_reminders': ('Automatic WhatsApp reminders', 'are'), 'automations': ('The weekly business summary', 'is'), 'online_payments': ('Online payments', 'are'),
 }
 
 

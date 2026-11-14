@@ -112,6 +112,12 @@ const actionLabel: Record<string, string> = {
   "customer.created": "Customer added",
   "customer.updated": "Customer edited",
   "customer.deleted": "Customer deleted",
+  "customer.whatsapp_agreed": "Customer agreed to WhatsApp messages",
+  "customer.whatsapp_off": "WhatsApp messages turned off for a customer",
+  "customer.whatsapp_opt_out": "Customer replied STOP on WhatsApp",
+  "whatsapp.connected": "WhatsApp number connected",
+  "whatsapp.disconnected": "WhatsApp number disconnected",
+  "whatsapp.connect_failed": "WhatsApp connection didn't finish",
 };
 
 function ActivityLog() {

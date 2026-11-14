@@ -24,10 +24,14 @@ export interface CustomerIn {
   segment: Segment;
   source: string;
   next_follow_up: string | null;
+  /** The customer agreed to WhatsApp messages from this business (needed for WhatsApp reminders). Omit to leave unchanged. */
+  whatsapp_ok?: boolean;
 }
 
 export interface CustomerOut extends CustomerIn {
   id: string;
+  whatsapp_ok: boolean;
+  whatsapp_opted_out_at: string | null;
   notes: CustomerNote[];
   created_at: string;
   updated_at: string;

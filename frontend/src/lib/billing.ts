@@ -6,13 +6,13 @@ import { msg } from "./i18n";
 
 export type PlanKey = "free" | "starter" | "professional" | "business";
 export type PaidPlanKey = Exclude<PlanKey, "free">;
-export interface PlanLimits { users: number; customers: number | null; invoices_per_month: number | null; ai_requests_per_month: number; }
+export interface PlanLimits { users: number; customers: number | null; invoices_per_month: number | null; ai_requests_per_month: number; whatsapp_per_month: number; }
 export interface PlanOut {
   key: PlanKey; name: string; price_inr: number; price_paise: number; price_with_gst_paise: number; tagline: string; popular: boolean;
   limits: PlanLimits; included: string[]; coming_soon: string[]; trial_days: number;
 }
 export interface FeatureRow { key: string; label: string; values: Record<PlanKey, boolean | "soon">; }
-export interface Catalog { plans: PlanOut[]; features: FeatureRow[]; gst_rate_pct: number; trial_plan: PlanKey; trial_days: number; currency: "INR"; }
+export interface Catalog { plans: PlanOut[]; features: FeatureRow[]; gst_rate_pct: number; trial_plan: PlanKey; trial_days: number; currency: "INR"; whatsapp_available?: boolean; }
 export type Phase = "free" | "trial" | "trial_converting" | "activating" | "active" | "past_due" | "cancelled" | "complimentary";
 export interface SubscriptionOut {
   plan: PlanKey; plan_name: string; phase: Phase; limits: PlanLimits; trial_plan: PlanKey | null; trial_ends_at: string | null;

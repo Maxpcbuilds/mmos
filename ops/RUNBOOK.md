@@ -7,7 +7,8 @@ server; this file explains each item and what to do when something goes wrong.
 Contents: [1 Going live](#1-going-live) · [2 Settings reference](#2-settings-reference) · [3 Razorpay](#3-going-live-with-razorpay) ·
 [4 Email and DNS](#4-email-and-dns) · [5 Backups](#5-backups) · [6 Monitoring](#6-monitoring-and-alerts) ·
 [7 Incidents and data breaches](#7-incidents-and-data-breaches) · [8 Privacy requests](#8-privacy-requests) ·
-[9 Deploy and roll back](#9-deploy-and-roll-back) · [10 Rotating keys](#10-rotating-keys) · [11 Load testing](#11-load-testing)
+[9 Deploy and roll back](#9-deploy-and-roll-back) · [10 Rotating keys](#10-rotating-keys) · [11 Load testing](#11-load-testing) ·
+[12 WhatsApp reminders](#12-whatsapp-reminders-meta)
 
 ---
 
@@ -25,7 +26,8 @@ Do these in order. Each one appears on the Launch checklist.
 8. **Monitoring** (section 6): an outside uptime monitor and `ALERT_EMAILS`.
 9. **Email DNS** for your domain (section 4).
 10. **AI:** `GEMINI_API_KEY` is set; switch on billing for the key and set `GEMINI_BILLING=paid` before real customers (faster, and Google does not use the data for training).
-11. **Final check:** Launch checklist shows **Ready to launch? Yes**, then register a real account on the live site, buy Starter with a real card or UPI, check that the bill email arrives, and refund yourself from the admin console.
+11. **Optional: WhatsApp reminders** (section 12). Plans and the app show WhatsApp only once it is set up.
+12. **Final check:** Launch checklist shows **Ready to launch? Yes**, then register a real account on the live site, buy Starter with a real card or UPI, check that the bill email arrives, and refund yourself from the admin console.
 
 ---
 
@@ -39,6 +41,7 @@ Set these in **Emergent → your app → Environment variables**, never in code 
 | `MONGO_URL` 🔒, `DB_NAME` | Database connection (set up by Emergent; must be a replica set). |
 | `JWT_SECRET` 🔒 | Signs security tokens. ≥ 32 characters. Changing it signs everyone out. |
 | `ADMIN_MFA_KEY` 🔒 | Encrypts admins' authenticator secrets. Changing it means admins re-enrol. |
+| `USER_MFA_KEY` 🔒 | Encrypts business accounts' authenticator secrets (two-step sign-in). Changing it means they set it up again. |
 | `PLATFORM_ADMIN_BOOTSTRAP_EMAIL` | First super admin; ignored once an admin exists. Remove after use. |
 | `ADMIN_IP_ALLOWLIST` | Optional: comma-separated IPs/CIDRs allowed into `/admin`. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` 🔒, `RAZORPAY_WEBHOOK_SECRET` 🔒 | Payments (section 3). |
@@ -53,6 +56,8 @@ Set these in **Emergent → your app → Environment variables**, never in code 
 | `PLATFORM_GSTIN`, `PLATFORM_STATE_CODE`, `PLATFORM_SAC` (998314) | When registered for GST: bills become tax invoices. |
 | `PLATFORM_DOMAIN` | Optional: the domain to check SPF/DMARC on, if it differs from the app's. |
 | `SCHEDULER_ENABLED` | `false` stops background jobs (only for a read-only copy). |
+| `META_APP_ID`, `META_APP_SECRET` 🔒, `WHATSAPP_SIGNUP_CONFIG_ID`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN` 🔒 | WhatsApp reminders (section 12). Until all four are set, WhatsApp is hidden everywhere. |
+| `WHATSAPP_TOKEN_KEY` 🔒, `META_GRAPH_VERSION` | Encrypts each business's WhatsApp connection (falls back to `JWT_SECRET`). Graph API version, default `v23.0`. |
 
 ---
 
@@ -178,6 +183,8 @@ Reply on the ticket with what was done and what was kept and why. Both actions a
 | `BACKUP_KEY` | Older backups need the **old** key to restore. | Keep the old key in your password manager with its dates → set new → *Back up now*. |
 | Razorpay keys | None if done quickly. | Generate new keys in Razorpay → update both values → redeploy → revoke old keys. |
 | `RAZORPAY_WEBHOOK_SECRET` | Webhooks fail until both sides match. | Change in Razorpay and here at the same time. |
+| `WHATSAPP_TOKEN_KEY` | Every business must connect WhatsApp again; reminders go by email until they do. | Set → redeploy → tell businesses. |
+| `META_APP_SECRET` | WhatsApp webhooks (delivery receipts, STOP replies) fail until both sides match. | Reset in Meta → update here → redeploy. |
 | `GEMINI_API_KEY` | None. | Create a new key in Google AI Studio → set → redeploy → delete the old key. |
 | Storage keys | Backups fail until updated. | New token → update → *Back up now* → delete the old token. |
 
@@ -194,3 +201,40 @@ python ops/loadtest.py --base-url https://<preview host> --email test@… --pass
 ```
 
 It prints the median, 95th percentile and slowest time per request type, and any errors. 429s with `--write` and many users are the rate limit (300 changes a minute per person) working, not failures.
+
+---
+
+## 12. WhatsApp reminders (Meta)
+
+Businesses connect **their own** WhatsApp number from *Automations → WhatsApp reminders*; reminders then come from
+that number. For this, MAXIMUMOS must be a **Meta Tech Provider**. Meta bills each business directly for its
+messages, on the payment card it adds in Meta's sign-up; plans cap automatic WhatsApp reminders at 100 / 500 / 2,000
+a month (Starter / Professional / Business) so nobody gets a surprise bill.
+
+Meta changes these screens often: follow Meta's current *WhatsApp Cloud API → Embedded Signup* and *Tech Provider*
+guides, using the steps below as the checklist.
+
+1. **Business verification.** In Meta Business Suite (business.facebook.com), verify the MAXIMUMOS business with your
+   company documents and verify your domain.
+2. **App.** At developers.facebook.com create an app of type *Business* and add the **WhatsApp** product.
+   *App settings → Basic*: put the App ID in `META_APP_ID` and the App secret in `META_APP_SECRET`. **Never paste the
+   secret into chat or email.**
+3. **Tech Provider + App Review.** Complete Meta's Tech Provider onboarding and request advanced access to
+   `whatsapp_business_management` and `whatsapp_business_messaging`. Meta asks for a screen recording: connecting a
+   number in Automations and a reminder arriving on a phone.
+4. **Embedded Signup.** *Facebook Login for Business → Configurations*: create one from the WhatsApp Embedded Signup
+   template and put its Configuration ID in `WHATSAPP_SIGNUP_CONFIG_ID`. Add your domain to the allowed domains for
+   the JavaScript SDK.
+5. **Webhooks.** *WhatsApp → Configuration*: callback URL `https://<your domain>/api/v1/whatsapp/webhook`, verify
+   token = a long random string you also put in `WHATSAPP_WEBHOOK_VERIFY_TOKEN`. Subscribe to the fields `messages`
+   and `message_template_status_update`.
+6. **Keys.** Set `WHATSAPP_TOKEN_KEY` to another long random string, switch the app to **Live**, and redeploy.
+7. **Test with your own number:** connect it in Automations (*Use my WhatsApp Business app number* keeps the app
+   working on that phone), wait until the panel says *Meta approved your reminder message* (minutes to a day), tick
+   *agreed to WhatsApp messages* on a test customer with your personal mobile, switch on WhatsApp in *Payment
+   reminders*, and check the next 9:00 AM run (the delivery log shows Sent → Delivered → Read).
+
+What the app does on its own: submits the reminder template (`mx_payment_reminder_v1`, Utility, English) to each
+business's WhatsApp account when it connects; sends only to customers marked as agreed; turns WhatsApp off for a
+customer who replies STOP; removes a reminder from the invoice history if Meta reports it undelivered; and asks the
+owner to reconnect if Meta stops accepting the connection.

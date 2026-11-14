@@ -18,9 +18,10 @@ logger = logging.getLogger(__name__)
 
 SAFE_METHODS = frozenset({'GET', 'HEAD', 'OPTIONS'})
 # Server-to-server webhooks can't carry a browser CSRF token. Each path here MUST authenticate every
-# request itself (routers/billing.py verifies Razorpay's HMAC signature before reading the body).
-# Exact matches only — never prefixes.
-SIGNATURE_AUTHENTICATED_PATHS = frozenset({'/api/v1/billing/webhooks/razorpay', '/api/billing/webhooks/razorpay'})
+# request itself (routers/billing.py verifies Razorpay's HMAC signature, routers/whatsapp.py Meta's, before reading
+# the body). Exact matches only — never prefixes.
+SIGNATURE_AUTHENTICATED_PATHS = frozenset({'/api/v1/billing/webhooks/razorpay', '/api/billing/webhooks/razorpay',
+                                           '/api/v1/whatsapp/webhook', '/api/whatsapp/webhook'})
 SECURITY_RESPONSE_HEADERS = {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',

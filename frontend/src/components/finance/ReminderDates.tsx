@@ -55,7 +55,7 @@ export function ReminderDatesDialog({ invoice, today, onClose }: { invoice: Invo
           <DialogDescription>{invoice.number} · {t("due {date}", { date: formatDate(invoice.due_date) })}. {t("On each date at 9:00 AM IST the customer gets a reminder email with a link to pay. Leave empty to use the standard schedule (3 days before, then 1, 7, 15 and 30 days after the due date).")}</DialogDescription>
         </DialogHeader>
         <ReminderDatesInput dates={dates} onChange={setDates} min={today} testId="reminder-dates" />
-        <p className="text-xs text-neutral-500">{t("Needs “Payment reminder emails” switched on in Automations. No emails are sent once the invoice is paid.")}</p>
+        <p className="text-xs text-neutral-500">{t("Needs “Payment reminders” switched on in Automations. No reminders are sent once the invoice is paid.")}</p>
         {save.isError && <p className="text-xs text-red-300" data-testid="reminder-dates-error">{errorMessage(save.error)}</p>}
         <DialogFooter className="bg-transparent">
           <Button variant="outline" onClick={onClose}>{t("Cancel")}</Button>

@@ -1,9 +1,10 @@
-"""Notifications: one `notifications` collection is the email outbox, the delivery log and the in-app inbox.
+"""Notifications: one `notifications` collection is the email and WhatsApp outbox, the delivery log and the in-app inbox.
 
-Email: enqueue_email() stores the rendered message under a unique dedupe key, so the same reminder can
+Email and WhatsApp: enqueue_email() / enqueue_whatsapp() store the rendered message under a unique dedupe key, so the same reminder can
 never be queued twice. deliver_due() sends queued mail with retries (after 5 min, 30 min, 2 h; 4 attempts)
 and re-checks, right before sending, that the message is still wanted (invoice unpaid, recipient still
-subscribed, automation still on). Every outcome is recorded on the row.
+subscribed or still agreeing to WhatsApp, automation still on). Every outcome is recorded on the row. WhatsApp
+delivery receipts (delivered, read, failed) arrive later by webhook (lib/whatsapp.handle_webhook).
 
 In-app: notify_members() writes one row per member, honouring their role and preferences. Notification
 failures never break the request that triggered them.
@@ -18,6 +19,7 @@ from fastapi import HTTPException
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
+from lib import whatsapp
 from lib.db import db
 from lib.email import send_email
 from lib.automation_rules import CUSTOMER_CATEGORIES, ESSENTIAL, PREFERENCES, allowed_preferences
@@ -141,15 +143,49 @@ async def enqueue_email(org_id: str, *, kind: str, category: str, to: str, subje
     return row['id']
 
 
+async def enqueue_whatsapp(org_id: str, *, kind: str, category: str, to: str, summary: str, params: list[str], button: str, dedupe_key: str,
+                           automation: str | None = None, meta: dict | None = None, now: datetime | None = None) -> str | None:
+    """Queue one WhatsApp template message. Returns its id, or None when this dedupe key was already queued or sent."""
+    at = now or utcnow()
+    row = {
+        'id': str(uuid.uuid4()), 'org_id': org_id, 'channel': 'whatsapp', 'kind': kind, 'category': category, 'automation': automation,
+        'to': to, 'user_id': None, 'subject': summary, 'template': whatsapp.TEMPLATE_NAME, 'language': whatsapp.TEMPLATE_LANGUAGE,
+        'params': params, 'button': button, 'meta': meta or {}, 'month': whatsapp.month_key(at),
+        'status': 'queued', 'attempts': 0, 'next_attempt_at': at, 'last_error': None, 'provider_id': None, 'wa_status': None,
+        'dedupe_key': dedupe_key, 'created_at': at.isoformat(), 'sent_at': None,
+    }
+    try:
+        await db.notifications.insert_one(row)
+    except DuplicateKeyError:
+        return None
+    return row['id']
+
+
+async def _whatsapp_still_wanted(row: dict) -> str | None:
+    if not await whatsapp.ready(row['org_id']):
+        return 'WhatsApp was disconnected before sending'
+    customer_id = (row.get('meta') or {}).get('customer_id')
+    customer = await db.customers.find_one({'id': customer_id, 'org_id': row['org_id']}, {'_id': 0, 'whatsapp_ok': 1, 'phone': 1}) if customer_id else None
+    if not customer or not customer.get('whatsapp_ok'):
+        return 'Customer no longer agrees to WhatsApp messages'
+    if whatsapp.phone_to(customer.get('phone', '')) != row['to']:
+        return "Customer's mobile number changed before sending"
+    return None
+
+
 async def _still_wanted(row: dict) -> str | None:
-    """Reason to skip, or None when the email should still go out."""
+    """Reason to skip, or None when the message should still go out."""
     if row.get('org_id') and row['category'] not in ('billing', 'support') and await db.organizations.find_one({'id': row['org_id'], 'suspension': {'$ne': None}}, {'_id': 1}):
         return 'Business is suspended'
     if row.get('automation'):
         job = await db.automation_jobs.find_one({'org_id': row['org_id'], 'key': row['automation']}, {'_id': 0, 'enabled': 1})
         if not (job and job.get('enabled')):
             return 'Automation was switched off before sending'
-    if row['category'] in CUSTOMER_CATEGORIES and await is_unsubscribed(row['org_id'], row['category'], row['to']):
+    if row.get('channel') == 'whatsapp':
+        reason = await _whatsapp_still_wanted(row)
+        if reason:
+            return reason
+    elif row['category'] in CUSTOMER_CATEGORIES and await is_unsubscribed(row['org_id'], row['category'], row['to']):
         return 'Recipient unsubscribed'
     if row['category'] in PREFERENCES and row.get('user_id'):
         member = await db.memberships.find_one({'org_id': row['org_id'], 'user_id': row['user_id']}, {'_id': 0, 'role': 1})
@@ -166,13 +202,20 @@ async def _still_wanted(row: dict) -> str | None:
 async def _after_sent(row: dict, now: datetime) -> None:
     meta = row.get('meta') or {}
     if row['kind'] == 'payment_reminder' and meta.get('invoice_id'):
-        reminder = {'id': str(uuid.uuid4()), 'sent_on': today_ist().isoformat(), 'channel': 'email',
-                    'note': f'Automatic email ({meta.get("stage_label", "reminder")})', 'by_user_id': 'automation', 'at': now.isoformat()}
+        on_whatsapp = row.get('channel') == 'whatsapp'
+        # A WhatsApp reminder's history entry shares the message's id, so a later "failed" receipt can remove it.
+        reminder = {'id': row['id'] if on_whatsapp else str(uuid.uuid4()), 'sent_on': today_ist().isoformat(), 'channel': 'whatsapp' if on_whatsapp else 'email',
+                    'note': f'Automatic {"WhatsApp" if on_whatsapp else "email"} ({meta.get("stage_label", "reminder")})', 'by_user_id': 'automation', 'at': now.isoformat()}
         await db.invoices.update_one({'id': meta['invoice_id'], 'org_id': row['org_id']}, {'$push': {'reminders': reminder}})
 
 
 async def _failed_for_good(row: dict, error: str, now: datetime) -> None:
     if row['category'] not in CUSTOMER_CATEGORIES:
+        return
+    if row.get('channel') == 'whatsapp':
+        await safe_notify_members(row['org_id'], 'system', 'WhatsApp reminder failed',
+                                  f'Could not send WhatsApp to {whatsapp.masked(row["to"])} ({row["subject"][:80]}). {error}'[:240],
+                                  '/app/automations', dedupe=f'failed:{row["id"]}', now=now)
         return
     await safe_notify_members(row['org_id'], 'system', 'Reminder email failed',
                               f'Could not email {row["to"]} ({row["subject"][:80]}). Check the address. {error}'[:240],
@@ -184,6 +227,8 @@ async def deliver_one(row: dict, now: datetime) -> str:
     if skip:
         await db.notifications.update_one({'id': row['id']}, {'$set': {'status': 'skipped', 'last_error': skip, 'claimed_until': None}})
         return 'skipped'
+    if row.get('channel') == 'whatsapp':
+        return await _deliver_whatsapp(row, now)
     try:
         provider_id = await send_email(to=row['to'], subject=row['subject'], html=row['html'], from_name=row.get('from_name'))
     except ValueError as exc:  # failed our content-safety checks: retrying cannot help
@@ -204,12 +249,30 @@ async def deliver_one(row: dict, now: datetime) -> str:
     return 'sent'
 
 
+async def _deliver_whatsapp(row: dict, now: datetime) -> str:
+    try:
+        provider_id = await whatsapp.send(row)
+    except whatsapp.WhatsAppError as exc:
+        error = str(exc)[:300]
+        if exc.permanent or row['attempts'] >= MAX_ATTEMPTS:
+            await db.notifications.update_one({'id': row['id']}, {'$set': {'status': 'failed', 'last_error': error, 'claimed_until': None}})
+            await _failed_for_good(row, error if exc.permanent else 'Gave up after 4 attempts.', now)
+            return 'failed'
+        retry_at = now + RETRY_AFTER[row['attempts'] - 1]
+        await db.notifications.update_one({'id': row['id']}, {'$set': {'status': 'queued', 'last_error': error, 'next_attempt_at': retry_at, 'claimed_until': None}})
+        return 'retry'
+    await db.notifications.update_one({'id': row['id']}, {'$set': {'status': 'sent', 'provider_id': provider_id, 'wa_status': 'sent', 'sent_at': now.isoformat(),
+                                                                    'last_error': None, 'claimed_until': None}})
+    await _after_sent(row, now)
+    return 'sent'
+
+
 async def deliver_due(now: datetime | None = None, *, limit: int = DELIVERY_BATCH) -> dict[str, int]:
-    """Send queued emails whose time has come. Each row is claimed atomically, so two workers never send the same email."""
+    """Send queued emails and WhatsApp messages whose time has come. Each row is claimed atomically, so two workers never send the same email."""
     now = now or utcnow()
     counts: dict[str, int] = {}
     due = {'$or': [{'status': 'queued', 'next_attempt_at': {'$lte': now}}, {'status': 'sending', 'claimed_until': {'$lt': now}}]}
-    candidates = await db.notifications.find({'channel': 'email', **due}, {'_id': 0, 'id': 1}).sort('next_attempt_at', 1).limit(limit).to_list(limit)
+    candidates = await db.notifications.find({'channel': {'$in': ['email', 'whatsapp']}, **due}, {'_id': 0, 'id': 1}).sort('next_attempt_at', 1).limit(limit).to_list(limit)
     for candidate in candidates:
         # Conditional update = atomic claim: only one worker can move this row to 'sending'.
         claimed = await db.notifications.update_one({'id': candidate['id'], **due},
@@ -224,7 +287,7 @@ async def deliver_due(now: datetime | None = None, *, limit: int = DELIVERY_BATC
         try:
             outcome = await deliver_one(row, now)
         except Exception:  # noqa: BLE001 - keep the batch going; the lease lets a later tick retry
-            logger.exception('Email delivery crashed for %s', row['id'])
+            logger.exception('Delivery crashed for %s', row['id'])
             outcome = 'error'
         counts[outcome] = counts.get(outcome, 0) + 1
     return counts

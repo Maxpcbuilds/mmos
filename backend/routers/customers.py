@@ -23,6 +23,10 @@ def _payload(body: CustomerIn) -> dict:
     for k in ("name", "contact_person", "city", "source"):
         d[k] = d[k].strip()
     d["email"] = d["email"].lower()
+    if body.whatsapp_ok is None:
+        d.pop("whatsapp_ok")  # clients that don't show the WhatsApp choice never change it
+    elif body.whatsapp_ok:
+        d["whatsapp_opted_out_at"] = None  # the customer agreed again after replying STOP
     return d
 
 
@@ -41,11 +45,13 @@ async def list_customers(user: dict = Depends(read_customers)):
 @router.post("", response_model=CustomerOut, status_code=201)
 async def create_customer(body: CustomerIn, user: dict = Depends(manage_customers)):
     now = datetime.now(timezone.utc).isoformat()
-    doc = {"id": str(uuid.uuid4()), "org_id": user["org_id"], **_payload(body), "notes": [], "created_at": now, "updated_at": now}
+    doc = {"id": str(uuid.uuid4()), "org_id": user["org_id"], "whatsapp_ok": False, **_payload(body), "notes": [], "created_at": now, "updated_at": now}
     async def create(session):
         await entitlements.ensure_room(user["org_id"], "customers", session=session)
         await db.customers.insert_one(dict(doc), session=session)
         await audit(user["org_id"], user["id"], "customer.created", doc["name"], session=session)
+        if doc["whatsapp_ok"]:  # who recorded the customer's WhatsApp agreement, and when
+            await audit(user["org_id"], user["id"], "customer.whatsapp_agreed", doc["name"], session=session)
     await transaction(create)
     if doc["segment"] == "lead":
         source = f' · via {doc["source"]}' if doc.get("source") else ''
@@ -62,6 +68,7 @@ async def get_customer(customer_id: str, user: dict = Depends(manage_customers))
 @router.put("/{customer_id}", response_model=CustomerOut)
 async def update_customer(customer_id: str, body: CustomerIn, user: dict = Depends(manage_customers)):
     async def save(session):
+        before = await db.customers.find_one({"id": customer_id, "org_id": user["org_id"]}, {"_id": 0, "whatsapp_ok": 1}, session=session) or {}
         result = await db.customers.update_one(
             {"id": customer_id, "org_id": user["org_id"]},
             {"$set": {**_payload(body), "updated_at": datetime.now(timezone.utc).isoformat()}},
@@ -70,6 +77,9 @@ async def update_customer(customer_id: str, body: CustomerIn, user: dict = Depen
         if not result.matched_count:
             raise HTTPException(status_code=404, detail="Customer not found")
         await audit(user["org_id"], user["id"], "customer.updated", body.name, session=session)
+        if body.whatsapp_ok is not None and body.whatsapp_ok != bool(before.get("whatsapp_ok")):
+            action = "customer.whatsapp_agreed" if body.whatsapp_ok else "customer.whatsapp_off"
+            await audit(user["org_id"], user["id"], action, body.name, session=session)
     await transaction(save)
     return await _get_owned(customer_id, user["org_id"])
 

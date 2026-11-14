@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from pymongo.errors import DuplicateKeyError
 
-from lib import email_templates, notify, payments
+from lib import email_templates, notify, payments, whatsapp
 from lib.billing import resolve
 from lib.db import db
 from lib.email import EMAIL_FROM_NAME
@@ -34,8 +34,8 @@ QUIET_DAYS = 3
 RECENT_OVERDUE_DAYS = 3
 
 AUTOMATIONS = [
-    {'key': 'payment_reminders', 'name': 'Payment reminder emails', 'job': 'daily', 'feature': 'email_reminders', 'available': True,
-     'description': 'Emails your customer 3 days before an invoice is due, then 1, 7, 15 and 30 days after it becomes overdue, or on the dates you pick for an invoice. Every email links to a page where they can pay. Stops the moment the invoice is paid.',
+    {'key': 'payment_reminders', 'name': 'Payment reminders', 'job': 'daily', 'feature': 'email_reminders', 'available': True,
+     'description': 'Reminds your customer 3 days before an invoice is due, then 1, 7, 15 and 30 days after it becomes overdue, or on the dates you pick for an invoice. By email, and on WhatsApp from your own number once you connect it. Every reminder links to a page where they can pay. Stops the moment the invoice is paid.',
      'schedule': 'Daily at 9:00 AM IST', 'channel': 'Email to your customers'},
     {'key': 'payment_receipts', 'name': 'Thank-you emails', 'job': None, 'feature': 'email_reminders', 'available': True,
      'description': "When a payment is recorded (by you, confirmed from a customer's message, or paid online), the customer gets a thank-you email with the amount and any balance still due.",
@@ -43,7 +43,6 @@ AUTOMATIONS = [
     {'key': 'weekly_summary', 'name': 'Weekly business summary', 'job': 'weekly', 'feature': 'automations', 'available': True,
      'description': "Every Monday, owners, admins and accountants get last week's billing, collections, expenses and the oldest overdue invoices by email.",
      'schedule': 'Mondays at 9:00 AM IST', 'channel': 'Email to your team'},
-    # WhatsApp reminders come back (as 'available': False until live) once Meta approves the business account.
 ]
 AUTOMATION_KEYS = tuple(a['key'] for a in AUTOMATIONS if a['available'])
 
@@ -93,8 +92,41 @@ async def jobs_for(org_id: str) -> dict[str, dict]:
 
 # ---------- payment reminders ----------
 
-async def plan_payment_reminders(org_id: str, run_date: date) -> list[dict]:
-    """What the daily run on `run_date` would send: one row per invoice in a reminder stage it hasn't had yet."""
+def reminder_channels(job: dict | None) -> tuple[bool, bool]:
+    """(email, whatsapp) for the payment reminders automation. Email is on unless the owner turned it off."""
+    settings = (job or {}).get('settings') or {}
+    return settings.get('email', True) is not False, bool(settings.get('whatsapp'))
+
+
+async def whatsapp_state(org_id: str, now: datetime | None = None) -> dict:
+    """Can this business's reminders go out on WhatsApp right now, and how many more this month?"""
+    now = now or datetime.now(timezone.utc)
+    plan_key = await current_plan(org_id, now)
+    state = {'ready': False, 'reason': None, 'left': 0, 'allowance': whatsapp.allowance(plan_key)}
+    acct = await whatsapp.account(org_id)
+    template = ((acct or {}).get('template') or {}).get('status')
+    if not whatsapp.available():
+        state['reason'] = "WhatsApp isn't set up on MAXIMUMOS yet"
+    elif not has_feature(plan_key, 'whatsapp_reminders'):
+        state['reason'] = f'WhatsApp reminders need the {plan_info(minimum_plan("whatsapp_reminders"))["name"]} plan or higher'
+    elif not acct:
+        state['reason'] = 'Connect your WhatsApp number in Automations'
+    elif acct.get('status') != 'connected':
+        state['reason'] = 'Connect WhatsApp again in Automations'
+    elif template != 'approved':
+        state['reason'] = ("Meta is still reviewing your WhatsApp reminder message" if template == 'pending'
+                           else "Meta didn't approve your WhatsApp reminder message")
+    else:
+        state['ready'] = True
+        state['left'] = max(0, state['allowance'] - await whatsapp.used_this_month(org_id, now))
+    return state
+
+
+async def plan_payment_reminders(org_id: str, run_date: date, *, now: datetime | None = None) -> list[dict]:
+    """What the daily run on `run_date` would send: one row per invoice in a reminder stage it hasn't had yet,
+    with the email and the WhatsApp message decided separately."""
+    email_on, whatsapp_on = reminder_channels((await jobs_for(org_id)).get('payment_reminders'))
+    wa = await whatsapp_state(org_id, now) if whatsapp_on else None
     invoices = await db.invoices.find({'org_id': org_id, 'status': {'$ne': 'draft'}}, {'_id': 0, 'lines': 0}).to_list(None)
     candidates = []
     for invoice in invoices:
@@ -112,40 +144,71 @@ async def plan_payment_reminders(org_id: str, run_date: date) -> list[dict]:
             candidates.append((invoice, days, stage, f'reminder:{invoice["id"]}:{stage[1]}'))
     if not candidates:
         return []
-    done = await db.notifications.find({'org_id': org_id, 'dedupe_key': {'$in': [c[3] for c in candidates]}}, {'_id': 0, 'dedupe_key': 1}).to_list(None)
+    keys = [c[3] for c in candidates]
+    done = await db.notifications.find({'org_id': org_id, 'dedupe_key': {'$in': keys + [f'wa:{k}' for k in keys]}}, {'_id': 0, 'dedupe_key': 1}).to_list(None)
     done_keys = {row['dedupe_key'] for row in done}
     customer_ids = sorted({c[0]['customer_id'] for c in candidates})
-    contacts = {row['id']: row for row in await db.customers.find({'org_id': org_id, 'id': {'$in': customer_ids}}, {'_id': 0, 'id': 1, 'email': 1, 'contact_person': 1}).to_list(None)}
+    contacts = {row['id']: row for row in await db.customers.find(
+        {'org_id': org_id, 'id': {'$in': customer_ids}},
+        {'_id': 0, 'id': 1, 'email': 1, 'contact_person': 1, 'phone': 1, 'whatsapp_ok': 1, 'whatsapp_opted_out_at': 1}).to_list(None)}
     unsubscribed = await notify.unsubscribed_emails(org_id, 'payment_reminders')
 
     rows = []
     for invoice, days, stage, key in candidates:
-        if key in done_keys:
+        email_done, wa_done = key in done_keys, f'wa:{key}' in done_keys
+        if (not email_on or email_done) and (wa is None or wa_done):
             continue
         customer = contacts.get(invoice['customer_id'], {})
         email = (customer.get('email') or '').lower()
+        to = whatsapp.phone_to(customer.get('phone', ''))
         last = max((r['sent_on'] for r in invoice.get('reminders') or []), default=None)
-        reason = None
-        if not email:
-            reason = 'No email address on file for this customer'
-        elif email in unsubscribed:
-            reason = 'Customer unsubscribed from reminder emails'
-        elif stage[0] is not None and last and (run_date - date.fromisoformat(last)).days < QUIET_DAYS:
-            reason = f'Reminded on {format_date(last)}; waits {QUIET_DAYS} days between reminders'
+        quiet = None
+        if stage[0] is not None and last and (run_date - date.fromisoformat(last)).days < QUIET_DAYS:
+            quiet = f'Reminded on {format_date(last)}; waits {QUIET_DAYS} days between reminders'
+        email_send, email_reason = False, None
+        if email_on and not email_done:
+            if not email:
+                email_reason = 'No email address on file for this customer'
+            elif email in unsubscribed:
+                email_reason = 'Customer unsubscribed from reminder emails'
+            else:
+                email_reason = quiet
+            email_send = email_reason is None
+        wa_send, wa_reason = False, None
+        if wa is not None and not wa_done:
+            if not wa['ready']:
+                wa_reason = wa['reason']
+            elif not customer.get('whatsapp_ok'):
+                wa_reason = (f'Replied STOP on {format_date(customer["whatsapp_opted_out_at"])}' if customer.get('whatsapp_opted_out_at')
+                             else "Customer hasn't agreed to WhatsApp messages")
+            elif not to:
+                wa_reason = 'No mobile number on file for this customer'
+            else:
+                wa_reason = quiet
+            wa_send = wa_reason is None
         rows.append({
             'invoice_id': invoice['id'], 'number': invoice['number'], 'customer_id': invoice['customer_id'], 'customer_name': invoice['customer_name'],
             'contact_person': customer.get('contact_person', ''), 'email': email, 'due_date': invoice['due_date'], 'days_overdue': days,
             'total_paise': invoice['total_paise'], 'balance_paise': balance_paise(invoice), 'stage': stage[1], 'stage_label': stage[2],
-            'tone': stage[3], 'dedupe_key': key, 'will_send': reason is None, 'reason': reason, 'owner_date': stage[0] is None,
-            'pay_token': invoice.get('pay_token'), 'status': invoice['status'],
+            'tone': stage[3], 'dedupe_key': key, 'owner_date': stage[0] is None, 'pay_token': invoice.get('pay_token'), 'status': invoice['status'],
+            'email_send': email_send, 'email_reason': email_reason, 'whatsapp_used': wa is not None,
+            'whatsapp_to': to, 'whatsapp_label': whatsapp.masked(to) if to else '', 'whatsapp_send': wa_send, 'whatsapp_reason': wa_reason,
         })
     rows.sort(key=lambda r: (-r['days_overdue'], -r['balance_paise'], r['number']))
-    sending = 0
+    emails = messages = 0
     for row in rows:
-        if row['will_send']:
-            sending += 1
-            if sending > DAILY_REMINDER_CAP:
-                row['will_send'], row['reason'] = False, f'Over the daily limit of {DAILY_REMINDER_CAP} reminder emails; goes out on a later day'
+        if row['email_send']:
+            emails += 1
+            if emails > DAILY_REMINDER_CAP:
+                row['email_send'], row['email_reason'] = False, f'Over the daily limit of {DAILY_REMINDER_CAP} reminder emails; goes out on a later day'
+        if row['whatsapp_send']:
+            messages += 1
+            if messages > wa['left']:
+                row['whatsapp_send'], row['whatsapp_reason'] = False, f"This month's {wa['allowance']} WhatsApp reminders are used up"
+            elif messages > DAILY_REMINDER_CAP:
+                row['whatsapp_send'], row['whatsapp_reason'] = False, f'Over the daily limit of {DAILY_REMINDER_CAP} WhatsApp reminders; goes out on a later day'
+        row['will_send'] = row['email_send'] or row['whatsapp_send']
+        row['reason'] = None if row['will_send'] else (row['email_reason'] or row['whatsapp_reason'] or 'Already sent')
     return rows
 
 
@@ -177,22 +240,30 @@ async def default_contact_email(org_id: str) -> str:
 
 async def _send_payment_reminders(org: dict, job: dict, run_date: date, now: datetime) -> dict:
     contact = (job.get('settings') or {}).get('contact_email') or await default_contact_email(org['id'])
-    queued, skipped = 0, []
-    for row in await plan_payment_reminders(org['id'], run_date):
+    queued, messages, skipped = 0, 0, []
+    for row in await plan_payment_reminders(org['id'], run_date, now=now):
         if not row['will_send']:
             skipped.append({'number': row['number'], 'customer_name': row['customer_name'], 'reason': row['reason']})
             continue
-        token = await notify.subscription_token(org['id'], 'payment_reminders', row['email'])
         pay_token = await payments.ensure_pay_token({'id': row['invoice_id'], 'org_id': org['id'], 'status': row['status'], 'pay_token': row['pay_token']})
-        subject, html = await render_payment_reminder(org, row, contact, token=token, pay_token=pay_token)
-        created = await notify.enqueue_email(
-            org['id'], kind='payment_reminder', category='payment_reminders', automation='payment_reminders', to=row['email'],
-            subject=subject, html=html, dedupe_key=row['dedupe_key'], from_name=f'{org["name"]} via {EMAIL_FROM_NAME}',
-            meta={'invoice_id': row['invoice_id'], 'customer_id': row['customer_id'], 'stage': row['stage'], 'stage_label': row['stage_label'], 'number': row['number']},
-            now=now,
-        )
-        queued += 1 if created else 0
-    return {'queued': queued, 'skipped_count': len(skipped), 'skipped': skipped[:20]}
+        meta = {'invoice_id': row['invoice_id'], 'customer_id': row['customer_id'], 'stage': row['stage'], 'stage_label': row['stage_label'], 'number': row['number']}
+        if row['email_send']:
+            token = await notify.subscription_token(org['id'], 'payment_reminders', row['email'])
+            subject, html = await render_payment_reminder(org, row, contact, token=token, pay_token=pay_token)
+            created = await notify.enqueue_email(
+                org['id'], kind='payment_reminder', category='payment_reminders', automation='payment_reminders', to=row['email'],
+                subject=subject, html=html, dedupe_key=row['dedupe_key'], from_name=f'{org["name"]} via {EMAIL_FROM_NAME}', meta=meta, now=now,
+            )
+            queued += 1 if created else 0
+        if row['whatsapp_send'] and pay_token:
+            created = await notify.enqueue_whatsapp(
+                org['id'], kind='payment_reminder', category='payment_reminders', automation='payment_reminders', to=row['whatsapp_to'],
+                summary=f'Payment reminder · {row["number"]} · {format_inr(row["balance_paise"])} · {row["stage_label"]}',
+                params=whatsapp.reminder_params(reminder_facts(row, '', org['name'])), button=pay_token,
+                dedupe_key=f'wa:{row["dedupe_key"]}', meta=meta, now=now,
+            )
+            messages += 1 if created else 0
+    return {'queued': queued, 'whatsapp_queued': messages, 'skipped_count': len(skipped), 'skipped': skipped[:20]}
 
 
 # ---------- weekly summary ----------
