@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { Brain, IndianRupee, Users, LineChart, Workflow, FlaskConical, Clock } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -9,11 +8,11 @@ import type { AgentKey, InvoiceStatus, Segment } from "@/lib/demo-data";
 export function Logo({ className, to = "/" }: { className?: string; to?: string }) {
   return (
     <Link to={to} data-testid="brand-logo-link" className={cn("flex items-center gap-2.5 group", className)}>
-      <span className="relative grid size-8 place-items-center rounded-lg bg-gradient-to-br from-sky-400 to-violet-500 shadow-[0_0_18px_rgba(56,189,248,0.25)]">
-        <span className="font-heading text-[15px] font-bold text-[#0B0F19]">M</span>
+      <span className="relative grid size-8 place-items-center rounded-[10px] bg-gradient-to-br from-mint-300 to-mint-500 shadow-[0_0_20px_rgba(61,219,170,0.28)]">
+        <span className="font-heading text-[15px] font-bold text-canvas">M</span>
       </span>
-      <span className="font-heading text-[17px] font-semibold tracking-[0.14em] text-slate-100">
-        MAXIMUM<span className="text-sky-400">OS</span>
+      <span className="font-heading text-[17px] font-semibold tracking-[0.14em] text-white">
+        MAXIMUM<span className="text-mint-400">OS</span>
       </span>
     </Link>
   );
@@ -24,7 +23,7 @@ export function DemoBadge({ className, compact }: { className?: string; compact?
     <span
       data-testid="demo-mode-badge"
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-indigo-600/70 bg-[#1E1B4B] px-2.5 py-1 font-mono text-[11px] font-medium text-indigo-200 whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border border-sky-600/70 bg-sky-950 px-2.5 py-1 font-mono text-[11px] font-medium text-sky-200 whitespace-nowrap",
         className,
       )}
     >
@@ -39,7 +38,7 @@ export function PhaseTag({ phase, label, className }: { phase: number | string; 
     <span
       data-testid={`phase-tag-${String(phase).replace(/\W+/g, "-")}`}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-amber-900/80 bg-[#18181B] px-2 py-0.5 font-mono text-[10.5px] font-medium text-amber-300 whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-full border border-amber-900/80 bg-neutral-900 px-2 py-0.5 font-mono text-[10.5px] font-medium text-amber-300 whitespace-nowrap",
         className,
       )}
     >
@@ -51,10 +50,10 @@ export function PhaseTag({ phase, label, className }: { phase: number | string; 
 
 const statusStyles: Record<InvoiceStatus, string> = {
   paid: "bg-emerald-500/10 text-emerald-300 border-emerald-500/30",
-  partial: "bg-sky-500/10 text-sky-300 border-sky-500/30",
+  partial: "bg-violet-500/10 text-violet-300 border-violet-500/30",
   overdue: "bg-red-500/10 text-red-300 border-red-500/30",
-  draft: "bg-slate-500/10 text-slate-300 border-slate-500/30",
-  sent: "bg-violet-500/10 text-violet-300 border-violet-500/30",
+  draft: "bg-neutral-500/10 text-neutral-300 border-neutral-500/30",
+  sent: "bg-sky-500/10 text-sky-300 border-sky-500/30",
 };
 const statusLabel: Record<InvoiceStatus, string> = {
   paid: "Paid",
@@ -75,7 +74,7 @@ const segStyles: Record<Segment, string> = {
   retainer: "bg-sky-500/10 text-sky-300 border-sky-500/30",
   project: "bg-violet-500/10 text-violet-300 border-violet-500/30",
   lead: "bg-amber-500/10 text-amber-300 border-amber-500/30",
-  inactive: "bg-slate-500/10 text-slate-400 border-slate-500/30",
+  inactive: "bg-neutral-500/10 text-neutral-400 border-neutral-500/30",
 };
 export function SegmentBadge({ segment }: { segment: Segment }) {
   return (
@@ -84,8 +83,8 @@ export function SegmentBadge({ segment }: { segment: Segment }) {
 }
 
 export const agentMeta: Record<AgentKey, { icon: LucideIcon; color: string; bg: string }> = {
-  business: { icon: Brain, color: "text-sky-300", bg: "bg-sky-500/10 border-sky-500/30" },
-  finance: { icon: IndianRupee, color: "text-emerald-300", bg: "bg-emerald-500/10 border-emerald-500/30" },
+  business: { icon: Brain, color: "text-mint-300", bg: "bg-mint-500/10 border-mint-500/30" },
+  finance: { icon: IndianRupee, color: "text-sky-300", bg: "bg-sky-500/10 border-sky-500/30" },
   customer: { icon: Users, color: "text-violet-300", bg: "bg-violet-500/10 border-violet-500/30" },
   sales: { icon: LineChart, color: "text-amber-300", bg: "bg-amber-500/10 border-amber-500/30" },
   automation: { icon: Workflow, color: "text-rose-300", bg: "bg-rose-500/10 border-rose-500/30" },
@@ -106,8 +105,8 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow: 
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p className="eyebrow mb-2">{eyebrow}</p>
-        <h1 data-testid="page-title" className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-50">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-sm text-slate-400">{description}</p>}
+        <h1 data-testid="page-title" className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-50">{title}</h1>
+        {description && <p className="mt-1.5 max-w-2xl text-sm text-neutral-400">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -126,60 +125,31 @@ export function PanelTitle({ title, sub, right }: { title: string; sub?: string;
   return (
     <div className="mb-4 flex items-start justify-between gap-3">
       <div>
-        <h3 className="text-base font-semibold text-slate-100">{title}</h3>
-        {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
+        <h3 className="text-base font-semibold text-neutral-100">{title}</h3>
+        {sub && <p className="mt-0.5 text-xs text-neutral-500">{sub}</p>}
       </div>
       {right}
     </div>
   );
 }
 
-export function StatCard({ label, value, delta, tone = "neutral", icon: Icon, testId, hint }: {
-  label: string;
-  value: string;
-  delta?: string;
-  tone?: "up" | "down" | "neutral" | "warn";
-  icon: LucideIcon;
-  testId: string;
-  hint?: string;
-}) {
-  const toneCls = { up: "text-emerald-300", down: "text-red-300", neutral: "text-slate-400", warn: "text-amber-300" }[tone];
-  return (
-    <motion.div
-      variants={fadeUp}
-      data-testid={testId}
-      className="panel panel-hover relative overflow-hidden p-5"
-    >
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-slate-400">{label}</p>
-        <span className="grid size-8 place-items-center rounded-lg border border-slate-700/60 bg-slate-800/50">
-          <Icon className="size-4 text-sky-300" />
-        </span>
-      </div>
-      <p className="mt-3 font-mono text-2xl font-semibold tracking-tight text-white" data-testid={`${testId}-value`}>{value}</p>
-      <div className="mt-1.5 flex items-center gap-2 text-xs">
-        {delta && <span className={toneCls}>{delta}</span>}
-        {hint && <span className="text-slate-500">{hint}</span>}
-      </div>
-    </motion.div>
-  );
-}
 
+// Quick and short, so content never feels like it is waiting on an animation.
 export const fadeUp = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" as const } },
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.22, ease: "easeOut" as const } },
 };
-export const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
+export const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.035 } } };
 
 export function ChartTooltipBox({ title, rows }: { title?: string; rows: { label: string; value: string; color?: string }[] }) {
   return (
-    <div className="rounded-lg border border-slate-700 bg-[#0F172A]/95 px-3 py-2 text-xs shadow-xl backdrop-blur">
-      {title && <p className="mb-1 font-medium text-slate-200">{title}</p>}
+    <div className="rounded-lg border border-neutral-700 bg-sunken px-3 py-2 text-xs shadow-xl">
+      {title && <p className="mb-1 font-medium text-neutral-200">{title}</p>}
       {rows.map((r) => (
-        <p key={r.label} className="flex items-center gap-2 text-slate-300">
+        <p key={r.label} className="flex items-center gap-2 text-neutral-300">
           {r.color && <span className="size-2 rounded-full" style={{ background: r.color }} />}
-          <span className="text-slate-400">{r.label}</span>
-          <span className="ml-auto font-mono text-slate-100">{r.value}</span>
+          <span className="text-neutral-400">{r.label}</span>
+          <span className="ml-auto font-mono text-neutral-100">{r.value}</span>
         </p>
       ))}
     </div>
@@ -188,17 +158,19 @@ export function ChartTooltipBox({ title, rows }: { title?: string; rows: { label
 
 export function SampleNote({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
-    <p data-testid={testId} className="flex items-center gap-1.5 text-[11px] text-slate-500">
-      <FlaskConical className="size-3 text-indigo-300" /> {children}
+    <p data-testid={testId} className="flex items-center gap-1.5 text-[11px] text-neutral-500">
+      <FlaskConical className="size-3 text-sky-300" /> {children}
     </p>
   );
 }
 
+/** Chart series colours. Each pair drawn together (billed+collected, billed+expenses, billed+forecast) passes the
+ *  colour-blind and lightness checks on the dark surface; don't swap in the bright brand mint (too light for marks). */
 export const chartColors = {
-  revenue: "#38BDF8",
-  profit: "#34D399",
-  expense: "#F87171",
-  forecast: "#A78BFA",
-  grid: "#1E293B",
-  axis: "#64748B",
+  revenue: "#1DAA82",
+  profit: "#3987E5",
+  expense: "#D95926",
+  forecast: "#9085E9",
+  grid: "#232727",
+  axis: "#737373",
 };

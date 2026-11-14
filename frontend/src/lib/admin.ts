@@ -5,18 +5,30 @@ import { ApiError } from "./api";
 
 const BASE = "/api/admin";
 
+// Fetched once and reused (see lib/api.ts): a refused token gets a 403 before any work is done, and the
+// request is retried once with a fresh one.
+let adminToken: string | null = null;
+
 async function adminCsrf(): Promise<string> {
+  if (adminToken) return adminToken;
   const res = await fetch(`${BASE}/auth/csrf`, { credentials: "same-origin" });
   if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
-  return (await res.json()).token as string;
+  adminToken = (await res.json()).token as string;
+  return adminToken;
 }
 
-async function adminRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function adminRequest<T>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
   const headers: Record<string, string> = body === undefined ? {} : { "Content-Type": "application/json" };
-  if (!["GET", "HEAD", "OPTIONS"].includes(method)) headers["X-CSRF-Token"] = await adminCsrf();
+  const write = !["GET", "HEAD", "OPTIONS"].includes(method);
+  if (write) headers["X-CSRF-Token"] = await adminCsrf();
   const res = await fetch(`${BASE}${path}`, { method, headers, credentials: "same-origin", body: body === undefined ? undefined : JSON.stringify(body) });
   if (!res.ok) {
     const errBody = await res.json().catch(() => null);
+    const detail = (errBody as { detail?: unknown } | null)?.detail;
+    if (write && !retried && res.status === 403 && typeof detail === "string" && detail.startsWith("Security token")) {
+      adminToken = null;
+      return adminRequest<T>(method, path, body, true);
+    }
     const onConsole = window.location.pathname.startsWith("/admin") && !window.location.pathname.startsWith("/admin/login");
     if (res.status === 401 && onConsole && !path.startsWith("/auth/")) window.location.replace("/admin/login?expired=1");
     throw new ApiError(res.status, errBody);

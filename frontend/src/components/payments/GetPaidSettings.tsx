@@ -42,7 +42,7 @@ function HowCustomersPay({ settings }: { settings: PaymentSettingsOut }) {
       <PanelTitle title="How customers pay you" sub="Shown on each invoice's payment page, linked from every reminder. Free on every plan." />
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
         <div>
-          <p className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-200"><Smartphone className="size-4 text-sky-300" /> UPI (recommended)</p>
+          <p className="mb-2 flex items-center gap-2 text-sm font-medium text-neutral-200"><Smartphone className="size-4 text-mint-300" /> UPI (recommended)</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Business UPI ID" htmlFor="upi-id" hint="Customers get a QR code and a 'Pay with UPI app' button with the amount filled in.">
               <input id="upi-id" value={form.upi_id} onChange={(e) => set("upi_id")(e.target.value)} disabled={disabled} className={cn(inputCls, "font-mono")} placeholder="yourbusiness@okhdfcbank" data-testid="get-paid-upi" />
@@ -54,8 +54,8 @@ function HowCustomersPay({ settings }: { settings: PaymentSettingsOut }) {
         </div>
         <div>
           <div className="mb-2 flex items-center justify-between gap-3">
-            <p className="flex items-center gap-2 text-sm font-medium text-slate-200"><Landmark className="size-4 text-sky-300" /> Bank transfer</p>
-            <label className="flex items-center gap-2 text-xs text-slate-400">
+            <p className="flex items-center gap-2 text-sm font-medium text-neutral-200"><Landmark className="size-4 text-mint-300" /> Bank transfer</p>
+            <label className="flex items-center gap-2 text-xs text-neutral-400">
               Show on payment page
               <Switch checked={form.show_bank} onCheckedChange={(v: boolean) => set("show_bank")(v)} disabled={disabled} data-testid="get-paid-show-bank" aria-label="Show bank details on the payment page" />
             </label>
@@ -67,10 +67,10 @@ function HowCustomersPay({ settings }: { settings: PaymentSettingsOut }) {
             <Field label="Bank (optional)" htmlFor="bank-bank"><input id="bank-bank" value={form.bank_name} onChange={(e) => set("bank_name")(e.target.value)} disabled={disabled} className={inputCls} placeholder="HDFC Bank" data-testid="get-paid-bank-bank" /></Field>
           </div>
         </div>
-        <p className="flex gap-2 text-xs text-slate-500"><Info className="mt-0.5 size-3.5 shrink-0" />UPI and bank payments go straight to you, with no fees from MAXIMUMOS. Customers tap "I've paid" and you confirm in Finance → Confirm payments, because only your bank can see the money arrive.</p>
+        <p className="flex gap-2 text-xs text-neutral-500"><Info className="mt-0.5 size-3.5 shrink-0" />UPI and bank payments go straight to you, with no fees from MAXIMUMOS. Customers tap "I've paid" and you confirm in Finance → Confirm payments, because only your bank can see the money arrive.</p>
         {settings.can_edit ? (
-          <div><Button type="submit" disabled={save.isPending} className="bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="get-paid-save">{save.isPending ? "Saving…" : "Save payment details"}</Button></div>
-        ) : <p className="text-xs text-slate-500">Only owners and admins can change these.</p>}
+          <div><Button type="submit" disabled={save.isPending} className="bg-mint-400 text-canvas hover:bg-mint-300" data-testid="get-paid-save">{save.isPending ? "Saving…" : "Save payment details"}</Button></div>
+        ) : <p className="text-xs text-neutral-500">Only owners and admins can change these.</p>}
       </form>
     </Panel>
   );
@@ -111,20 +111,20 @@ function OnlineSignup({ settings }: { settings: PaymentSettingsOut }) {
         <Field label="State" htmlFor="online-state_code"><SimpleSelect id="online-state_code" value={form.state_code} onChange={(v) => set("state_code")(v)} options={indianStates} placeholder="Choose a state" testId="online-state_code" /></Field>
         {text("postal_code", "PIN code", { inputMode: "numeric", maxLength: 6 })}
       </div>
-      <div className="rounded-xl border border-slate-800 p-3">
-        <p className="mb-2 text-xs font-medium text-slate-300">Where online payments are paid out</p>
+      <div className="rounded-xl border border-neutral-800 p-3">
+        <p className="mb-2 text-xs font-medium text-neutral-300">Where online payments are paid out</p>
         <div className="grid gap-3 sm:grid-cols-3">
           {text("beneficiary_name", "Account holder name")}
           {text("account_number", "Account number", { inputMode: "numeric", className: cn(inputCls, "font-mono") })}
           {text("ifsc", "IFSC", { maxLength: 11, className: cn(inputCls, "font-mono uppercase") })}
         </div>
       </div>
-      <label className="flex items-start gap-2.5 text-xs text-slate-400">
+      <label className="flex items-start gap-2.5 text-xs text-neutral-400">
         <Checkbox checked={form.accept_terms} onCheckedChange={(v) => set("accept_terms")(v === true)} className="mt-0.5" data-testid="online-accept" />
         I agree that MAXIMUMOS sets up a Razorpay account for this business, and that Razorpay verifies these details and deducts its fee (about 2% + GST) from each online payment.
       </label>
       {send.isError && <p className="text-xs text-red-300" data-testid="online-error">{errorMessage(send.error)}</p>}
-      <div><Button type="submit" disabled={send.isPending || !form.accept_terms} className="gap-2 bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="online-submit"><CreditCard className="size-4" />{send.isPending ? "Setting up…" : "Turn on online payments"}</Button></div>
+      <div><Button type="submit" disabled={send.isPending || !form.accept_terms} className="gap-2 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="online-submit"><CreditCard className="size-4" />{send.isPending ? "Setting up…" : "Turn on online payments"}</Button></div>
     </form>
   );
 }
@@ -135,10 +135,10 @@ function OnlinePayments({ settings }: { settings: PaymentSettingsOut }) {
   return (
     <Panel testId="get-paid-online">
       <PanelTitle title="Online payments, recorded automatically" sub={`"Pay now" with UPI, cards or net banking. Each payment is marked against the invoice the moment it's made.`} />
-      <ul className="mb-4 grid gap-2 text-sm text-slate-400 sm:grid-cols-3">
-        <li className="rounded-lg border border-slate-800 p-3"><b className="block text-slate-200">No Razorpay sign-up</b>You enter your details once, here.</li>
-        <li className="rounded-lg border border-slate-800 p-3"><b className="block text-slate-200">Recorded for you</b>Payment, receipt email and the fee as an expense.</li>
-        <li className="rounded-lg border border-slate-800 p-3"><b className="block text-slate-200">About 2% + GST</b>Razorpay's fee, deducted per payment. Money reaches your bank in about 2 working days.</li>
+      <ul className="mb-4 grid gap-2 text-sm text-neutral-400 sm:grid-cols-3">
+        <li className="rounded-lg border border-neutral-800 p-3"><b className="block text-neutral-200">No Razorpay sign-up</b>You enter your details once, here.</li>
+        <li className="rounded-lg border border-neutral-800 p-3"><b className="block text-neutral-200">Recorded for you</b>Payment, receipt email and the fee as an expense.</li>
+        <li className="rounded-lg border border-neutral-800 p-3"><b className="block text-neutral-200">About 2% + GST</b>Razorpay's fee, deducted per payment. Money reaches your bank in about 2 working days.</li>
       </ul>
       {online.status === "activated" ? (
         <p className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.06] p-3 text-sm text-emerald-100" data-testid="online-active">
@@ -146,17 +146,17 @@ function OnlinePayments({ settings }: { settings: PaymentSettingsOut }) {
           {online.mode === "simulated" && <span className="text-amber-200"> (local preview: simulated)</span>}
         </p>
       ) : online.status !== "not_started" && online.status !== "failed" ? (
-        <p className="rounded-lg border border-sky-500/30 bg-sky-500/[0.06] p-3 text-sm text-sky-100" data-testid="online-pending">{ONLINE_STATUS_LABEL[online.status]}{online.requested_at && ` · requested ${formatDate(online.requested_at)}`}. UPI and bank transfer keep working meanwhile.</p>
+        <p className="rounded-lg border border-mint-500/30 bg-mint-500/[0.06] p-3 text-sm text-mint-100" data-testid="online-pending">{ONLINE_STATUS_LABEL[online.status]}{online.requested_at && ` · requested ${formatDate(online.requested_at)}`}. UPI and bank transfer keep working meanwhile.</p>
       ) : !online.available ? (
-        <p className="rounded-lg border border-slate-800 p-3 text-sm text-slate-400" data-testid="online-unavailable">Online payments are being switched on for MAXIMUMOS. Until then, customers pay by UPI or bank transfer and you confirm with one click.</p>
+        <p className="rounded-lg border border-neutral-800 p-3 text-sm text-neutral-400" data-testid="online-unavailable">Online payments are being switched on for MAXIMUMOS. Until then, customers pay by UPI or bank transfer and you confirm with one click.</p>
       ) : !online.entitled ? (
-        <p className="rounded-lg border border-violet-500/30 bg-violet-500/[0.07] p-3 text-sm text-violet-100" data-testid="online-upgrade">Included in {online.required_plan} and higher plans. <Link to="/app/settings?tab=billing" className="font-medium underline-offset-2 hover:underline">See plans</Link></p>
+        <p className="rounded-lg border border-teal-500/30 bg-teal-500/[0.07] p-3 text-sm text-teal-100" data-testid="online-upgrade">Included in {online.required_plan} and higher plans. <Link to="/app/settings?tab=billing" className="font-medium underline-offset-2 hover:underline">See plans</Link></p>
       ) : !settings.can_manage_online ? (
-        <p className="rounded-lg border border-slate-800 p-3 text-sm text-slate-400">Only the business owner can turn on online payments.</p>
+        <p className="rounded-lg border border-neutral-800 p-3 text-sm text-neutral-400">Only the business owner can turn on online payments.</p>
       ) : (
         <>
           {online.status === "failed" && online.error && <p className="mb-3 text-xs text-red-300" data-testid="online-failed">Last attempt failed: {online.error}</p>}
-          {open ? <OnlineSignup settings={settings} /> : <Button onClick={() => setOpen(true)} className="gap-2 bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="online-start"><CreditCard className="size-4" /> Set up online payments</Button>}
+          {open ? <OnlineSignup settings={settings} /> : <Button onClick={() => setOpen(true)} className="gap-2 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="online-start"><CreditCard className="size-4" /> Set up online payments</Button>}
         </>
       )}
     </Panel>
@@ -165,8 +165,8 @@ function OnlinePayments({ settings }: { settings: PaymentSettingsOut }) {
 
 export function GetPaidSettings() {
   const settings = usePaymentSettings();
-  if (settings.isError) return <Panel testId="get-paid-error"><p className="text-sm text-slate-400">{errorMessage(settings.error)}</p></Panel>;
-  if (!settings.data) return <Panel testId="get-paid-loading"><p className="text-sm text-slate-400">Loading…</p></Panel>;
+  if (settings.isError) return <Panel testId="get-paid-error"><p className="text-sm text-neutral-400">{errorMessage(settings.error)}</p></Panel>;
+  if (!settings.data) return <Panel testId="get-paid-loading"><p className="text-sm text-neutral-400">Loading…</p></Panel>;
   return (
     <div className="flex flex-col gap-4">
       <HowCustomersPay key={settings.data.upi_id + settings.data.bank_account_number} settings={settings.data} />

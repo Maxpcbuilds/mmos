@@ -31,7 +31,7 @@ const AGENT_FEATURE: Partial<Record<AgentKey, string>> = { finance: "ai_speciali
 
 function LockBadge({ feature }: { feature: string }) {
   const planName = useRequiredPlanName(feature);
-  return <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300"><Lock className="size-2.5" /> {planName ?? "Upgrade"}</span>;
+  return <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-300"><Lock className="size-2.5" /> {planName ?? "Upgrade"}</span>;
 }
 const timeFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -40,15 +40,15 @@ const markdownComponents: Components = {
   p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
   ul: ({ children }) => <ul className="mb-2 list-disc space-y-1 pl-5 last:mb-0">{children}</ul>,
   ol: ({ children }) => <ol className="mb-2 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
-  strong: ({ children }) => <strong className="font-semibold text-slate-100">{children}</strong>,
-  a: ({ children }) => <span className="text-sky-300">{children}</span>,
-  h1: ({ children }) => <p className="mb-1.5 font-semibold text-slate-100">{children}</p>,
-  h2: ({ children }) => <p className="mb-1.5 font-semibold text-slate-100">{children}</p>,
-  h3: ({ children }) => <p className="mb-1.5 font-semibold text-slate-100">{children}</p>,
-  code: ({ children }) => <code className="rounded bg-slate-800 px-1 font-mono text-xs text-slate-200">{children}</code>,
+  strong: ({ children }) => <strong className="font-semibold text-neutral-100">{children}</strong>,
+  a: ({ children }) => <span className="text-mint-300">{children}</span>,
+  h1: ({ children }) => <p className="mb-1.5 font-semibold text-neutral-100">{children}</p>,
+  h2: ({ children }) => <p className="mb-1.5 font-semibold text-neutral-100">{children}</p>,
+  h3: ({ children }) => <p className="mb-1.5 font-semibold text-neutral-100">{children}</p>,
+  code: ({ children }) => <code className="rounded bg-neutral-800 px-1 font-mono text-xs text-neutral-200">{children}</code>,
   table: ({ children }) => <div className="mb-2 overflow-x-auto"><table className="w-full text-xs">{children}</table></div>,
-  th: ({ children }) => <th className="border-b border-slate-700 px-2 py-1 text-left font-medium text-slate-300">{children}</th>,
-  td: ({ children }) => <td className="border-b border-slate-800 px-2 py-1">{children}</td>,
+  th: ({ children }) => <th className="border-b border-neutral-700 px-2 py-1 text-left font-medium text-neutral-300">{children}</th>,
+  td: ({ children }) => <td className="border-b border-neutral-800 px-2 py-1">{children}</td>,
 };
 
 function UsagePanel({ usage }: { usage: AIUsage | undefined }) {
@@ -56,17 +56,17 @@ function UsagePanel({ usage }: { usage: AIUsage | undefined }) {
   return (
     <Panel testId="ai-usage-meter">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-slate-100">AI usage</p>
-        <span className="text-[11px] text-slate-500">{usage?.period_label ?? "…"}</span>
+        <p className="text-sm font-medium text-neutral-100">AI usage</p>
+        <span className="text-[11px] text-neutral-500">{usage?.period_label ?? "…"}</span>
       </div>
       <p className="mt-3 font-mono text-xl text-white" data-testid="ai-usage-value">
-        {usage?.requests_used ?? 0}<span className="text-sm text-slate-500"> / {usage?.requests_limit ?? "—"} requests</span>
+        {usage?.requests_used ?? 0}<span className="text-sm text-neutral-500"> / {usage?.requests_limit ?? "—"} requests</span>
       </p>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
-        <motion.div initial={meterInitial} animate={{ width: `${pct}%` }} transition={meterTransition} className={cn("h-full rounded-full bg-gradient-to-r", pct >= 90 ? "from-amber-400 to-red-400" : "from-sky-400 to-violet-400")} />
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-800">
+        <motion.div initial={meterInitial} animate={{ width: `${pct}%` }} transition={meterTransition} className={cn("h-full rounded-full bg-gradient-to-r", pct >= 90 ? "from-amber-400 to-red-400" : "from-mint-400 to-teal-400")} />
       </div>
       {usage && (
-        <div className="mt-3 flex flex-col gap-1 text-[11px] text-slate-500" data-testid="ai-usage-details">
+        <div className="mt-3 flex flex-col gap-1 text-[11px] text-neutral-500" data-testid="ai-usage-details">
           <p><span className="capitalize">{usage.plan}</span> plan · resets {formatDate(usage.resets_on)}</p>
           <p className="font-mono">{usage.input_tokens.toLocaleString("en-IN")} in · {usage.output_tokens.toLocaleString("en-IN")} out tokens</p>
           <p data-testid="ai-usage-cost">
@@ -81,8 +81,8 @@ function UsagePanel({ usage }: { usage: AIUsage | undefined }) {
 function PrivacyPanel({ usage }: { usage: AIUsage | undefined }) {
   return (
     <Panel testId="ai-privacy-panel" className="p-4">
-      <p className="flex items-center gap-1.5 text-sm font-medium text-slate-100"><ShieldCheck className="size-4 text-emerald-300" /> What the AI receives</p>
-      <p className="mt-2 text-xs leading-relaxed text-slate-400">Only a short summary your role can already see: totals calculated by MAXIMUMOS, invoice numbers and customer names. Phone numbers, emails, GSTINs, addresses and notes are never sent.</p>
+      <p className="flex items-center gap-1.5 text-sm font-medium text-neutral-100"><ShieldCheck className="size-4 text-emerald-300" /> What the AI receives</p>
+      <p className="mt-2 text-xs leading-relaxed text-neutral-400">Only a short summary your role can already see: totals calculated by MAXIMUMOS, invoice numbers and customer names. Phone numbers, emails, GSTINs, addresses and notes are never sent.</p>
       {usage?.billing === "free" && (
         <p className="mt-2 text-xs leading-relaxed text-amber-300/90" data-testid="ai-free-tier-notice">Free Gemini tier: Google may use prompts and responses to improve its products.</p>
       )}
@@ -93,22 +93,22 @@ function PrivacyPanel({ usage }: { usage: AIUsage | undefined }) {
 function ContextPreview({ agent }: { agent: AgentKey }) {
   const { data, isPending, isError, error } = useAgentContext(agent, true);
   return (
-    <div className="max-h-72 overflow-y-auto border-b border-slate-800 bg-[#0B0F19]/70 px-5 py-4 text-xs" data-testid="ai-context-preview">
-      <p className="mb-3 text-slate-400">This is exactly what the {agentName(agent)} receives with your next question{data ? ` (as of ${formatDate(data.as_of)})` : ""}.</p>
-      {isPending && <p className="text-slate-500">Loading…</p>}
+    <div className="max-h-72 overflow-y-auto border-b border-neutral-800 bg-canvas/70 px-5 py-4 text-xs" data-testid="ai-context-preview">
+      <p className="mb-3 text-neutral-400">This is exactly what the {agentName(agent)} receives with your next question{data ? ` (as of ${formatDate(data.as_of)})` : ""}.</p>
+      {isPending && <p className="text-neutral-500">Loading…</p>}
       {isError && <p className="text-red-300">{errorMessage(error)}</p>}
       {data && (
         <div className="grid gap-3 sm:grid-cols-2">
           {data.sections.map((section) => (
             <div key={section.key} data-testid={`ai-context-section-${section.key}`}>
-              <p className="mb-1 font-medium text-slate-200">{section.title}</p>
-              <ul className="space-y-0.5 text-slate-400">{section.facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
+              <p className="mb-1 font-medium text-neutral-200">{section.title}</p>
+              <ul className="space-y-0.5 text-neutral-400">{section.facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
             </div>
           ))}
           {data.withheld.length > 0 && (
             <div data-testid="ai-context-withheld">
-              <p className="mb-1 flex items-center gap-1 font-medium text-slate-200"><Lock className="size-3" /> Not shared for your role</p>
-              <ul className="space-y-0.5 text-slate-500">{data.withheld.map((item) => <li key={item.key}>{item.title}</li>)}</ul>
+              <p className="mb-1 flex items-center gap-1 font-medium text-neutral-200"><Lock className="size-3" /> Not shared for your role</p>
+              <ul className="space-y-0.5 text-neutral-500">{data.withheld.map((item) => <li key={item.key}>{item.title}</li>)}</ul>
             </div>
           )}
         </div>
@@ -122,12 +122,12 @@ function MessageBubble({ message, me }: { message: ChatMessage; me: MeOut }) {
   return (
     <motion.div initial={messageInitial} animate={messageVisible} transition={messageTransition} className={cn("flex gap-3", isUser && "flex-row-reverse")} data-testid={`chat-message-${message.id}`} data-author={message.author}>
       {isUser
-        ? <span className="grid size-8 shrink-0 place-items-center rounded-full bg-slate-800 text-[11px] font-semibold text-slate-200">{initials(me.user.name)}</span>
+        ? <span className="grid size-8 shrink-0 place-items-center rounded-full bg-neutral-800 text-[11px] font-semibold text-neutral-200">{initials(me.user.name)}</span>
         : <AgentIcon agent={message.agent} className="size-8" />}
-      <div className={cn("max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[78%]", isUser ? "whitespace-pre-line rounded-tr-sm bg-sky-500/15 text-slate-100" : "rounded-tl-sm border border-slate-800 bg-[#0F172A] text-slate-300")}>
+      <div className={cn("max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[78%]", isUser ? "whitespace-pre-line rounded-tr-sm bg-mint-500/15 text-neutral-100" : "rounded-tl-sm border border-neutral-800 bg-sunken text-neutral-300")}>
         {!isUser && <p className={cn("mb-1 text-[11px] font-medium", agentMeta[message.agent].color)}>{agentName(message.agent)}</p>}
         {isUser ? message.text : <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{message.text}</Markdown>}
-        <p className="mt-1.5 text-[10px] text-slate-500">{timeFormat.format(new Date(message.at))}</p>
+        <p className="mt-1.5 text-[10px] text-neutral-500">{timeFormat.format(new Date(message.at))}</p>
       </div>
     </motion.div>
   );
@@ -148,22 +148,22 @@ function AgentPicker({ agents, active, onSelect, isLocked }: { agents: AgentDef[
             data-locked={isLocked(a.key)}
             className={cn(
               "flex min-w-[190px] items-center gap-3 rounded-xl border p-2.5 text-left transition-colors duration-200 lg:min-w-0",
-              active === a.key ? "border-sky-500/40 bg-sky-500/[0.07]" : "border-transparent hover:bg-slate-800/50",
+              active === a.key ? "border-mint-500/40 bg-mint-500/[0.07]" : "border-transparent hover:bg-neutral-800/50",
             )}
           >
             <AgentIcon agent={a.key} />
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-slate-100">{a.name}</p>
-              <p className="truncate text-[11px] text-slate-500">{a.skills.join(" · ")}</p>
+              <p className="truncate text-sm font-medium text-neutral-100">{a.name}</p>
+              <p className="truncate text-[11px] text-neutral-500">{a.skills.join(" · ")}</p>
             </div>
             {isLocked(a.key) && AGENT_FEATURE[a.key] && <LockBadge feature={AGENT_FEATURE[a.key]!} />}
           </button>
         ))}
-        <div className="flex min-w-[190px] items-center gap-3 rounded-xl border border-dashed border-slate-800 p-2.5 opacity-70 lg:min-w-0" data-testid="agent-select-automation" aria-disabled="true">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-700 bg-slate-800/40"><Workflow className="size-4 text-slate-400" /></span>
+        <div className="flex min-w-[190px] items-center gap-3 rounded-xl border border-dashed border-neutral-800 p-2.5 opacity-70 lg:min-w-0" data-testid="agent-select-automation" aria-disabled="true">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-neutral-700 bg-neutral-800/40"><Workflow className="size-4 text-neutral-400" /></span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-slate-300">Automation Agent</p>
-            <Link to="/app/automations" className="mt-0.5 block text-[11px] text-sky-300 hover:text-sky-200" data-testid="agent-automation-link">Runs in Automations</Link>
+            <p className="truncate text-sm font-medium text-neutral-300">Automation Agent</p>
+            <Link to="/app/automations" className="mt-0.5 block text-[11px] text-mint-300 hover:text-mint-200" data-testid="agent-automation-link">Runs in Automations</Link>
           </div>
         </div>
       </div>
@@ -179,7 +179,7 @@ function ChatNotice({ usage }: { usage: AIUsage | undefined }) {
         <PlugZap className="mt-0.5 size-4 shrink-0 text-amber-300" />
         <div>
           <p className="font-medium text-amber-200">The AI isn't connected on this server yet</p>
-          <p className="mt-1 text-xs text-slate-400">The platform operator needs to add a Gemini API key (GEMINI_API_KEY) to the backend environment and restart it. Everything else in MAXIMUMOS keeps working.</p>
+          <p className="mt-1 text-xs text-neutral-400">The platform operator needs to add a Gemini API key (GEMINI_API_KEY) to the backend environment and restart it. Everything else in MAXIMUMOS keeps working.</p>
         </div>
       </div>
     );
@@ -190,7 +190,7 @@ function ChatNotice({ usage }: { usage: AIUsage | undefined }) {
         <PlugZap className="mt-0.5 size-4 shrink-0 text-amber-300" />
         <div>
           <p className="font-medium text-amber-200">The AI assistant is paused for maintenance</p>
-          <p className="mt-1 text-xs text-slate-400">MAXIMUMOS has paused AI for a short while. Your invoices, customers, reminders and reports keep working as usual.</p>
+          <p className="mt-1 text-xs text-neutral-400">MAXIMUMOS has paused AI for a short while. Your invoices, customers, reminders and reports keep working as usual.</p>
         </div>
       </div>
     );
@@ -199,7 +199,7 @@ function ChatNotice({ usage }: { usage: AIUsage | undefined }) {
     return (
       <div className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/[0.06] p-4 text-sm" data-testid="ai-limit-reached">
         <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-300" />
-        <p className="text-slate-300">Your business has used all {usage.requests_limit} AI requests for {usage.period_label}. The allowance resets on {formatDate(usage.resets_on)}. The owner can raise it from Settings → Plan & billing.</p>
+        <p className="text-neutral-300">Your business has used all {usage.requests_limit} AI requests for {usage.period_label}. The allowance resets on {formatDate(usage.resets_on)}. The owner can raise it from Settings → Plan & billing.</p>
       </div>
     );
   }
@@ -281,11 +281,11 @@ export default function Assistant() {
         </div>
 
         <Panel className="flex min-h-[560px] flex-col p-0 lg:h-[calc(100vh-11rem)]" testId="chat-panel">
-          <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 px-5 py-4">
+          <div className="flex flex-wrap items-center gap-3 border-b border-neutral-800 px-5 py-4">
             <AgentIcon agent={agent.key} />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-100" data-testid="chat-active-agent">AI {agent.name}</p>
-              <p className="truncate text-xs text-slate-500">{agent.role}</p>
+              <p className="text-sm font-semibold text-neutral-100" data-testid="chat-active-agent">AI {agent.name}</p>
+              <p className="truncate text-xs text-neutral-500">{agent.role}</p>
             </div>
             {!agentLocked && (
               <Button variant="ghost" size="sm" onClick={() => setShowContext((v) => !v)} data-testid="ai-context-toggle" aria-expanded={showContext}>
@@ -293,7 +293,7 @@ export default function Assistant() {
               </Button>
             )}
             {messages.length > 0 && (confirmClear ? (
-              <span className="flex items-center gap-1.5 text-xs text-slate-400" data-testid="chat-clear-confirm">
+              <span className="flex items-center gap-1.5 text-xs text-neutral-400" data-testid="chat-clear-confirm">
                 Clear conversation?
                 <Button variant="destructive" size="sm" disabled={clear.isPending} onClick={() => clear.mutate()} data-testid="chat-clear-confirm-yes">Clear</Button>
                 <Button variant="ghost" size="sm" onClick={() => setConfirmClear(false)} data-testid="chat-clear-confirm-no">Keep</Button>
@@ -305,12 +305,12 @@ export default function Assistant() {
           {showContext && !agentLocked && <ContextPreview agent={agent.key} />}
 
           <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto px-5 py-6" data-testid="chat-messages">
-            {messagesQuery.isPending && <p className="text-center text-sm text-slate-500">Loading conversation…</p>}
+            {messagesQuery.isPending && <p className="text-center text-sm text-neutral-500">Loading conversation…</p>}
             {!messagesQuery.isPending && messages.length === 0 && !pendingText && (
               <div className="mx-auto max-w-md py-8 text-center" data-testid="chat-empty">
-                <Sparkles className="mx-auto size-6 text-violet-300" />
-                <p className="mt-3 text-sm font-medium text-slate-100">Ask the {agent.name} anything about {me.organization.name}</p>
-                <p className="mt-1 text-xs text-slate-500">Answers use your live data. Each question uses 1 of your monthly AI requests.</p>
+                <Sparkles className="mx-auto size-6 text-teal-300" />
+                <p className="mt-3 text-sm font-medium text-neutral-100">Ask the {agent.name} anything about {me.organization.name}</p>
+                <p className="mt-1 text-xs text-neutral-500">Answers use your live data. Each question uses 1 of your monthly AI requests.</p>
               </div>
             )}
             {messages.map((m) => <MessageBubble key={m.id} message={m} me={me} />)}
@@ -319,13 +319,13 @@ export default function Assistant() {
                 <MessageBubble me={me} message={{ id: "pending", agent: agent.key, author: "user", text: pendingText, at: new Date().toISOString(), model: null }} />
                 <div className="flex items-center gap-3" data-testid="chat-thinking">
                   <AgentIcon agent={agent.key} className="size-8" />
-                  <span className="flex items-center gap-2 text-xs text-slate-400"><Loader2 className="size-3.5 animate-spin" /> {agent.name} is thinking…</span>
+                  <span className="flex items-center gap-2 text-xs text-neutral-400"><Loader2 className="size-3.5 animate-spin" /> {agent.name} is thinking…</span>
                 </div>
               </>
             )}
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-slate-800 p-4">
+          <div className="flex flex-col gap-3 border-t border-neutral-800 p-4">
             {agentLocked && AGENT_FEATURE[agent.key] && (
               <PlanLocked compact feature={AGENT_FEATURE[agent.key]!} title={`The AI ${agent.name}`} testId="chat-agent-locked"
                 description="The AI Business Manager is available on every plan." />
@@ -341,14 +341,14 @@ export default function Assistant() {
                     disabled={send.isPending}
                     data-testid={`prompt-suggestion-${i}`}
                     onClick={() => submit(p)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-[#0F172A] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:border-sky-500/40 hover:text-white disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-neutral-800 bg-sunken px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-mint-500/40 hover:text-white disabled:opacity-50"
                   >
-                    <Sparkles className="size-3 text-violet-300" /> {p}
+                    <Sparkles className="size-3 text-teal-300" /> {p}
                   </button>
                 ))}
               </div>
             )}
-            <form onSubmit={onSubmit} className={cn("flex items-end gap-2 rounded-xl border border-slate-800 bg-[#0F172A] p-2", blocked && "opacity-70")}>
+            <form onSubmit={onSubmit} className={cn("flex items-end gap-2 rounded-xl border border-neutral-800 bg-sunken p-2", blocked && "opacity-70")}>
               <textarea
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
@@ -357,11 +357,11 @@ export default function Assistant() {
                 rows={1}
                 maxLength={2000}
                 placeholder={agentLocked ? `The ${agent.name} isn't part of your plan` : blocked ? "AI messaging is unavailable right now" : `Message the ${agent.name}… (Enter to send, Shift+Enter for a new line)`}
-                className="field-sizing-content max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-500 disabled:cursor-not-allowed"
+                className="field-sizing-content max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-neutral-100 outline-none placeholder:text-neutral-500 disabled:cursor-not-allowed"
                 data-testid="chat-input"
                 aria-label={`Message the ${agent.name}`}
               />
-              <button type="submit" disabled={!canSend} className="grid size-9 shrink-0 place-items-center rounded-lg bg-sky-500 text-[#0B0F19] transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500" data-testid="chat-send-button" aria-label="Send message">
+              <button type="submit" disabled={!canSend} className="grid size-9 shrink-0 place-items-center rounded-lg bg-mint-400 text-canvas transition-colors hover:bg-mint-300 disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500" data-testid="chat-send-button" aria-label="Send message">
                 {send.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
               </button>
             </form>

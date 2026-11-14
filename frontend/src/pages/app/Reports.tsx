@@ -24,7 +24,7 @@ const REPORTS: ReportDef[] = [
 ];
 const KEYS = REPORTS.map((r) => r.key);
 const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-const inputCls = "h-9 rounded-md border border-slate-700 bg-[#0F172A] px-2.5 text-sm text-slate-100 [color-scheme:dark]";
+const inputCls = "h-9 rounded-md border border-neutral-700 bg-sunken px-2.5 text-sm text-neutral-100 [color-scheme:dark]";
 
 export default function Reports() {
   const me = useMe().data;
@@ -40,10 +40,10 @@ export default function Reports() {
       <div>
         <PageHeader eyebrow="Reports" title="Report library" />
         <Panel testId="reports-role-restricted" className="flex items-start gap-3">
-          <Lock className="mt-0.5 size-4 text-slate-400" />
+          <Lock className="mt-0.5 size-4 text-neutral-400" />
           <div>
-            <p className="text-sm font-medium text-slate-100">Reports need finance access</p>
-            <p className="mt-1 text-xs text-slate-400">Your Staff role covers customers and follow-ups. Ask an owner, admin or accountant for these figures.</p>
+            <p className="text-sm font-medium text-neutral-100">Reports need finance access</p>
+            <p className="mt-1 text-xs text-neutral-400">Your Staff role covers customers and follow-ups. Ask an owner, admin or accountant for these figures.</p>
           </div>
         </Panel>
       </div>
@@ -70,11 +70,11 @@ export default function Reports() {
             onClick={() => setParams({ report: r.key }, { replace: true })}
             data-testid={`report-card-${r.key}`}
             data-active={active === r.key}
-            className={cn("panel panel-hover p-4 text-left", active === r.key && "border-sky-500/40 bg-sky-500/[0.06]")}
+            className={cn("panel panel-hover p-4 text-left", active === r.key && "border-mint-500/40 bg-mint-500/[0.06]")}
           >
-            <r.icon className="size-5 text-sky-300" />
-            <h3 className="mt-3 text-sm font-semibold text-slate-100">{r.name}</h3>
-            <p className="mt-1 line-clamp-3 text-xs text-slate-400">{r.desc}</p>
+            <r.icon className="size-5 text-mint-300" />
+            <h3 className="mt-3 text-sm font-semibold text-neutral-100">{r.name}</h3>
+            <p className="mt-1 line-clamp-3 text-xs text-neutral-400">{r.desc}</p>
           </motion.button>
         ))}
       </motion.div>
@@ -84,15 +84,15 @@ export default function Reports() {
         <div className="mb-5 flex flex-wrap items-end gap-3">
           {!isOutstanding && (
             <div className="w-48">
-              <label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500" htmlFor="report-period">Period</label>
+              <label className="mb-1 block text-[11px] uppercase tracking-wide text-neutral-500" htmlFor="report-period">Period</label>
               <SimpleSelect id="report-period" value={choice.period} onChange={setPeriod} options={PERIOD_OPTIONS} testId="report-period" className="h-9" />
             </div>
           )}
           {!isOutstanding && choice.period === "custom" && (
             <>
-              <div><label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500" htmlFor="report-start">From</label>
+              <div><label className="mb-1 block text-[11px] uppercase tracking-wide text-neutral-500" htmlFor="report-start">From</label>
                 <input id="report-start" type="date" value={choice.start ?? ""} max={today()} onChange={(e) => setChoice((c) => ({ ...c, start: e.target.value }))} className={inputCls} data-testid="report-start" /></div>
-              <div><label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500" htmlFor="report-end">To</label>
+              <div><label className="mb-1 block text-[11px] uppercase tracking-wide text-neutral-500" htmlFor="report-end">To</label>
                 <input id="report-end" type="date" value={choice.end ?? ""} onChange={(e) => setChoice((c) => ({ ...c, end: e.target.value }))} className={inputCls} data-testid="report-end" /></div>
             </>
           )}
@@ -101,12 +101,12 @@ export default function Reports() {
               {downloading ? <Loader2 className="size-3.5 animate-spin" /> : <FileSpreadsheet className="size-3.5" />} Excel (CSV)
             </Button>
             <a href={printUrl} target="_blank" rel="noopener" aria-disabled={!report.data}
-              className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800", !report.data && "pointer-events-none opacity-50")} data-testid="report-export-pdf">
+              className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border border-neutral-700 px-3 text-sm text-neutral-200 hover:bg-neutral-800", !report.data && "pointer-events-none opacity-50")} data-testid="report-export-pdf">
               <Printer className="size-3.5" /> Print / PDF
             </a>
           </div>
         </div>
-        {report.isPending && <p className="flex items-center gap-2 text-sm text-slate-500" data-testid="report-loading"><Loader2 className="size-4 animate-spin" /> Building report…</p>}
+        {report.isPending && <p className="flex items-center gap-2 text-sm text-neutral-500" data-testid="report-loading"><Loader2 className="size-4 animate-spin" /> Building report…</p>}
         {report.isError && <p className="text-sm text-red-300" data-testid="report-error">{errorMessage(report.error, "Couldn't build this report.")}</p>}
         {report.data && <ReportView report={report.data} />}
       </Panel>

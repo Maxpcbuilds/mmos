@@ -18,15 +18,39 @@ export class ApiError extends Error {
 
 type JsonBody = unknown;
 
-async function request<T>(method: string, path: string, body?: JsonBody): Promise<T> {
+// The double-submit token for writes, fetched once and reused. Fetching it before every write cost a whole
+// extra round trip per save. A token the server no longer accepts (new sign-in in another tab, secret
+// rotation, an older session) is answered with a 403 *before* any work is done, so the request is simply
+// retried once with a fresh token — no 403 loop, and nothing is ever applied twice.
+let csrfToken: string | null = null;
+let csrfLoading: Promise<string> | null = null;
+
+function csrf(): Promise<string> {
+  if (csrfToken) return Promise.resolve(csrfToken);
+  csrfLoading ??= request<import('./auth').CsrfOut>('GET', '/auth/csrf')
+    .then((r) => (csrfToken = r.token))
+    .finally(() => { csrfLoading = null; });
+  return csrfLoading;
+}
+
+/** Forget the cached token (the session changed) and fetch the new one in the background. */
+export function refreshCsrf(): void {
+  csrfToken = null;
+  void csrf().catch(() => undefined);
+}
+
+/** Fetch the token early (e.g. when a form opens) so the first save doesn't wait for it. */
+export function warmCsrf(): void {
+  void csrf().catch(() => undefined);
+}
+
+const isCsrfRefusal = (status: number, body: unknown) =>
+  status === 403 && typeof (body as { detail?: unknown } | null)?.detail === 'string' && /^Security token/.test((body as { detail: string }).detail);
+
+async function request<T>(method: string, path: string, body?: JsonBody, retried = false): Promise<T> {
   const headers: Record<string, string> = body === undefined ? {} : { 'Content-Type': 'application/json' };
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    // Always reconcile the double-submit token before a write. A signed CSRF cookie can
-    // outlive a backend secret rotation or an older session; blindly reusing it traps the
-    // user in a 403 loop because refreshing the page does not clear persistent cookies.
-    const csrf = await request<import('./auth').CsrfOut>('GET', '/auth/csrf');
-    headers['X-CSRF-Token'] = csrf.token;
-  }
+  const write = !['GET', 'HEAD', 'OPTIONS'].includes(method);
+  if (write) headers['X-CSRF-Token'] = await csrf();
   // Auth rides the httpOnly session cookie automatically — never add auth headers here.
   const res = await fetch(`${BASE}${path}`, {
     method,
@@ -38,6 +62,10 @@ async function request<T>(method: string, path: string, body?: JsonBody): Promis
   // FastAPI reports request-validation failures as 422 with a {detail: [...]} body.
   if (!res.ok) {
     const errBody = await res.json().catch(() => null);
+    if (write && !retried && isCsrfRefusal(res.status, errBody)) {
+      csrfToken = null;
+      return request<T>(method, path, body, true);
+    }
     if (res.status === 401 && window.location.pathname.startsWith('/app')) window.location.replace('/login');
     if (res.status === 423) window.dispatchEvent(new Event('mx:suspended'));
     throw new ApiError(res.status, errBody);

@@ -11,7 +11,7 @@ import type { MessageOut } from '@/lib/auth';
 import type { InviteCreated, InviteIn, InviteOut, MemberOut, RoleIn } from '@/lib/organizations';
 
 const roles = [{ value: 'admin', label: 'Admin' }, { value: 'staff', label: 'Staff' }, { value: 'accountant', label: 'Accountant' }];
-const descriptions: Record<string, string> = { owner: 'Business, team, customers and security activity', admin: 'Business and customers; manage Staff and Accountant access', staff: 'Customers and follow-ups; business profile is read-only', accountant: 'Business profile read-only; finance arrives in Phase 4' };
+const descriptions: Record<string, string> = { owner: 'Business, team, customers and security activity', admin: 'Business and customers; manage Staff and Accountant access', staff: 'Customers and follow-ups; business profile is read-only', accountant: 'Invoices, payments, expenses and reports; business profile read-only' };
 
 function useTeamManagement() {
   const me = useMe().data;
@@ -41,7 +41,7 @@ function availableRoles(owner: boolean) {
 function MemberControls({ member, team }: { member: MemberOut; team: TeamState }) {
   const owner = team.me?.user.role === 'owner';
   const canChange = team.manager && member.role !== 'owner' && member.user_id !== team.me?.user.id && (owner || member.role !== 'admin');
-  if (!canChange) return <span className="rounded-full border border-slate-700 px-2.5 py-0.5 text-xs capitalize text-slate-200" data-testid={`team-role-label-${member.id}`}>{member.role}</span>;
+  if (!canChange) return <span className="rounded-full border border-neutral-700 px-2.5 py-0.5 text-xs capitalize text-neutral-200" data-testid={`team-role-label-${member.id}`}>{member.role}</span>;
   return (
     <>
       <SimpleSelect value={member.role} onChange={(value) => team.update.mutate({ id: member.id, value })} options={availableRoles(owner)} testId={`team-role-${member.id}`} className="w-32" />
@@ -60,11 +60,11 @@ function MemberControls({ member, team }: { member: MemberOut; team: TeamState }
 function MemberList({ team }: { team: TeamState }) {
   if (team.members.isError) return <p role="alert" className="text-sm text-red-300" data-testid="team-load-error">{errorMessage(team.members.error)}</p>;
   return team.members.data?.map((member) => (
-    <div key={member.id} className="flex flex-wrap items-center gap-3 border-b border-slate-800 py-4" data-testid={`team-member-${member.id}`}>
+    <div key={member.id} className="flex flex-wrap items-center gap-3 border-b border-neutral-800 py-4" data-testid={`team-member-${member.id}`}>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-slate-100" data-testid={`team-name-${member.id}`}>{member.name}</p>
-        <p className="truncate text-xs text-slate-500" data-testid={`team-email-${member.id}`}>{member.email}</p>
-        <p className="mt-1 text-[11px] text-slate-500" data-testid={`team-permissions-${member.id}`}>{descriptions[member.role]}</p>
+        <p className="truncate text-sm text-neutral-100" data-testid={`team-name-${member.id}`}>{member.name}</p>
+        <p className="truncate text-xs text-neutral-500" data-testid={`team-email-${member.id}`}>{member.email}</p>
+        <p className="mt-1 text-[11px] text-neutral-500" data-testid={`team-permissions-${member.id}`}>{descriptions[member.role]}</p>
       </div>
       <MemberControls member={member} team={team} />
     </div>
@@ -77,10 +77,10 @@ function InvitationRow({ invitation, team }: { invitation: InviteOut; team: Team
   else if (invitation.delivery === 'failed') status = 'Email failed — share the saved link or revoke and retry';
   const canRevoke = team.me?.user.role === 'owner' || invitation.role !== 'admin';
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 p-3" data-testid={`invitation-${invitation.id}`}>
+    <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-neutral-800 p-3" data-testid={`invitation-${invitation.id}`}>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-slate-200" data-testid={`invitation-email-${invitation.id}`}>{invitation.email}</p>
-        <p className="text-xs text-slate-500" data-testid={`invitation-status-${invitation.id}`}>{invitation.role} · expires {new Date(invitation.expires_at).toLocaleDateString('en-IN')} · {status}</p>
+        <p className="truncate text-sm text-neutral-200" data-testid={`invitation-email-${invitation.id}`}>{invitation.email}</p>
+        <p className="text-xs text-neutral-500" data-testid={`invitation-status-${invitation.id}`}>{invitation.role} · expires {new Date(invitation.expires_at).toLocaleDateString('en-IN')} · {status}</p>
       </div>
       {canRevoke && <Button variant="outline" size="sm" disabled={team.revoke.isPending} onClick={() => team.revoke.mutate(invitation.id)} data-testid={`invitation-revoke-${invitation.id}`}>Revoke</Button>}
     </div>
@@ -95,18 +95,18 @@ function InviteSection({ team }: { team: TeamState }) {
   const verified = !!team.me?.user.email_verified;
   return (
     <div className="mt-6">
-      <h3 className="text-sm font-medium text-slate-100" data-testid="invite-heading">Invite a teammate</h3>
+      <h3 className="text-sm font-medium text-neutral-100" data-testid="invite-heading">Invite a teammate</h3>
       {!verified && <p className="mt-2 text-xs text-amber-300" data-testid="invite-verification-required">Verify your email using the banner before sending invitations.</p>}
       <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-3" data-testid="invite-form">
         <Field label="Email address" htmlFor="invite-email" className="min-w-48 flex-1"><input id="invite-email" type="email" required value={team.email} disabled={!verified} onChange={(e) => team.setEmail(e.target.value)} className={inputCls} data-testid="invite-email-input" placeholder="teammate@business.in" /></Field>
         <Field label="Role" htmlFor="invite-role"><SimpleSelect id="invite-role" value={team.role} onChange={(value) => team.setRole(value as RoleIn['role'])} options={availableRoles(team.me?.user.role === 'owner')} testId="invite-role-select" className="w-36" /></Field>
-        <Button type="submit" disabled={!verified || team.invite.isPending} className="bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="invite-submit">{team.invite.isPending ? 'Creating…' : 'Send invitation'}</Button>
+        <Button type="submit" disabled={!verified || team.invite.isPending} className="bg-mint-400 text-canvas hover:bg-mint-300" data-testid="invite-submit">{team.invite.isPending ? 'Creating…' : 'Send invitation'}</Button>
       </form>
       {team.invite.isError && <p role="alert" className="mt-2 text-xs text-red-300" data-testid="invite-error">{errorMessage(team.invite.error)}</p>}
-      {team.link && <div className="mt-3 rounded-xl border border-sky-500/30 bg-sky-500/5 p-3" data-testid="invite-link-panel"><p className="text-xs text-slate-300" data-testid="invite-link-notice">Only the invited, verified email can accept. This link is displayed once.</p><input readOnly value={team.link} aria-label="Invitation link" className={`${inputCls} mt-2 text-xs`} data-testid="invite-link" /><Button type="button" size="sm" variant="outline" className="mt-2" data-testid="invite-copy-link" onClick={() => navigator.clipboard.writeText(team.link).then(() => toast.success('Invitation link copied')).catch(() => toast.error('Select and copy the link above.'))}>Copy invitation link</Button></div>}
-      <h3 className="mt-6 text-sm font-medium text-slate-100" data-testid="pending-invites-title">Pending invitations</h3>
+      {team.link && <div className="mt-3 rounded-xl border border-mint-500/30 bg-mint-500/5 p-3" data-testid="invite-link-panel"><p className="text-xs text-neutral-300" data-testid="invite-link-notice">Only the invited, verified email can accept. This link is displayed once.</p><input readOnly value={team.link} aria-label="Invitation link" className={`${inputCls} mt-2 text-xs`} data-testid="invite-link" /><Button type="button" size="sm" variant="outline" className="mt-2" data-testid="invite-copy-link" onClick={() => navigator.clipboard.writeText(team.link).then(() => toast.success('Invitation link copied')).catch(() => toast.error('Select and copy the link above.'))}>Copy invitation link</Button></div>}
+      <h3 className="mt-6 text-sm font-medium text-neutral-100" data-testid="pending-invites-title">Pending invitations</h3>
       {team.invitations.isError && <p className="mt-2 text-xs text-red-300" data-testid="invitations-load-error">{errorMessage(team.invitations.error)}</p>}
-      {team.invitations.data?.length === 0 && <p className="mt-2 text-xs text-slate-500" data-testid="invitations-empty">No pending invitations.</p>}
+      {team.invitations.data?.length === 0 && <p className="mt-2 text-xs text-neutral-500" data-testid="invitations-empty">No pending invitations.</p>}
       {team.invitations.data?.map((invitation) => <InvitationRow key={invitation.id} invitation={invitation} team={team} />)}
     </div>
   );
@@ -117,7 +117,7 @@ export default function TeamPanel() {
   return (
     <Panel testId="settings-team">
       <PanelTitle title="Team & roles" sub="Verified, invitation-only access · each role is enforced on the server" />
-      {!team.manager && team.me && <div className="rounded-xl border border-slate-800 bg-[#111827] p-4" data-testid="team-role-summary"><p className="text-sm font-medium capitalize text-slate-100" data-testid="team-current-role">Your role: {team.me.user.role}</p><p className="mt-1 text-xs text-slate-400" data-testid="team-current-permissions">{descriptions[team.me.user.role]}. The team directory is visible to Owners and Admins.</p></div>}
+      {!team.manager && team.me && <div className="rounded-xl border border-neutral-800 bg-surface p-4" data-testid="team-role-summary"><p className="text-sm font-medium capitalize text-neutral-100" data-testid="team-current-role">Your role: {team.me.user.role}</p><p className="mt-1 text-xs text-neutral-400" data-testid="team-current-permissions">{descriptions[team.me.user.role]}. The team directory is visible to Owners and Admins.</p></div>}
       <MemberList team={team} />
       {team.manager && <InviteSection team={team} />}
     </Panel>

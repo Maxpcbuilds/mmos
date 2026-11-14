@@ -35,22 +35,22 @@ export function NotificationBell() {
     <DropdownMenu>
       <DropdownMenuTrigger
         data-testid="notifications-button"
-        className="relative grid size-9 place-items-center rounded-lg border border-slate-800 text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+        className="relative grid size-9 place-items-center rounded-lg border border-neutral-800 text-neutral-300 transition-colors hover:border-neutral-600 hover:text-white"
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
       >
         <Bell className="size-4" />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-sky-500 px-1 font-mono text-[10px] font-semibold text-[#0B0F19]" data-testid="notifications-unread">
+          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-mint-500 px-1 font-mono text-[10px] font-semibold text-canvas" data-testid="notifications-unread">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[min(22rem,calc(100vw-2rem))] border-slate-800 bg-[#0F172A] p-0" data-testid="notifications-menu">
+      <DropdownMenuContent align="end" className="w-[min(22rem,calc(100vw-2rem))] border-neutral-800 bg-sunken p-0" data-testid="notifications-menu">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs text-slate-400">
+          <DropdownMenuLabel className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs text-neutral-400">
             <span>Notifications{unread ? ` · ${unread} new` : ""}</span>
             {unread > 0 && (
-              <button type="button" onClick={(e) => { e.preventDefault(); markAll.mutate(); }} className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200" data-testid="notifications-read-all">
+              <button type="button" onClick={(e) => { e.preventDefault(); markAll.mutate(); }} className="inline-flex items-center gap-1 text-mint-300 hover:text-mint-200" data-testid="notifications-read-all">
                 <CheckCheck className="size-3.5" /> Mark all read
               </button>
             )}
@@ -59,23 +59,23 @@ export function NotificationBell() {
         <DropdownMenuSeparator className="m-0" />
         <div className="max-h-[60vh] overflow-y-auto">
           {items.length === 0 ? (
-            <p className="px-3 py-6 text-center text-xs text-slate-500" data-testid="notifications-empty">You're all caught up. Overdue invoices, payments, new leads and follow-ups will show here.</p>
+            <p className="px-3 py-6 text-center text-xs text-neutral-500" data-testid="notifications-empty">You're all caught up. Overdue invoices, payments, new leads and follow-ups will show here.</p>
           ) : items.map((n) => {
             const Icon = categoryIcon[n.category] ?? Bell;
             return (
-              <DropdownMenuItem key={n.id} onClick={() => open(n)} data-testid={`notification-item-${n.id}`} className={cn("flex items-start gap-2.5 rounded-none px-3 py-2.5", !n.read && "bg-sky-500/[0.06]")}>
-                <Icon className={cn("mt-0.5 size-4 shrink-0", n.category === "overdue" || n.category === "system" ? "text-red-300" : n.category === "payments" || n.category === "claims" ? "text-emerald-300" : "text-sky-300")} />
+              <DropdownMenuItem key={n.id} onClick={() => open(n)} data-testid={`notification-item-${n.id}`} className={cn("flex items-start gap-2.5 rounded-none px-3 py-2.5", !n.read && "bg-mint-500/[0.06]")}>
+                <Icon className={cn("mt-0.5 size-4 shrink-0", n.category === "overdue" || n.category === "system" ? "text-red-300" : n.category === "payments" || n.category === "claims" ? "text-emerald-300" : "text-mint-300")} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex items-center gap-2 text-sm text-slate-100">{n.title}{!n.read && <span className="size-1.5 shrink-0 rounded-full bg-sky-400" aria-label="unread" />}</span>
-                  <span className="break-words text-xs text-slate-400">{n.detail}</span>
-                  <span className="text-[11px] text-slate-500">{timeAgo(n.created_at)}</span>
+                  <span className="flex items-center gap-2 text-sm text-neutral-100">{n.title}{!n.read && <span className="size-1.5 shrink-0 rounded-full bg-mint-400" aria-label="unread" />}</span>
+                  <span className="break-words text-xs text-neutral-400">{n.detail}</span>
+                  <span className="text-[11px] text-neutral-500">{timeAgo(n.created_at)}</span>
                 </span>
               </DropdownMenuItem>
             );
           })}
         </div>
         <DropdownMenuSeparator className="m-0" />
-        <DropdownMenuItem onClick={() => navigate("/app/settings?tab=notifications")} className="gap-2 rounded-none px-3 py-2.5 text-xs text-slate-400" data-testid="notifications-settings-link">
+        <DropdownMenuItem onClick={() => navigate("/app/settings?tab=notifications")} className="gap-2 rounded-none px-3 py-2.5 text-xs text-neutral-400" data-testid="notifications-settings-link">
           <Settings2 className="size-3.5" /> Notification settings
         </DropdownMenuItem>
       </DropdownMenuContent>

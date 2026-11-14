@@ -43,10 +43,7 @@ AUTOMATIONS = [
     {'key': 'weekly_summary', 'name': 'Weekly business summary', 'job': 'weekly', 'feature': 'automations', 'available': True,
      'description': "Every Monday, owners, admins and accountants get last week's billing, collections, expenses and the oldest overdue invoices by email.",
      'schedule': 'Mondays at 9:00 AM IST', 'channel': 'Email to your team'},
-    {'key': 'whatsapp_reminders', 'name': 'WhatsApp payment reminders', 'job': None, 'feature': 'whatsapp', 'available': False,
-     'description': 'Send payment reminders on WhatsApp using approved message templates.',
-     'schedule': 'Not available yet', 'channel': 'WhatsApp',
-     'unavailable_reason': 'Needs Meta Business verification and approved WhatsApp templates. Until then, copy a reminder into WhatsApp from Finance → Payment reminders.'},
+    # WhatsApp reminders come back (as 'available': False until live) once Meta approves the business account.
 ]
 AUTOMATION_KEYS = tuple(a['key'] for a in AUTOMATIONS if a['available'])
 

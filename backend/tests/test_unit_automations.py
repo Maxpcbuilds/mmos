@@ -130,6 +130,5 @@ def test_plan_entitlements_for_automations():
     assert minimum_plan('email_reminders') == 'starter' and minimum_plan('automations') == 'professional'
     assert not has_feature('free', 'email_reminders') and has_feature('starter', 'email_reminders')
     assert not has_feature('starter', 'automations') and has_feature('business', 'automations')
-    assert not has_feature('business', 'whatsapp')  # 'soon' is never an entitlement
     starter = next(p for p in catalog()['plans'] if p['key'] == 'starter')
     assert 'Automatic payment reminder & thank-you emails' in starter['included'] and 'Automatic payment reminder & thank-you emails' not in starter['coming_soon']

@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 
 export const inputCls =
-  "h-10 w-full rounded-lg border border-[#24314D] bg-[#0F172A] px-3 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition-[border-color,box-shadow] duration-200 focus:border-sky-500/70 focus:shadow-[0_0_0_3px_rgba(56,189,248,0.12)] aria-[invalid=true]:border-red-400/70";
+  "h-11 w-full rounded-xl border border-neutral-800 bg-sunken px-3.5 text-sm text-neutral-100 placeholder:text-neutral-500 outline-none transition-[border-color,box-shadow] duration-200 hover:border-neutral-700 focus:border-mint-400/70 focus:shadow-[0_0_0_3px_rgba(61,219,170,0.14)] aria-[invalid=true]:border-red-400/70";
 
 export function Field({ label, htmlFor, error, hint, children, className }: {
   label: string;
@@ -16,12 +16,12 @@ export function Field({ label, htmlFor, error, hint, children, className }: {
 }) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <Label htmlFor={htmlFor} className="text-xs font-medium text-slate-300">{label}</Label>
+      <Label htmlFor={htmlFor} className="text-xs font-medium text-neutral-300">{label}</Label>
       {children}
       {error ? (
         <p className="text-xs text-red-300" data-testid={`${htmlFor}-error`}>{error}</p>
       ) : hint ? (
-        <div className="text-[11px] text-slate-500">{hint}</div>
+        <div className="text-[11px] text-neutral-500">{hint}</div>
       ) : null}
     </div>
   );
@@ -44,11 +44,11 @@ export function SimpleSelect({ value, onChange, options, placeholder = "Selectâ€
         id={id}
         data-testid={testId}
         aria-invalid={invalid || undefined}
-        className={cn("h-10 w-full border-[#24314D] bg-[#0F172A] text-slate-100 dark:bg-[#0F172A]", className)}
+        className={cn("h-11 w-full rounded-xl border-neutral-800 bg-sunken px-3.5 text-neutral-100 hover:border-neutral-700 dark:bg-sunken", className)}
       >
-        <SelectValue>{(v) => (v ? labels[v as string] : <span className="text-slate-500">{placeholder}</span>)}</SelectValue>
+        <SelectValue>{(v) => (v ? labels[v as string] : <span className="text-neutral-500">{placeholder}</span>)}</SelectValue>
       </SelectTrigger>
-      <SelectContent className="border-slate-800 bg-[#0F172A]">
+      <SelectContent className="border-neutral-800 bg-surface">
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value} data-testid={`${testId}-option-${o.value}`}>{o.label}</SelectItem>
         ))}

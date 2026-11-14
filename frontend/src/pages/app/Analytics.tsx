@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { AlertTriangle, ArrowRight, BarChart3, FlaskConical, Lock, Repeat, Sparkles, TrendingUp, Users, Wallet } from "lucide-react";
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartTooltipBox, PageHeader, Panel, PanelTitle, SegmentBadge, StatCard, chartColors, stagger } from "@/components/common";
+import { ChartTooltipBox, PageHeader, Panel, PanelTitle, SegmentBadge, chartColors, stagger } from "@/components/common";
+import { StatCard } from "@/components/StatCard";
 import { buttonVariants } from "@/components/ui/button";
 import { useMe } from "@/lib/auth";
 import { usePlanFeatures } from "@/lib/billing";
@@ -33,7 +34,7 @@ function rupeeTooltip({ active, payload, label }: TooltipProps) {
 
 const RANGES = [{ key: 6, label: "Last 6 months" }, { key: 12, label: "Last 12 months" }] as const;
 const CHART_MARGIN = { left: -8, right: 8, top: 8 };
-const CHART_CURSOR = { fill: "rgba(148,163,184,0.06)" };
+const CHART_CURSOR = { fill: "rgba(163,163,163,0.06)" };
 const BAR_RADIUS: [number, number, number, number] = [4, 4, 0, 0];
 const LINE_DOT = { r: 3 };
 const BAR_ENTER = { width: 0 };
@@ -62,17 +63,17 @@ function KpiCards({ k }: { k: AnalyticsKpis }) {
 
 function ForecastPanel({ data, isPending }: { data: ForecastOut | undefined; isPending: boolean }) {
   const [showDetail, setShowDetail] = useState(false);
-  if (isPending || !data) return <Panel testId="analytics-forecast"><p className="text-sm text-slate-500">Loading forecast…</p></Panel>;
+  if (isPending || !data) return <Panel testId="analytics-forecast"><p className="text-sm text-neutral-500">Loading forecast…</p></Panel>;
   if (data.status !== "ok") {
     const have = data.history.length;
     return (
-      <Panel testId="analytics-forecast" className="border-violet-500/20">
+      <Panel testId="analytics-forecast" className="border-teal-500/20">
         <PanelTitle title="Billing forecast" sub="Next 3 months with a likely range" />
-        <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center" data-testid="forecast-insufficient">
-          <FlaskConical className="mx-auto size-6 text-violet-300" />
-          <p className="mt-3 text-sm text-slate-200">{data.message}</p>
-          <div className="mx-auto mt-3 h-1.5 max-w-48 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-violet-400" style={{ width: `${Math.min(100, (have / 4) * 100)}%` }} /></div>
-          <p className="mt-2 text-xs text-slate-500">MAXIMUMOS won't guess: forecasts appear once there's enough history to test them against.</p>
+        <div className="rounded-xl border border-dashed border-neutral-800 p-6 text-center" data-testid="forecast-insufficient">
+          <FlaskConical className="mx-auto size-6 text-teal-300" />
+          <p className="mt-3 text-sm text-neutral-200">{data.message}</p>
+          <div className="mx-auto mt-3 h-1.5 max-w-48 overflow-hidden rounded-full bg-neutral-800"><div className="h-full rounded-full bg-teal-400" style={{ width: `${Math.min(100, (have / 4) * 100)}%` }} /></div>
+          <p className="mt-2 text-xs text-neutral-500">MAXIMUMOS won't guess: forecasts appear once there's enough history to test them against.</p>
         </div>
       </Panel>
     );
@@ -89,7 +90,7 @@ function ForecastPanel({ data, isPending }: { data: ForecastOut | undefined; isP
   const bt = data.backtest!;
   const method = data.method!;
   return (
-    <Panel testId="analytics-forecast" className="border-violet-500/20">
+    <Panel testId="analytics-forecast" className="border-teal-500/20">
       <PanelTitle title="Billing forecast" sub="Next 3 months with a likely range" />
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
@@ -98,38 +99,38 @@ function ForecastPanel({ data, isPending }: { data: ForecastOut | undefined; isP
             <XAxis dataKey="month" stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={12} />
             <YAxis stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={11} tickFormatter={axisTick} width={60} />
             <Tooltip content={rupeeTooltip} />
-            <Area dataKey="band" name="Likely range" stroke="none" fill={chartColors.forecast} fillOpacity={0.14} connectNulls />
-            <Line dataKey="actual" name="Billed" stroke={chartColors.revenue} strokeWidth={2} dot={LINE_DOT} connectNulls />
-            <Line dataKey="forecast" name="Forecast" stroke={chartColors.forecast} strokeWidth={2} strokeDasharray="5 4" dot={LINE_DOT} connectNulls />
+            <Area animationDuration={450} dataKey="band" name="Likely range" stroke="none" fill={chartColors.forecast} fillOpacity={0.14} connectNulls />
+            <Line animationDuration={450} dataKey="actual" name="Billed" stroke={chartColors.revenue} strokeWidth={2} dot={LINE_DOT} connectNulls />
+            <Line animationDuration={450} dataKey="forecast" name="Forecast" stroke={chartColors.forecast} strokeWidth={2} strokeDasharray="5 4" dot={LINE_DOT} connectNulls />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-3" data-testid="forecast-points">
         {data.forecast.map((f) => (
-          <div key={f.month} className="rounded-lg border border-slate-800 bg-[#0F172A]/60 px-3 py-2">
-            <p className="text-[11px] text-slate-500">{monthLabel(f.month, true)}</p>
-            <p className="font-mono text-sm text-violet-200">{formatINR0(f.expected_paise)}</p>
-            <p className="font-mono text-[10.5px] text-slate-500">{formatINRCompact(f.low_paise)} – {formatINRCompact(f.high_paise)}</p>
+          <div key={f.month} className="rounded-lg border border-neutral-800 bg-sunken/60 px-3 py-2">
+            <p className="text-[11px] text-neutral-500">{monthLabel(f.month, true)}</p>
+            <p className="font-mono text-sm text-neutral-50">{formatINR0(f.expected_paise)}</p>
+            <p className="font-mono text-[10.5px] text-neutral-500">{formatINRCompact(f.low_paise)} – {formatINRCompact(f.high_paise)}</p>
           </div>
         ))}
       </div>
-      <div className="mt-3 rounded-lg border border-slate-800 bg-[#0F172A]/40 p-3 text-xs" data-testid="forecast-method">
-        <p className="text-slate-200">Method: <span className="font-medium text-violet-200">{method.name}</span></p>
-        <p className="mt-1 text-slate-400">{method.description}</p>
-        <p className="mt-1 text-slate-400" data-testid="forecast-backtest">
+      <div className="mt-3 rounded-lg border border-neutral-800 bg-sunken/40 p-3 text-xs" data-testid="forecast-method">
+        <p className="text-neutral-200">Method: <span className="font-medium text-neutral-50">{method.name}</span></p>
+        <p className="mt-1 text-neutral-400">{method.description}</p>
+        <p className="mt-1 text-neutral-400" data-testid="forecast-backtest">
           {method.key === "naive"
             ? `No smoother method beat this baseline when tested on your last ${bt.months_tested} months, so MAXIMUMOS keeps it.`
             : `Tested on your last ${bt.months_tested} months: ${bt.improvement_pct}% lower error than "same as last month" (typical miss ${formatINRCompact(bt.model_mae_paise)} vs ${formatINRCompact(bt.baseline_mae_paise)}).`}
         </p>
-        <button type="button" onClick={() => setShowDetail((v) => !v)} className="mt-2 text-sky-300 hover:text-sky-200" data-testid="forecast-detail-toggle" aria-expanded={showDetail}>
+        <button type="button" onClick={() => setShowDetail((v) => !v)} className="mt-2 text-mint-300 hover:text-mint-200" data-testid="forecast-detail-toggle" aria-expanded={showDetail}>
           {showDetail ? "Hide" : "Show"} all methods tested
         </button>
         {showDetail && (
           <table className="mt-2 w-full text-[11px]" data-testid="forecast-candidates">
-            <thead><tr className="text-left text-slate-500"><th className="py-1 font-medium">Method</th><th className="py-1 text-right font-medium">Typical miss</th></tr></thead>
+            <thead><tr className="text-left text-neutral-500"><th className="py-1 font-medium">Method</th><th className="py-1 text-right font-medium">Typical miss</th></tr></thead>
             <tbody>
               {data.candidates.map((c) => (
-                <tr key={c.key} className={cn("border-t border-slate-800/70", c.key === method.key ? "text-violet-200" : "text-slate-400")}>
+                <tr key={c.key} className={cn("border-t border-neutral-800/70", c.key === method.key ? "text-neutral-50" : "text-neutral-400")}>
                   <td className="py-1">{c.name}{c.key === method.key ? " ✓" : ""}</td>
                   <td className="py-1 text-right font-mono">{formatINRCompact(c.mae_paise)}</td>
                 </tr>
@@ -138,7 +139,7 @@ function ForecastPanel({ data, isPending }: { data: ForecastOut | undefined; isP
           </table>
         )}
       </div>
-      <p className="mt-2 text-[11px] text-slate-500" data-testid="forecast-disclaimer">An estimate from your past billing only — not a commitment. It updates as you invoice.</p>
+      <p className="mt-2 text-[11px] text-neutral-500" data-testid="forecast-disclaimer">An estimate from your past billing only — not a commitment. It updates as you invoice.</p>
     </Panel>
   );
 }
@@ -148,7 +149,7 @@ function AtRiskPanel({ rows, canOpenCustomers }: { rows: AtRiskCustomer[]; canOp
     <Panel testId="analytics-at-risk">
       <PanelTitle title="Customers at risk" sub="Simple rules: overdue payments, billing gaps, missed follow-ups, cold leads" />
       {rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-slate-800 p-5 text-sm text-slate-400" data-testid="at-risk-empty">No customers match the at-risk rules right now.</p>
+        <p className="rounded-lg border border-dashed border-neutral-800 p-5 text-sm text-neutral-400" data-testid="at-risk-empty">No customers match the at-risk rules right now.</p>
       ) : (
         <div className="flex flex-col gap-2.5">
           {rows.slice(0, 8).map((r) => {
@@ -159,19 +160,19 @@ function AtRiskPanel({ rows, canOpenCustomers }: { rows: AtRiskCustomer[]; canOp
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm text-slate-100">{r.name}</p>
+                    <p className="truncate text-sm text-neutral-100">{r.name}</p>
                     <SegmentBadge segment={r.segment} />
                     <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-medium", r.risk === "high" ? "bg-red-500/15 text-red-200" : "bg-amber-500/10 text-amber-300")}>{r.risk === "high" ? "High risk" : "Watch"}</span>
                   </div>
-                  <ul className="mt-1 space-y-0.5 text-xs text-slate-400">{r.reasons.map((reason) => <li key={reason}>• {reason}</li>)}</ul>
+                  <ul className="mt-1 space-y-0.5 text-xs text-neutral-400">{r.reasons.map((reason) => <li key={reason}>• {reason}</li>)}</ul>
                 </div>
-                {canOpenCustomers && <ArrowRight className="mt-1 size-3.5 shrink-0 text-slate-500" />}
+                {canOpenCustomers && <ArrowRight className="mt-1 size-3.5 shrink-0 text-neutral-500" />}
               </>
             );
             return canOpenCustomers ? (
-              <Link key={r.customer_id} to={`/app/customers?customer=${r.customer_id}`} className="flex items-start gap-3 rounded-lg border border-slate-800 bg-[#0F172A]/60 p-3 transition-colors hover:border-slate-700" data-testid={`at-risk-${r.customer_id}`}>{body}</Link>
+              <Link key={r.customer_id} to={`/app/customers?customer=${r.customer_id}`} className="flex items-start gap-3 rounded-lg border border-neutral-800 bg-sunken/60 p-3 transition-colors hover:border-neutral-700" data-testid={`at-risk-${r.customer_id}`}>{body}</Link>
             ) : (
-              <div key={r.customer_id} className="flex items-start gap-3 rounded-lg border border-slate-800 bg-[#0F172A]/60 p-3" data-testid={`at-risk-${r.customer_id}`}>{body}</div>
+              <div key={r.customer_id} className="flex items-start gap-3 rounded-lg border border-neutral-800 bg-sunken/60 p-3" data-testid={`at-risk-${r.customer_id}`}>{body}</div>
             );
           })}
         </div>
@@ -196,10 +197,10 @@ export default function Analytics() {
       <div>
         <PageHeader eyebrow="AI Sales Analyst" title="Sales analytics" />
         <Panel testId="analytics-role-restricted" className="flex items-start gap-3">
-          <Lock className="mt-0.5 size-4 text-slate-400" />
+          <Lock className="mt-0.5 size-4 text-neutral-400" />
           <div>
-            <p className="text-sm font-medium text-slate-100">Sales analytics needs finance access</p>
-            <p className="mt-1 text-xs text-slate-400">Your Staff role covers customers and follow-ups. Ask an owner or admin if you need billing figures.</p>
+            <p className="text-sm font-medium text-neutral-100">Sales analytics needs finance access</p>
+            <p className="mt-1 text-xs text-neutral-400">Your Staff role covers customers and follow-ups. Ask an owner or admin if you need billing figures.</p>
           </div>
         </Panel>
       </div>
@@ -235,14 +236,14 @@ export default function Analytics() {
         description="Trends, comparisons and what's selling — calculated from your own invoices, payments and customers."
         actions={
           <>
-            <div className="flex rounded-lg border border-slate-800 p-0.5" data-testid="analytics-range">
+            <div className="flex rounded-lg border border-neutral-800 p-0.5" data-testid="analytics-range">
               {RANGES.map((r) => (
-                <button key={r.key} type="button" onClick={() => setMonths(r.key)} data-testid={`analytics-range-${r.key}m`} data-active={months === r.key} className={cn("rounded-md px-3 py-1.5 text-xs font-medium transition-colors", months === r.key ? "bg-[#1E293B] text-sky-300" : "text-slate-400 hover:text-slate-100")}>{r.label}</button>
+                <button key={r.key} type="button" onClick={() => setMonths(r.key)} data-testid={`analytics-range-${r.key}m`} data-active={months === r.key} className={cn("rounded-md px-3 py-1.5 text-xs font-medium transition-colors", months === r.key ? "bg-neutral-800 text-mint-300" : "text-neutral-400 hover:text-neutral-100")}>{r.label}</button>
               ))}
             </div>
             {canAskSales && (
-              <Link to={`/app/assistant?agent=sales&prompt=${encodeURIComponent("Explain my billing trend and forecast, and what I should do about it")}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5 border-slate-700")} data-testid="analytics-ask-ai">
-                <Sparkles className="size-3.5 text-violet-300" /> Ask the Sales Analyst
+              <Link to={`/app/assistant?agent=sales&prompt=${encodeURIComponent("Explain my billing trend and forecast, and what I should do about it")}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5 border-neutral-700")} data-testid="analytics-ask-ai">
+                <Sparkles className="size-3.5 text-teal-300" /> Ask the Sales Analyst
               </Link>
             )}
           </>
@@ -251,17 +252,17 @@ export default function Analytics() {
 
       {summaryQuery.isError && <Panel className="mb-6 text-sm text-red-300" testId="analytics-error">Couldn't load analytics. Please refresh the page.</Panel>}
       {!data ? (
-        <Panel testId="analytics-loading"><p className="text-sm text-slate-500">Loading analytics…</p></Panel>
+        <Panel testId="analytics-loading"><p className="text-sm text-neutral-500">Loading analytics…</p></Panel>
       ) : (
         <>
           {empty && (
             <Panel testId="analytics-empty" className="mb-6 flex items-start gap-3">
-              <BarChart3 className="mt-0.5 size-4 text-sky-300" />
+              <BarChart3 className="mt-0.5 size-4 text-mint-300" />
               <div>
-                <p className="text-sm font-medium text-slate-100">No billing to analyse yet</p>
-                <p className="mt-1 text-xs text-slate-400">Create and send invoices in Finance — this page fills in automatically.</p>
+                <p className="text-sm font-medium text-neutral-100">No billing to analyse yet</p>
+                <p className="mt-1 text-xs text-neutral-400">Create and send invoices in Finance — this page fills in automatically.</p>
               </div>
-              <Link to="/app/finance" className="ml-auto text-xs text-sky-300 hover:text-sky-200">Open Finance</Link>
+              <Link to="/app/finance" className="ml-auto text-xs text-mint-300 hover:text-mint-200">Open Finance</Link>
             </Panel>
           )}
           <KpiCards k={data.kpis} />
@@ -276,31 +277,31 @@ export default function Analytics() {
                     <XAxis dataKey="month" stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={11} />
                     <YAxis stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={11} tickFormatter={axisTick} width={60} />
                     <Tooltip cursor={CHART_CURSOR} content={rupeeTooltip} />
-                    {hasPreviousYear && <Bar dataKey="previous" name="Same month last year" fill="#334155" radius={BAR_RADIUS} maxBarSize={16} />}
-                    <Bar dataKey="billed" name="Billed" fill={chartColors.revenue} radius={BAR_RADIUS} maxBarSize={16} />
-                    <Line dataKey="collected" name="Collected" stroke={chartColors.profit} strokeWidth={2} dot={LINE_DOT} />
+                    {hasPreviousYear && <Bar animationDuration={450} dataKey="previous" name="Same month last year" fill="#3A3F3F" radius={BAR_RADIUS} maxBarSize={16} />}
+                    <Bar animationDuration={450} dataKey="billed" name="Billed" fill={chartColors.revenue} radius={BAR_RADIUS} maxBarSize={16} />
+                    <Line animationDuration={450} dataKey="collected" name="Collected" stroke={chartColors.profit} strokeWidth={2} dot={LINE_DOT} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
-              <div className="mt-2 flex flex-wrap gap-4 text-[11px] text-slate-400">
+              <div className="mt-2 flex flex-wrap gap-4 text-[11px] text-neutral-400">
                 <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm" style={{ background: chartColors.revenue }} />Billed (by invoice date)</span>
                 <span className="flex items-center gap-1.5"><span className="size-2 rounded-full" style={{ background: chartColors.profit }} />Collected (by payment date)</span>
-                {hasPreviousYear && <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-slate-600" />Same month last year</span>}
+                {hasPreviousYear && <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-neutral-600" />Same month last year</span>}
               </div>
             </Panel>
             <Panel testId="analytics-top-clients">
               <PanelTitle title="Top customers" sub={`By billing · ${months === 6 ? "last 6 months" : "last 12 months"}`} />
-              {data.top_customers.length === 0 ? <p className="text-sm text-slate-500">No billed customers in this period.</p> : (
+              {data.top_customers.length === 0 ? <p className="text-sm text-neutral-500">No billed customers in this period.</p> : (
                 <div className="flex flex-col gap-3">
                   {data.top_customers.map((c, i) => (
                     <div key={c.customer_id} className="flex items-center gap-3" data-testid={`top-client-${c.customer_id}`}>
-                      <span className="w-4 font-mono text-xs text-slate-500">{i + 1}</span>
-                      <span className="grid size-8 place-items-center rounded-lg bg-slate-800 text-[11px] font-semibold text-slate-200">{initials(c.name)}</span>
+                      <span className="w-4 font-mono text-xs text-neutral-500">{i + 1}</span>
+                      <span className="grid size-8 place-items-center rounded-lg bg-neutral-800 text-[11px] font-semibold text-neutral-200">{initials(c.name)}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm text-slate-100">{c.name}</p>
-                        <p className="text-[11px] text-slate-500">{c.invoices} invoice{c.invoices === 1 ? "" : "s"} · last {formatDate(c.last_invoice_date)}{c.outstanding_paise > 0 ? ` · ${formatINRCompact(c.outstanding_paise)} due` : ""}</p>
+                        <p className="truncate text-sm text-neutral-100">{c.name}</p>
+                        <p className="text-[11px] text-neutral-500">{c.invoices} invoice{c.invoices === 1 ? "" : "s"} · last {formatDate(c.last_invoice_date)}{c.outstanding_paise > 0 ? ` · ${formatINRCompact(c.outstanding_paise)} due` : ""}</p>
                       </div>
-                      <p className="font-mono text-sm text-slate-200">{formatINRCompact(c.billed_paise)}</p>
+                      <p className="font-mono text-sm text-neutral-200">{formatINRCompact(c.billed_paise)}</p>
                     </div>
                   ))}
                 </div>
@@ -311,28 +312,28 @@ export default function Analytics() {
           <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_1.4fr]">
             <Panel testId="analytics-by-service">
               <PanelTitle title="What's selling" sub="Taxable value by invoice line · this period" />
-              {data.services.length === 0 ? <p className="text-sm text-slate-500">No invoice lines in this period.</p> : (
+              {data.services.length === 0 ? <p className="text-sm text-neutral-500">No invoice lines in this period.</p> : (
                 <div className="flex flex-col gap-4">
                   {data.services.map((s) => (
                     <div key={s.name} data-testid={`service-${s.name}`}>
-                      <div className="mb-1 flex justify-between gap-3 text-xs"><span className="truncate text-slate-300">{s.name}</span><span className="shrink-0 font-mono text-slate-400">{formatINRCompact(s.taxable_paise)} · {s.share_pct}%</span></div>
-                      <div className="h-2 overflow-hidden rounded-full bg-slate-800">
-                        <motion.div initial={BAR_ENTER} animate={{ width: `${(s.taxable_paise / svcMax) * 100}%` }} transition={BAR_TRANSITION} className="h-full rounded-full bg-gradient-to-r from-sky-400 to-violet-400" />
+                      <div className="mb-1 flex justify-between gap-3 text-xs"><span className="truncate text-neutral-300">{s.name}</span><span className="shrink-0 font-mono text-neutral-400">{formatINRCompact(s.taxable_paise)} · {s.share_pct}%</span></div>
+                      <div className="h-2 overflow-hidden rounded-full bg-neutral-800">
+                        <motion.div initial={BAR_ENTER} animate={{ width: `${(s.taxable_paise / svcMax) * 100}%` }} transition={BAR_TRANSITION} className="h-full rounded-full bg-gradient-to-r from-mint-400 to-teal-400" />
                       </div>
                     </div>
                   ))}
                 </div>
               )}
-              <div className="mt-6 border-t border-slate-800 pt-4" data-testid="analytics-lead-sources">
+              <div className="mt-6 border-t border-neutral-800 pt-4" data-testid="analytics-lead-sources">
                 <p className="eyebrow mb-3">Lead sources · conversion to paying</p>
-                {data.lead_sources.length === 0 ? <p className="text-xs text-slate-500">Add customers with a source to see where business comes from.</p> : (
+                {data.lead_sources.length === 0 ? <p className="text-xs text-neutral-500">Add customers with a source to see where business comes from.</p> : (
                   <table className="w-full text-xs">
                     <tbody>
                       {data.lead_sources.map((l) => (
-                        <tr key={l.source} className="border-t border-slate-800/60 first:border-0">
-                          <td className="py-1.5 text-slate-300">{l.source}</td>
-                          <td className="py-1.5 text-right font-mono text-slate-400">{l.paying}/{l.customers}</td>
-                          <td className="w-16 py-1.5 text-right font-mono text-slate-200">{l.conversion_pct}%</td>
+                        <tr key={l.source} className="border-t border-neutral-800/60 first:border-0">
+                          <td className="py-1.5 text-neutral-300">{l.source}</td>
+                          <td className="py-1.5 text-right font-mono text-neutral-400">{l.paying}/{l.customers}</td>
+                          <td className="w-16 py-1.5 text-right font-mono text-neutral-200">{l.conversion_pct}%</td>
                         </tr>
                       ))}
                     </tbody>

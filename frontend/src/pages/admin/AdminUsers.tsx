@@ -29,18 +29,18 @@ export default function AdminUsers() {
       <AdminHeader title="Users" sub="People with a MAXIMUMOS account. Emails are masked unless you search for the exact address." />
       <Box testId="admin-users">
         <form onSubmit={(e) => { e.preventDefault(); setQ(draft.trim()); }} className="relative mb-4 max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500" />
           <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Name, or exact email" className={cn(adminInput, "pl-9")} data-testid="admin-user-search" />
         </form>
-        {isPending && <p className="text-sm text-slate-500">Loading…</p>}
+        {isPending && <p className="text-sm text-neutral-500">Loading…</p>}
         {data && (
           <Table head={["Person", "Status", "Businesses", "Joined", ""]} testId="admin-user-table">
             {data.items.map((u) => (
               <tr key={u.id} data-testid={`admin-user-${u.id}`}>
-                <td className="px-3 py-2.5 text-slate-100">{u.name}<p className="font-mono text-[11px] text-slate-500">{u.email}</p></td>
+                <td className="px-3 py-2.5 text-neutral-100">{u.name}<p className="font-mono text-[11px] text-neutral-500">{u.email}</p></td>
                 <td className="px-3 py-2.5"><div className="flex flex-wrap gap-1">{u.disabled ? <Pill value="failed" label="disabled" /> : <Pill value="ok" label="active" />}{!u.email_verified && <Pill value="pending" label="unverified" />}{u.is_admin && <Pill value="waiting" label="admin" />}</div></td>
-                <td className="px-3 py-2.5 font-mono text-slate-300">{u.businesses}</td>
-                <td className="px-3 py-2.5 font-mono text-xs text-slate-400">{u.created_at ? formatDate(u.created_at) : "—"}</td>
+                <td className="px-3 py-2.5 font-mono text-neutral-300">{u.businesses}</td>
+                <td className="px-3 py-2.5 font-mono text-xs text-neutral-400">{u.created_at ? formatDate(u.created_at) : "—"}</td>
                 <td className="px-3 py-2.5 text-right">
                   {can(admin.role, "suspend") && u.id !== admin.user_id && (
                     <div className="flex justify-end gap-1.5">

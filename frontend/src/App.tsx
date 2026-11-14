@@ -3,12 +3,13 @@ import type { ComponentType } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import Landing from "@/pages/Landing";
+import { appPageFor, pages, preloadPages } from "@/lib/pages";
 
 // Every page except the landing page loads on demand, so a first visit downloads only what it shows.
 const page = <T extends Record<string, unknown>>(load: () => Promise<T>, name: keyof T = "default") =>
   lazy(async () => ({ default: (await load())[name] as ComponentType }));
 
-const Auth = lazy(() => import("@/pages/Auth"));
+const Auth = lazy(pages.auth);
 const Blueprint = page(() => import("@/pages/Blueprint"));
 const ForgotPassword = page(() => import("@/pages/Recovery"), "ForgotPassword");
 const ResetPassword = page(() => import("@/pages/Recovery"), "ResetPassword");
@@ -19,16 +20,20 @@ const Pay = page(() => import("@/pages/Pay"));
 const Bill = page(() => import("@/pages/Bill"));
 const ReportPrint = page(() => import("@/pages/ReportPrint"));
 const Legal = page(() => import("@/pages/Legal"));
-const AppShell = page(() => import("@/components/AppShell"));
-const Overview = page(() => import("@/pages/app/Overview"));
-const Assistant = page(() => import("@/pages/app/Assistant"));
-const Customers = page(() => import("@/pages/app/Customers"));
-const Finance = page(() => import("@/pages/app/Finance"));
-const Analytics = page(() => import("@/pages/app/Analytics"));
-const Automations = page(() => import("@/pages/app/Automations"));
-const Reports = page(() => import("@/pages/app/Reports"));
-const SupportPage = page(() => import("@/pages/app/Support"));
-const SettingsPage = page(() => import("@/pages/app/Settings"));
+const AppShell = page(pages.appShell);
+const Overview = page(pages.overview);
+const Assistant = page(pages.assistant);
+const Customers = page(pages.customers);
+const Finance = page(pages.finance);
+const Analytics = page(pages.analytics);
+const Automations = page(pages.automations);
+const Reports = page(pages.reports);
+const SupportPage = page(pages.support);
+const SettingsPage = page(pages.settings);
+
+// Opening a link straight into the app (/app/finance): fetch the frame and the page together, not one after the other.
+const startPage = appPageFor(window.location.pathname);
+if (startPage) preloadPages(["appShell", startPage]);
 const AdminShell = page(() => import("@/components/admin/AdminShell"));
 const AdminLogin = page(() => import("@/pages/admin/AdminLogin"));
 const AdminDashboard = page(() => import("@/pages/admin/AdminDashboard"));
@@ -45,8 +50,8 @@ const AdminAudit = page(() => import("@/pages/admin/AdminAudit"));
 
 function PageLoading() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0B0F19]" role="status" aria-label="Loading" data-testid="page-loading">
-      <span className="size-6 animate-spin rounded-full border-2 border-slate-700 border-t-sky-400" />
+    <div className="flex min-h-screen items-center justify-center bg-app" role="status" aria-label="Loading" data-testid="page-loading">
+      <span className="size-6 animate-spin rounded-full border-2 border-neutral-700 border-t-mint-400" />
     </div>
   );
 }

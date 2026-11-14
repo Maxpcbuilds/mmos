@@ -31,7 +31,6 @@ def test_feature_messages_name_the_cheapest_plan():
     assert feature_block('professional', 'analytics') is None
     assert 'Professional plan' in feature_block('starter', 'analytics')
     assert feature_block('free', 'ai_specialists').startswith('The AI Finance and Customer Managers are part of the Starter plan')
-    assert 'coming soon' in feature_block('business', 'whatsapp')
 
 
 # ---------- plan switching ----------

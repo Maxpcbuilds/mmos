@@ -94,7 +94,7 @@ async def rate_limit(key: str, limit: int, seconds: int):
 
 # While a business is suspended its members can still see who they are, switch to another business,
 # sign out and talk to support — every other business endpoint answers 423 with the reason.
-SUSPENDED_ALLOWED = frozenset({'/auth/me', '/auth/session', '/auth/logout', '/auth/csrf', '/auth/resend-verification', '/organizations', '/organizations/switch',
+SUSPENDED_ALLOWED = frozenset({'/auth/me', '/auth/session', '/auth/logout', '/auth/csrf', '/auth/resend-verification', '/auth/language', '/organizations', '/organizations/switch',
                                '/platform/status'})
 SUSPENDED_MESSAGE = 'This business is suspended by MAXIMUMOS. Contact support from the Help page to resolve it.'
 

@@ -31,12 +31,13 @@ def test_catalog_prices_limits_and_features():
     starter = next(p for p in data['plans'] if p['key'] == 'starter')
     assert starter['trial_days'] == 14 and starter['price_with_gst_paise'] == 35_282
     assert 'AI Finance & Customer Managers' in starter['included'] and 'Sales analytics, forecasts & at-risk customers' not in starter['included']
-    # Phase 8 shipped email reminders (Starter+) and the weekly summary (Professional+); WhatsApp is still to come.
+    # Phase 8 shipped email reminders (Starter+) and the weekly summary (Professional+).
     assert 'Automatic payment reminder & thank-you emails' in starter['included'] and starter['coming_soon'] == []
     professional = next(p for p in data['plans'] if p['key'] == 'professional')
     business = next(p for p in data['plans'] if p['key'] == 'business')
     assert 'Weekly business summary by email' in professional['included'] and 'Weekly business summary by email' not in starter['included']
-    assert 'WhatsApp automation' in business['coming_soon']
+    # Nothing unfinished is advertised: no plan promises a "coming soon" feature (removed for launch).
+    assert all(p['coming_soon'] == [] for p in data['plans']) and 'WhatsApp automation' not in business['included']
     assert all(p['trial_days'] == 0 for p in data['plans'] if p['key'] != 'starter')
     for _, _, values in FEATURES:  # every feature row covers every plan with a valid value
         assert set(values) == {'free', 'starter', 'professional', 'business'} and all(v in (True, False, 'soon') for v in values.values())

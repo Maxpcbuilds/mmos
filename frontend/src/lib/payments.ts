@@ -69,7 +69,7 @@ export async function openInvoiceCheckout(order: OrderOut): Promise<OrderVerifyI
   return new Promise((resolve, reject) => {
     const rzp = new Razorpay({
       key: order.key_id, order_id: order.order_id, amount: order.amount_paise, currency: "INR", name: order.business_name, description: order.description,
-      theme: { color: "#38BDF8" },
+      theme: { color: "#3DDBAA" },
       handler: (response: OrderVerifyIn) => resolve(response),
       modal: { ondismiss: () => resolve(null) },
     });

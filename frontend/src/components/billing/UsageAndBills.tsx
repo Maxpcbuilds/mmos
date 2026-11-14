@@ -27,13 +27,13 @@ export function UsagePanel({ sub }: { sub: SubscriptionOut }) {
           return (
             <div key={key} data-testid={`usage-${key}`}>
               <div className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="text-slate-300">{label}</span>
-                <span className={cn("font-mono", full ? "text-amber-200" : "text-slate-100")} data-testid={`usage-${key}-value`}>
+                <span className="text-neutral-300">{label}</span>
+                <span className={cn("font-mono", full ? "text-amber-200" : "text-neutral-100")} data-testid={`usage-${key}-value`}>
                   {row.used.toLocaleString("en-IN")} / {row.limit == null ? "Unlimited" : row.limit.toLocaleString("en-IN")}
                 </span>
               </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                <div className={cn("h-full rounded-full", full ? "bg-amber-400" : "bg-sky-400")} style={{ width: row.limit == null ? "4%" : `${Math.max(pct, row.used ? 3 : 0)}%` }} />
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-neutral-800">
+                <div className={cn("h-full rounded-full", full ? "bg-amber-400" : "bg-mint-400")} style={{ width: row.limit == null ? "4%" : `${Math.max(pct, row.used ? 3 : 0)}%` }} />
               </div>
               {full && <p className="mt-1 text-[11px] text-amber-200/90">Limit reached — existing records stay; upgrade to add more.</p>}
             </div>
@@ -51,26 +51,26 @@ export function BillsPanel({ enabled }: { enabled: boolean }) {
   return (
     <Panel testId="billing-bills">
       <PanelTitle title="Bills & receipts" sub="One for every subscription payment or refund · also added to your expenses automatically" />
-      {isPending && <p className="text-sm text-slate-500">Loading bills…</p>}
+      {isPending && <p className="text-sm text-neutral-500">Loading bills…</p>}
       {isError && <p className="text-sm text-red-300">Couldn't load bills. Please refresh.</p>}
       {bills && bills.length === 0 && (
-        <p className="flex items-center gap-2 rounded-xl border border-dashed border-slate-800 p-4 text-sm text-slate-400" data-testid="billing-bills-empty">
-          <ReceiptText className="size-4 text-slate-500" /> Your first bill appears here after your first subscription payment.
+        <p className="flex items-center gap-2 rounded-xl border border-dashed border-neutral-800 p-4 text-sm text-neutral-400" data-testid="billing-bills-empty">
+          <ReceiptText className="size-4 text-neutral-500" /> Your first bill appears here after your first subscription payment.
         </p>
       )}
       {bills && bills.length > 0 && (
-        <ul className="divide-y divide-slate-800/80">
+        <ul className="divide-y divide-neutral-800/80">
           {bills.map((bill) => (
             <li key={bill.id}>
               <Link to={`/app/bills/${bill.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm hover:text-white" data-testid={`bill-row-${bill.number}`}>
-                <span className="flex items-center gap-2 text-slate-200">
-                  <FileText className={cn("size-4", bill.kind === "credit_note" ? "text-emerald-300" : "text-sky-300")} />
-                  <span>{bill.title} <span className="font-mono text-slate-400">{bill.number}</span></span>
-                  {bill.plan_name && <span className="text-slate-500">· {bill.plan_name}</span>}
+                <span className="flex items-center gap-2 text-neutral-200">
+                  <FileText className={cn("size-4", bill.kind === "credit_note" ? "text-emerald-300" : "text-mint-300")} />
+                  <span>{bill.title} <span className="font-mono text-neutral-400">{bill.number}</span></span>
+                  {bill.plan_name && <span className="text-neutral-500">· {bill.plan_name}</span>}
                 </span>
                 <span className="flex items-center gap-3">
-                  <span className="font-mono text-[11px] text-slate-500">{formatDate(bill.issue_date)}</span>
-                  <span className={cn("font-mono", bill.kind === "credit_note" ? "text-emerald-200" : "text-slate-100")}>{bill.kind === "credit_note" ? "−" : ""}{formatINR(bill.total_paise)}</span>
+                  <span className="font-mono text-[11px] text-neutral-500">{formatDate(bill.issue_date)}</span>
+                  <span className={cn("font-mono", bill.kind === "credit_note" ? "text-emerald-200" : "text-neutral-100")}>{bill.kind === "credit_note" ? "−" : ""}{formatINR(bill.total_paise)}</span>
                 </span>
               </Link>
             </li>

@@ -26,7 +26,7 @@ PLANS = [
 FEATURES = [
     ('crm', 'Customers, leads & follow-ups', {'free': True, 'starter': True, 'professional': True, 'business': True}),
     ('invoicing', 'GST invoices, payments & expenses', {'free': True, 'starter': True, 'professional': True, 'business': True}),
-    ('reminder_queue', 'Payment reminder queue (WhatsApp / email copy)', {'free': True, 'starter': True, 'professional': True, 'business': True}),
+    ('reminder_queue', 'Payment reminders ready to send on WhatsApp or email', {'free': True, 'starter': True, 'professional': True, 'business': True}),
     ('pay_page', 'Payment page for every invoice: UPI QR, bank details & "I\'ve paid"', {'free': True, 'starter': True, 'professional': True, 'business': True}),
     ('ai_business', 'AI Business Manager', {'free': True, 'starter': True, 'professional': True, 'business': True}),
     ('ai_specialists', 'AI Finance & Customer Managers', {'free': False, 'starter': True, 'professional': True, 'business': True}),
@@ -38,9 +38,9 @@ FEATURES = [
     ('email_reminders', 'Automatic payment reminder & thank-you emails', {'free': False, 'starter': True, 'professional': True, 'business': True}),
     ('online_payments', 'Online payments recorded automatically', {'free': False, 'starter': True, 'professional': True, 'business': True}),
     ('automations', 'Weekly business summary by email', {'free': False, 'starter': False, 'professional': True, 'business': True}),
-    ('whatsapp', 'WhatsApp automation', {'free': False, 'starter': False, 'professional': False, 'business': 'soon'}),
-    ('advanced_reports', 'Advanced reports', {'free': False, 'starter': False, 'professional': False, 'business': 'soon'}),
 ]
+# Only list what works today. A 'soon' row is a promise to paying customers, so add one only when it is close to
+# shipping. WhatsApp automation (needs Meta Business verification) and advanced reports were removed for launch.
 
 PLAN_KEYS = tuple(plan['key'] for plan in PLANS)
 AI_REQUESTS = {plan['key']: plan['limits']['ai_requests_per_month'] for plan in PLANS}

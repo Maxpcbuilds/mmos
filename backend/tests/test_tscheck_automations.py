@@ -38,7 +38,7 @@ def test_automations_follow_the_plan():
         items = {i["key"]: i for i in listing.json()["items"]}
         assert items["payment_reminders"]["required_plan"] == "Starter" and items["payment_reminders"]["entitled"] is False
         assert items["weekly_summary"]["required_plan"] == "Professional"
-        assert items["whatsapp_reminders"]["state"] == "unavailable"
+        assert set(items) == {"payment_reminders", "payment_receipts", "weekly_summary"}  # nothing "not available yet"
         assert owner.put("/automations/payment_reminders", json={"enabled": True}).status_code == 403
 
         assert owner.post("/billing/trial").status_code == 201

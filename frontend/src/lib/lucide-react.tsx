@@ -2,26 +2,26 @@
 // `import { Instagram } from "lucide-react"` is what most code, and every model, still writes.
 // Vite and tsconfig alias "lucide-react" here: everything from the real package, plus the removed
 // names backed by Simple Icons, or lucide's own 0.x glyph (ISC) where Simple Icons has no mark.
-// New code should import the Si* components from "@icons-pack/react-simple-icons" directly.
+// New code should import a Si* component from its own file: "@icons-pack/react-simple-icons/icons/SiName".
 /* oxlint-disable react/only-export-components -- every export here is an icon component */
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
 import { createLucideIcon, type LucideProps } from "lucide-react-upstream";
-import {
-  SiCodesandbox,
-  SiDribbble,
-  SiFacebook,
-  SiFigma,
-  SiFramer,
-  SiGithub,
-  SiGitlab,
-  SiGooglechrome,
-  SiInstagram,
-  SiTrello,
-  SiTwitch,
-  SiX,
-  SiYoutube,
-  type IconType,
-} from "@icons-pack/react-simple-icons";
+// One file per logo: importing from the package root makes the dev server ship all ~3,000 logos (6.9 MB)
+// to every page, which is most of what made the Emergent preview slow to open.
+import SiCodesandbox from "@icons-pack/react-simple-icons/icons/SiCodesandbox";
+import SiDribbble from "@icons-pack/react-simple-icons/icons/SiDribbble";
+import SiFacebook from "@icons-pack/react-simple-icons/icons/SiFacebook";
+import SiFigma from "@icons-pack/react-simple-icons/icons/SiFigma";
+import SiFramer from "@icons-pack/react-simple-icons/icons/SiFramer";
+import SiGithub from "@icons-pack/react-simple-icons/icons/SiGithub";
+import SiGitlab from "@icons-pack/react-simple-icons/icons/SiGitlab";
+import SiGooglechrome from "@icons-pack/react-simple-icons/icons/SiGooglechrome";
+import SiInstagram from "@icons-pack/react-simple-icons/icons/SiInstagram";
+import SiTrello from "@icons-pack/react-simple-icons/icons/SiTrello";
+import SiTwitch from "@icons-pack/react-simple-icons/icons/SiTwitch";
+import SiX from "@icons-pack/react-simple-icons/icons/SiX";
+import SiYoutube from "@icons-pack/react-simple-icons/icons/SiYoutube";
+import type { IconType } from "@icons-pack/react-simple-icons";
 
 export * from "lucide-react-upstream";
 

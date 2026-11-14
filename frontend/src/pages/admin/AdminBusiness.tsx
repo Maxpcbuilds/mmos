@@ -26,17 +26,17 @@ export default function AdminBusiness() {
   const refresh = () => qc.invalidateQueries({ queryKey: ADMIN_KEY });
   const needsReason = access.data?.active === false || (detail.error instanceof ApiError && detail.error.status === 403);
 
-  if (access.isPending || (access.data?.active && detail.isPending)) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (access.isPending || (access.data?.active && detail.isPending)) return <p className="text-sm text-neutral-500">Loading…</p>;
   if (access.isError) return <p className="text-sm text-red-300">Business not found.</p>;
   if (needsReason || !detail.data) {
     return (
       <div>
-        <Link to="/admin/businesses" className="mb-4 inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200"><ArrowLeft className="size-3.5" /> Businesses</Link>
+        <Link to="/admin/businesses" className="mb-4 inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-neutral-200"><ArrowLeft className="size-3.5" /> Businesses</Link>
         <Box testId="admin-org-locked">
           <Lock className="size-6 text-amber-300" />
           <h1 className="mt-3 text-lg font-semibold text-white">Open {access.data?.name || "this business"}</h1>
-          <p className="mt-1 max-w-xl text-sm text-slate-400">Business data is private. Your reason is saved in the audit log and the business sees "MAXIMUMOS support opened your business details" with it. Access lasts 30 minutes and is read-only.</p>
-          <Button onClick={() => setOpening(true)} className="mt-4 gap-1.5 bg-amber-400 text-[#0B0F19] hover:bg-amber-300" data-testid="admin-org-open"><Eye className="size-4" /> Open with a reason</Button>
+          <p className="mt-1 max-w-xl text-sm text-neutral-400">Business data is private. Your reason is saved in the audit log and the business sees "MAXIMUMOS support opened your business details" with it. Access lasts 30 minutes and is read-only.</p>
+          <Button onClick={() => setOpening(true)} className="mt-4 gap-1.5 bg-amber-400 text-canvas hover:bg-amber-300" data-testid="admin-org-open"><Eye className="size-4" /> Open with a reason</Button>
           {!needsReason && detail.isError && <p className="mt-3 text-xs text-red-300">{(detail.error as Error).message}</p>}
         </Box>
         <ReasonDialog open={opening} title="Why are you opening this business?" description="For example: “Ticket T-00012 — reminder emails not arriving”." confirm="Open for 30 minutes"
@@ -81,7 +81,7 @@ export default function AdminBusiness() {
 
   return (
     <div data-testid="admin-org-detail">
-      <Link to="/admin/businesses" className="mb-4 inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200"><ArrowLeft className="size-3.5" /> Businesses</Link>
+      <Link to="/admin/businesses" className="mb-4 inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-neutral-200"><ArrowLeft className="size-3.5" /> Businesses</Link>
       <AdminHeader title={d.name} sub={`${d.business_type || "Business"} · ${d.city || "city not set"} · joined ${d.created_at ? formatDate(d.created_at) : "—"} · read-only access until ${formatDateTimeIST(d.access_expires_at)}`}
         right={<div className="flex flex-wrap gap-2">{actions.map((a) => <Button key={a.key} size="sm" variant={a.danger ? "destructive" : "outline"} onClick={() => run(a)} data-testid={`admin-action-${a.key}`}>{a.label}</Button>)}</div>} />
       {d.suspension && (
@@ -91,39 +91,39 @@ export default function AdminBusiness() {
       )}
       <div className="grid gap-6 lg:grid-cols-2">
         <Box title="Plan & billing" testId="admin-org-subscription">
-          <p className="flex flex-wrap items-center gap-2 text-sm text-slate-200"><b>{sub.plan_name}</b> <Pill value={sub.phase} testId="admin-org-phase" />{sub.autopay && <span className="text-xs text-slate-400">autopay {sub.autopay.status} ({sub.autopay.plan})</span>}</p>
+          <p className="flex flex-wrap items-center gap-2 text-sm text-neutral-200"><b>{sub.plan_name}</b> <Pill value={sub.phase} testId="admin-org-phase" />{sub.autopay && <span className="text-xs text-neutral-400">autopay {sub.autopay.status} ({sub.autopay.plan})</span>}</p>
           <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
-            {sub.trial_ends_at && <><dt className="text-slate-500">Trial ends</dt><dd className="text-slate-300">{formatDate(sub.trial_ends_at)}</dd></>}
-            {sub.access_until && <><dt className="text-slate-500">Access until</dt><dd className="text-slate-300">{formatDate(sub.access_until)}</dd></>}
-            {sub.comp_until && <><dt className="text-slate-500">Complimentary until</dt><dd className="text-slate-300">{formatDate(sub.comp_until)}</dd></>}
+            {sub.trial_ends_at && <><dt className="text-neutral-500">Trial ends</dt><dd className="text-neutral-300">{formatDate(sub.trial_ends_at)}</dd></>}
+            {sub.access_until && <><dt className="text-neutral-500">Access until</dt><dd className="text-neutral-300">{formatDate(sub.access_until)}</dd></>}
+            {sub.comp_until && <><dt className="text-neutral-500">Complimentary until</dt><dd className="text-neutral-300">{formatDate(sub.comp_until)}</dd></>}
           </dl>
-          <ul className="mt-3 max-h-48 space-y-1 overflow-y-auto text-xs text-slate-400">{sub.history.map((h) => <li key={`${h.at}${h.event}`}><span className="font-mono text-slate-500">{formatDate(h.at)}</span> {h.event} {h.detail && `· ${h.detail}`}</li>)}</ul>
+          <ul className="mt-3 max-h-48 space-y-1 overflow-y-auto text-xs text-neutral-400">{sub.history.map((h) => <li key={`${h.at}${h.event}`}><span className="font-mono text-neutral-500">{formatDate(h.at)}</span> {h.event} {h.detail && `· ${h.detail}`}</li>)}</ul>
         </Box>
         <Box title="Usage" testId="admin-org-usage">
           <div className="grid gap-2">
-            {Object.entries(d.usage).map(([k, u]) => <div key={k} className="flex justify-between text-sm"><span className="text-slate-400">{USAGE_LABEL[k] ?? k}</span><span className="font-mono text-slate-100">{u.used} / {u.limit ?? "∞"}</span></div>)}
+            {Object.entries(d.usage).map(([k, u]) => <div key={k} className="flex justify-between text-sm"><span className="text-neutral-400">{USAGE_LABEL[k] ?? k}</span><span className="font-mono text-neutral-100">{u.used} / {u.limit ?? "∞"}</span></div>)}
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-400">
-            {Object.entries(d.counts).map(([k, v]) => <span key={k}>{k.replace("_", " ")}: <b className="text-slate-200">{v}</b></span>)}
+          <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-neutral-400">
+            {Object.entries(d.counts).map(([k, v]) => <span key={k}>{k.replace("_", " ")}: <b className="text-neutral-200">{v}</b></span>)}
           </div>
         </Box>
         <Box title="Team" testId="admin-org-team">
-          <ul className="divide-y divide-slate-800 text-sm">
-            {d.members.map((m) => <li key={m.user_id} className="flex flex-wrap justify-between gap-2 py-2"><span className="text-slate-200">{m.name}<span className="block font-mono text-[11px] text-slate-500">{m.email}</span></span><span className="flex items-center gap-2"><Pill value={m.role} />{m.disabled && <Pill value="suspended" label="disabled" />}</span></li>)}
+          <ul className="divide-y divide-neutral-800 text-sm">
+            {d.members.map((m) => <li key={m.user_id} className="flex flex-wrap justify-between gap-2 py-2"><span className="text-neutral-200">{m.name}<span className="block font-mono text-[11px] text-neutral-500">{m.email}</span></span><span className="flex items-center gap-2"><Pill value={m.role} />{m.disabled && <Pill value="suspended" label="disabled" />}</span></li>)}
           </ul>
         </Box>
         <Box title="Money in this business" sub="From their own invoices and expenses" testId="admin-org-money">
           <div className="grid grid-cols-2 gap-2 text-sm">
-            {Object.entries(d.totals).map(([k, v]) => <div key={k}><p className="text-[11px] text-slate-500">{k.replace("_paise", "").replace("_", " ")}</p><p className="font-mono text-slate-100">{formatINR(v)}</p></div>)}
+            {Object.entries(d.totals).map(([k, v]) => <div key={k}><p className="text-[11px] text-neutral-500">{k.replace("_paise", "").replace("_", " ")}</p><p className="font-mono text-neutral-100">{formatINR(v)}</p></div>)}
           </div>
           {d.recent_invoices.length > 0 && <Table head={["Invoice", "Status", "Total", "Due"]} minWidth={380}>{d.recent_invoices.map((i) => <tr key={i.number}><td className="px-3 py-1.5 font-mono text-xs">{i.number}</td><td className="px-3 py-1.5"><Pill value={i.status} /></td><td className="px-3 py-1.5 font-mono text-xs">{formatINR(i.total_paise)}</td><td className="px-3 py-1.5 font-mono text-xs">{formatDate(i.due_date)}</td></tr>)}</Table>}
         </Box>
         <Box title="Bills from MAXIMUMOS" testId="admin-org-bills">
-          {d.bills.length === 0 ? <p className="text-sm text-slate-500">No subscription payments yet.</p> : (
-            <ul className="divide-y divide-slate-800 text-sm">
+          {d.bills.length === 0 ? <p className="text-sm text-neutral-500">No subscription payments yet.</p> : (
+            <ul className="divide-y divide-neutral-800 text-sm">
               {d.bills.map((b) => (
                 <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span className="text-slate-200">{b.title} <span className="font-mono text-xs text-slate-500">{b.number}</span> · {formatDate(b.issue_date)}</span>
+                  <span className="text-neutral-200">{b.title} <span className="font-mono text-xs text-neutral-500">{b.number}</span> · {formatDate(b.issue_date)}</span>
                   <span className="flex items-center gap-2"><span className="font-mono">{b.kind === "credit_note" ? "−" : ""}{formatINR(b.total_paise)}</span>
                     {b.kind === "invoice" && b.payment_id && can(admin.role, "billing_actions") && <Button size="sm" variant="outline" onClick={() => run(refundOf(b))} data-testid={`admin-refund-${b.number}`}>Refund</Button>}</span>
                 </li>
@@ -132,16 +132,16 @@ export default function AdminBusiness() {
           )}
         </Box>
         <Box title="Problems" sub="Emails that failed or were skipped · billing follow-ups" testId="admin-org-problems">
-          {d.email_problems.length === 0 && d.billing_tasks.length === 0 ? <p className="text-sm text-slate-500">Nothing failing.</p> : (
-            <ul className="space-y-1.5 text-xs text-slate-300">
-              {d.email_problems.map((e, i) => <li key={`e${i}`}><Pill value={e.status} /> {e.kind} to {e.to} · {formatDateTimeIST(e.created_at)} {e.last_error && <span className="text-slate-500">· {e.last_error}</span>}</li>)}
-              {d.billing_tasks.map((t) => <li key={t.id}><Pill value={t.status} /> {t.kind} · {t.attempts} attempt(s) {t.last_error && <span className="text-slate-500">· {t.last_error}</span>}</li>)}
+          {d.email_problems.length === 0 && d.billing_tasks.length === 0 ? <p className="text-sm text-neutral-500">Nothing failing.</p> : (
+            <ul className="space-y-1.5 text-xs text-neutral-300">
+              {d.email_problems.map((e, i) => <li key={`e${i}`}><Pill value={e.status} /> {e.kind} to {e.to} · {formatDateTimeIST(e.created_at)} {e.last_error && <span className="text-neutral-500">· {e.last_error}</span>}</li>)}
+              {d.billing_tasks.map((t) => <li key={t.id}><Pill value={t.status} /> {t.kind} · {t.attempts} attempt(s) {t.last_error && <span className="text-neutral-500">· {t.last_error}</span>}</li>)}
             </ul>
           )}
         </Box>
       </div>
       <Box title="Recent activity" sub="The business's own audit log (latest 20)" className="mt-6" testId="admin-org-activity">
-        <ul className="space-y-1 text-xs text-slate-400">{d.activity.map((a, i) => <li key={i}><span className="font-mono text-slate-500">{formatDateTimeIST(a.at)}</span> <b className="text-slate-300">{a.action}</b> {a.detail}</li>)}</ul>
+        <ul className="space-y-1 text-xs text-neutral-400">{d.activity.map((a, i) => <li key={i}><span className="font-mono text-neutral-500">{formatDateTimeIST(a.at)}</span> <b className="text-neutral-300">{a.action}</b> {a.detail}</li>)}</ul>
       </Box>
       {action && (
         <ReasonDialog open title={action.title} description={action.description} confirm={action.confirm} danger={action.danger} fields={action.fields} onClose={() => setAction(null)} testId="admin-action-dialog"

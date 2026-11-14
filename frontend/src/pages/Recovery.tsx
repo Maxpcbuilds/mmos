@@ -20,17 +20,17 @@ const pageTransition = { duration: 0.35 };
 
 function Shell({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
-    <div className="relative flex min-h-screen flex-col bg-[#0B0F19] px-5 py-8 sm:px-10">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_15%_0%,rgba(56,189,248,0.10),transparent_60%)]" />
+    <div className="relative flex min-h-screen flex-col bg-app px-5 py-8 sm:px-10">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_15%_0%,rgba(61,219,170,0.10),transparent_60%)]" />
       <div className="relative flex items-center justify-between">
         <Logo />
-        <Link to="/login" data-testid="recovery-back-login" className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200">
+        <Link to="/login" data-testid="recovery-back-login" className="flex items-center gap-1.5 text-xs text-neutral-400 hover:text-neutral-200">
           <ArrowLeft className="size-3.5" /> Back to log in
         </Link>
       </div>
       <motion.div initial={pageEnter} animate={pageVisible} transition={pageTransition} className="relative mx-auto my-auto w-full max-w-md py-10">
         <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="recovery-title">{title}</h1>
-        <p className="mt-2 text-sm text-slate-400">{sub}</p>
+        <p className="mt-2 text-sm text-neutral-400">{sub}</p>
         <div className="mt-6">{children}</div>
       </motion.div>
     </div>
@@ -52,7 +52,7 @@ export function ForgotPassword() {
   return (
     <Shell title="Reset your password" sub="Enter the email you signed up with. We'll send a link that works once and expires in 30 minutes.">
       {send.isSuccess ? (
-        <div className="glass flex gap-3 rounded-xl p-4 text-sm text-slate-200" data-testid="forgot-success">
+        <div className="glass flex gap-3 rounded-xl p-4 text-sm text-neutral-200" data-testid="forgot-success">
           <MailCheck className="mt-0.5 size-5 shrink-0 text-emerald-300" />
           <p>{send.data.message} Check your inbox and spam folder.</p>
         </div>
@@ -62,7 +62,7 @@ export function ForgotPassword() {
             <input id="fp-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!error} className={inputCls} placeholder="you@business.in" data-testid="forgot-email-input" autoComplete="email" />
           </Field>
           {send.isError && <FormError message={errorMessage(send.error)} testId="forgot-server-error" />}
-          <Button type="submit" disabled={send.isPending} className="h-11 bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="forgot-submit-button">
+          <Button type="submit" disabled={send.isPending} className="h-11 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="forgot-submit-button">
             {send.isPending ? "Sending…" : "Send reset link"}
           </Button>
         </form>
@@ -101,7 +101,7 @@ export function ResetPassword() {
   if (!token) {
     return (
       <Shell title="Link missing" sub="This page needs the link from your reset email.">
-        <Link to="/forgot-password" className="text-sm text-sky-400 hover:text-sky-300" data-testid="reset-request-new">Request a new reset link</Link>
+        <Link to="/forgot-password" className="text-sm text-mint-400 hover:text-mint-300" data-testid="reset-request-new">Request a new reset link</Link>
       </Shell>
     );
   }
@@ -116,10 +116,10 @@ export function ResetPassword() {
           <input id="rp-confirm" type="password" value={f.confirm} onChange={(e) => setF((s) => ({ ...s, confirm: e.target.value }))} aria-invalid={!!errors.confirm} className={inputCls} data-testid="reset-confirm-input" autoComplete="new-password" />
         </Field>
         {reset.isError && <FormError message={errorMessage(reset.error)} testId="reset-server-error" />}
-        <Button type="submit" disabled={reset.isPending} className="h-11 bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="reset-submit-button">
+        <Button type="submit" disabled={reset.isPending} className="h-11 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="reset-submit-button">
           {reset.isPending ? "Saving…" : "Save new password"}
         </Button>
-        {reset.isError && <Link to="/forgot-password" className="text-xs text-sky-400 hover:text-sky-300" data-testid="reset-request-new">Request a new reset link</Link>}
+        {reset.isError && <Link to="/forgot-password" className="text-xs text-mint-400 hover:text-mint-300" data-testid="reset-request-new">Request a new reset link</Link>}
       </form>
     </Shell>
   );
@@ -139,18 +139,18 @@ export function VerifyEmail() {
       {!token || verify.isError ? (
         <div className="flex flex-col gap-3" data-testid="verify-error">
           <FormError message={token ? errorMessage(verify.error) : "This page needs the link from your verification email."} testId="verify-error-message" />
-          <p className="text-sm text-slate-400">Log in and use “Resend email” on the banner to get a fresh link.</p>
+          <p className="text-sm text-neutral-400">Log in and use “Resend email” on the banner to get a fresh link.</p>
         </div>
       ) : verify.isSuccess ? (
         <div className="flex flex-col gap-4" data-testid="verify-success">
-          <div className="glass flex gap-3 rounded-xl p-4 text-sm text-slate-200">
+          <div className="glass flex gap-3 rounded-xl p-4 text-sm text-neutral-200">
             <MailCheck className="mt-0.5 size-5 shrink-0 text-emerald-300" />
             <p>{verify.data.message}</p>
           </div>
-          <Link to="/app/overview" className="text-sm text-sky-400 hover:text-sky-300" data-testid="verify-continue">Continue to your dashboard</Link>
+          <Link to="/app/overview" className="text-sm text-mint-400 hover:text-mint-300" data-testid="verify-continue">Continue to your dashboard</Link>
         </div>
       ) : (
-        <Button disabled={verify.isPending} onClick={() => verify.mutate()} className="bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="verify-confirm-button">{verify.isPending ? 'Verifying…' : 'Verify my email'}</Button>
+        <Button disabled={verify.isPending} onClick={() => verify.mutate()} className="bg-mint-400 text-canvas hover:bg-mint-300" data-testid="verify-confirm-button">{verify.isPending ? 'Verifying…' : 'Verify my email'}</Button>
       )}
     </Shell>
   );

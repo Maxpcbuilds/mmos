@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from lib import ai_gateway, entitlements
+from lib import ai_gateway, entitlements, languages
 from lib.ai_context import AGENTS, agent_allowed, build_context, system_prompt
 from lib.ai_provider import AIError, AINotConfigured, AIRejected, AIUnavailable, route_tier
 from lib.db import db
@@ -21,7 +21,7 @@ router = APIRouter(prefix='/assistant', tags=['assistant'])
 MESSAGE_PROJECTION = {'_id': 0, 'org_id': 0, 'user_id': 0}
 HISTORY_TURNS = 8
 HISTORY_CHARS = 1500
-BLOCKED_REPLY = "I can't help with that request. Try rephrasing it, or ask about your invoices, payments, customers or follow-ups."
+BLOCKED_REPLY = languages.BLOCKED_REPLY['en']
 
 
 def ai_http_error(exc: AIError) -> HTTPException:
@@ -80,6 +80,7 @@ async def send_message(body: ChatIn, user: dict = Depends(get_current_user)):
     await _require_agent(body.agent, user)
     plan = await ai_gateway.plan_for(user['org_id'])
     business = await build_context(user, body.agent, plan)
+    language = languages.language_of(user)  # replies come back in the language the user picked
     history = await db.ai_messages.find({'org_id': user['org_id'], 'user_id': user['id']}, {'_id': 0, 'author': 1, 'text': 1}).sort('at', -1).to_list(HISTORY_TURNS)
     contents = [{'role': 'user' if row['author'] == 'user' else 'model', 'parts': [{'text': row['text'][:HISTORY_CHARS]}]} for row in reversed(history)]
     while contents and contents[0]['role'] != 'user':
@@ -89,14 +90,14 @@ async def send_message(body: ChatIn, user: dict = Depends(get_current_user)):
     try:
         result = await ai_gateway.run(
             user, feature='chat', agent=body.agent, tier=route_tier('chat', body.agent, body.text),
-            system=system_prompt(body.agent, business), contents=contents, max_output_tokens=900,
+            system=system_prompt(body.agent, business, language), contents=contents, max_output_tokens=900,
         )
     except AIError as exc:
         raise ai_http_error(exc) from exc
 
-    reply = result.text if result.text and not result.blocked else BLOCKED_REPLY
+    reply = result.text if result.text and not result.blocked else languages.BLOCKED_REPLY[language]
     if result.finish_reason == 'MAX_TOKENS' and result.text:
-        reply += '\n\n_(Answer shortened — ask me to continue.)_'
+        reply += '\n\n' + languages.SHORTENED_NOTE[language]
     now = datetime.now(timezone.utc)
     question = {'id': str(uuid.uuid4()), 'org_id': user['org_id'], 'user_id': user['id'], 'agent': body.agent, 'author': 'user', 'text': body.text, 'at': now.isoformat(), 'model': None}
     answer = {'id': str(uuid.uuid4()), 'org_id': user['org_id'], 'user_id': user['id'], 'agent': body.agent, 'author': 'assistant', 'text': reply, 'at': (now + timedelta(milliseconds=1)).isoformat(), 'model': result.model}

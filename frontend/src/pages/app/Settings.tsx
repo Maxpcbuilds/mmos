@@ -5,7 +5,7 @@ import { ShieldCheck, KeyRound, Laptop, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PageHeader, Panel, PanelTitle, PhaseTag } from "@/components/common";
+import { PageHeader, Panel, PanelTitle } from "@/components/common";
 import { Field, SimpleSelect, businessTypes, indianStates, inputCls } from "@/components/fields";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BillingPanel } from "@/components/billing/BillingPanel";
@@ -81,13 +81,14 @@ function BusinessProfileForm({ org }: { org: Organization }) {
         <Field label="Business type" htmlFor="bp-type"><SimpleSelect id="bp-type" value={f.type} onChange={set("type")} options={businessTypes} testId="settings-type-select" /></Field>
         <Field label="City" htmlFor="bp-city"><input id="bp-city" value={f.city} onChange={(e) => set("city")(e.target.value)} className={inputCls} data-testid="settings-city-input" /></Field>
         <Field label="Address" htmlFor="bp-address"><input id="bp-address" value={f.address} onChange={(e) => set("address")(e.target.value)} className={inputCls} data-testid="settings-address-input" /></Field>
-        <div className="grid gap-4 rounded-xl border border-slate-800 p-4 md:col-span-2 md:grid-cols-3">
-          <div><p className="text-[11px] text-slate-500">Financial year</p><p className="text-sm text-slate-100" data-testid="settings-fy">1 April – 31 March · {org.fy_label}</p></div>
-          <div><p className="text-[11px] text-slate-500">Currency</p><p className="text-sm text-slate-100">INR (₹) · Indian grouping</p></div>
-          <div><p className="text-[11px] text-slate-500">Invoice series</p><p className="flex items-center gap-2 text-sm text-slate-100">Set up with invoicing <PhaseTag phase={4} /></p></div>
+        <div className="grid gap-4 rounded-xl border border-neutral-800 p-4 md:col-span-2 md:grid-cols-3">
+          <div><p className="text-[11px] text-neutral-500">Financial year</p><p className="text-sm text-neutral-100" data-testid="settings-fy">1 April – 31 March · {org.fy_label}</p></div>
+          <div><p className="text-[11px] text-neutral-500">Currency</p><p className="text-sm text-neutral-100">INR (₹) · Indian grouping</p></div>
+          {/* Same format the server gives each new invoice: INV/<financial year>/<4-digit number>, restarting every 1 April. */}
+          <div><p className="text-[11px] text-neutral-500">Invoice series</p><p className="text-sm text-neutral-100" data-testid="settings-invoice-series"><span className="font-mono">INV/{org.fy_label.replace(/^FY\s*/, "")}/0001</span> onwards · automatic</p></div>
         </div>
         {save.isError && <p role="alert" className="text-xs text-red-300 md:col-span-2" data-testid="settings-profile-error">{errorMessage(save.error)}</p>}
-        <div className="md:col-span-2"><Button type="submit" disabled={save.isPending || !canEdit} className="bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="settings-profile-save">{save.isPending ? "Saving…" : "Save profile"}</Button></div>
+        <div className="md:col-span-2"><Button type="submit" disabled={save.isPending || !canEdit} className="bg-mint-400 text-canvas hover:bg-mint-300" data-testid="settings-profile-save">{save.isPending ? "Saving…" : "Save profile"}</Button></div>
         </fieldset>
       </form>
     </Panel>
@@ -115,13 +116,13 @@ function ActivityLog() {
     <Panel testId="settings-activity-log" className="mt-4">
       <PanelTitle title="Recent activity" sub="Sign-ins and changes in your business account · last 25" />
       {error && <p role="alert" className="text-sm text-red-300" data-testid="activity-load-error">{errorMessage(error)}</p>}
-      {isPending ? <p className="text-sm text-slate-500">Loading…</p> : (
-        <div className="divide-y divide-slate-800/80">
+      {isPending ? <p className="text-sm text-neutral-500">Loading…</p> : (
+        <div className="divide-y divide-neutral-800/80">
           {(data ?? []).map((e) => (
             <div key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2.5" data-testid={`activity-${e.id}`}>
-              <p className={cn("text-sm", e.action === "login.failed" ? "text-amber-300" : "text-slate-200")}>{actionLabel[e.action] ?? e.action}</p>
-              {e.detail && <p className="truncate text-xs text-slate-500">{e.detail}</p>}
-              <p className="ml-auto font-mono text-[11px] text-slate-500">{new Date(e.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Kolkata" })}</p>
+              <p className={cn("text-sm", e.action === "login.failed" ? "text-amber-300" : "text-neutral-200")}>{actionLabel[e.action] ?? e.action}</p>
+              {e.detail && <p className="truncate text-xs text-neutral-500">{e.detail}</p>}
+              <p className="ml-auto font-mono text-[11px] text-neutral-500">{new Date(e.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Kolkata" })}</p>
             </div>
           ))}
         </div>
@@ -142,7 +143,7 @@ export default function SettingsPage() {
       <PageHeader eyebrow="Settings" title="Settings" description="Manage your businesses, team access, how customers pay you, plan & billing, notifications and security." />
       <Tabs value={tab} onValueChange={(value) => setSearchParams(value === "profile" ? {} : { tab: String(value) }, { replace: true })}>
         <div className="overflow-x-auto pb-1">
-          <TabsList className="bg-[#111827]" data-testid="settings-tabs">
+          <TabsList className="bg-surface" data-testid="settings-tabs">
             <TabsTrigger value="profile" data-testid="settings-tab-profile">Business profile</TabsTrigger>
             <TabsTrigger value="team" data-testid="settings-tab-team">Team & roles</TabsTrigger>
             {me?.user.role !== "staff" && <TabsTrigger value="payments" data-testid="settings-tab-payments">Get paid</TabsTrigger>}
@@ -157,7 +158,7 @@ export default function SettingsPage() {
 
         <TabsContent value="team" className="mt-4"><TeamPanel /></TabsContent>
 
-        <TabsContent value="payments" className="mt-4">{me?.user.role === "staff" ? <Panel testId="get-paid-restricted"><p className="text-sm text-slate-400">Payment details are managed by owners, admins and accountants.</p></Panel> : <GetPaidSettings />}</TabsContent>
+        <TabsContent value="payments" className="mt-4">{me?.user.role === "staff" ? <Panel testId="get-paid-restricted"><p className="text-sm text-neutral-400">Payment details are managed by owners, admins and accountants.</p></Panel> : <GetPaidSettings />}</TabsContent>
 
         <TabsContent value="billing" className="mt-4"><BillingPanel /></TabsContent>
 
@@ -171,14 +172,14 @@ export default function SettingsPage() {
               { icon: Laptop, live: true, title: "Sessions", text: "You stay signed in for 7 days via a secure httpOnly cookie. Resetting your password signs out every device." },
             ].map((x) => (
               <Panel key={x.title} testId={`security-${x.title.toLowerCase().replace(/\W+/g, "-")}`}>
-                <x.icon className="size-5 text-sky-300" />
-                <h3 className="mt-3 text-base font-semibold text-slate-100">{x.title}</h3>
-                <p className="mt-1 text-sm text-slate-400">{x.text}</p>
-                <div className="mt-4">{x.live ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300" data-testid={`security-live-${x.title.toLowerCase()}`}><Check className="size-3" /> Live</span> : <span className="rounded-full border border-slate-700 px-2 py-0.5 font-mono text-[10.5px] text-slate-400">Planned</span>}</div>
+                <x.icon className="size-5 text-mint-300" />
+                <h3 className="mt-3 text-base font-semibold text-neutral-100">{x.title}</h3>
+                <p className="mt-1 text-sm text-neutral-400">{x.text}</p>
+                <div className="mt-4">{x.live ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300" data-testid={`security-live-${x.title.toLowerCase()}`}><Check className="size-3" /> Live</span> : <span className="rounded-full border border-neutral-700 px-2 py-0.5 font-mono text-[10.5px] text-neutral-400">Planned</span>}</div>
               </Panel>
             ))}
           </div>
-          {(me?.user.role === 'owner' || me?.user.role === 'admin') ? <ActivityLog /> : <p className="mt-4 text-sm text-slate-400" data-testid="security-activity-restricted">Organization security activity is visible to Owners and Admins only.</p>}
+          {(me?.user.role === 'owner' || me?.user.role === 'admin') ? <ActivityLog /> : <p className="mt-4 text-sm text-neutral-400" data-testid="security-activity-restricted">Organization security activity is visible to Owners and Admins only.</p>}
         </TabsContent>
 
         <TabsContent value="data" className="mt-4"><PrivacyPanel /></TabsContent>

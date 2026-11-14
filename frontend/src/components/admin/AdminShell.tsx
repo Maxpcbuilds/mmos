@@ -30,10 +30,10 @@ export default function AdminShell() {
   const qc = useQueryClient();
   useEffect(() => { document.title = "Admin console · MAXIMUMOS"; }, []);
 
-  if (me.isPending) return <div className="grid min-h-screen place-items-center bg-[#0B0F19]"><Loader2 className="size-6 animate-spin text-amber-300" /></div>;
+  if (me.isPending) return <div className="grid min-h-screen place-items-center bg-app"><Loader2 className="size-6 animate-spin text-amber-300" /></div>;
   if (me.isError) {
     const blocked = me.error instanceof ApiError && me.error.status === 403;
-    return <div className="min-h-screen bg-[#0B0F19] p-8 text-sm text-slate-300" data-testid="admin-unavailable">{blocked ? "The admin console is not available from this network." : "The admin console couldn't load. Please refresh."}</div>;
+    return <div className="min-h-screen bg-app p-8 text-sm text-neutral-300" data-testid="admin-unavailable">{blocked ? "The admin console is not available from this network." : "The admin console couldn't load. Please refresh."}</div>;
   }
   if (!me.data) return <Navigate to="/admin/login" replace />;
   const admin = me.data;
@@ -45,10 +45,10 @@ export default function AdminShell() {
   const items = ITEMS.filter((i) => i.show(admin.role));
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0B0F19] md:flex-row" data-testid="admin-shell">
-      <aside className="border-b border-slate-800 bg-[#0E1424] md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
+    <div className="flex min-h-screen flex-col bg-app md:flex-row" data-testid="admin-shell">
+      <aside className="border-b border-neutral-800 bg-sidebar md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
         <div className="flex items-center gap-2 px-4 py-4">
-          <span className="grid size-8 place-items-center rounded-lg bg-amber-400 font-heading font-bold text-[#0B0F19]">M</span>
+          <span className="grid size-8 place-items-center rounded-lg bg-amber-400 font-heading font-bold text-canvas">M</span>
           <div>
             <p className="font-heading text-sm font-semibold text-white">MAXIMUMOS</p>
             <p className="text-[10px] uppercase tracking-widest text-amber-300">Admin console</p>
@@ -57,16 +57,16 @@ export default function AdminShell() {
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:overflow-visible" data-testid="admin-nav">
           {items.map((i) => (
             <NavLink key={i.id} to={i.to} end={i.to === "/admin"} data-testid={`admin-nav-${i.id}`}
-              className={({ isActive }) => cn("flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors", isActive ? "bg-amber-400/10 text-amber-100" : "text-slate-400 hover:bg-[#141D33] hover:text-slate-100")}>
+              className={({ isActive }) => cn("flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors", isActive ? "bg-amber-400/10 text-amber-100" : "text-neutral-400 hover:bg-raised hover:text-neutral-100")}>
               <i.icon className="size-4" /> {i.label}
             </NavLink>
           ))}
         </nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3 sm:px-6">
-          <p className="text-xs text-slate-400">Signed in as <b className="text-slate-200" data-testid="admin-who">{admin.name || admin.email}</b> · <span className="text-amber-200" data-testid="admin-role">{admin.role_label}</span> · session ends {formatDateTimeIST(admin.expires_at)}</p>
-          <button type="button" onClick={() => void signOut()} className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-100" data-testid="admin-signout"><LogOut className="size-3.5" /> Sign out</button>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 px-4 py-3 sm:px-6">
+          <p className="text-xs text-neutral-400">Signed in as <b className="text-neutral-200" data-testid="admin-who">{admin.name || admin.email}</b> · <span className="text-amber-200" data-testid="admin-role">{admin.role_label}</span> · session ends {formatDateTimeIST(admin.expires_at)}</p>
+          <button type="button" onClick={() => void signOut()} className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-neutral-100" data-testid="admin-signout"><LogOut className="size-3.5" /> Sign out</button>
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6">
           <Outlet context={admin} />

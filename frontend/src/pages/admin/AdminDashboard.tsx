@@ -10,7 +10,7 @@ const MIX_LABEL: Record<string, string> = { free: "Free", trial: "On trial", com
 export default function AdminDashboard() {
   const admin = useAdmin();
   const { data, isPending, isError } = useAdminQuery<Overview>("overview", "/overview");
-  if (isPending) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (isPending) return <p className="text-sm text-neutral-500">Loading…</p>;
   if (isError || !data) return <p className="text-sm text-red-300">Couldn't load the dashboard.</p>;
   const mixTotal = Math.max(1, Object.values(data.plan_mix).reduce((a, b) => a + b, 0));
   return (
@@ -23,10 +23,10 @@ export default function AdminDashboard() {
         <Kpi label="Churn · trial conversion" value={`${pct(data.churn_30d_pct)} · ${pct(data.trial_conversion_pct)}`} hint="Last 30 days · trials 14–104 days old" testId="kpi-churn" />
         <Kpi label="AI this month" value={micros(data.ai_cost_micros_inr)} hint={`${data.ai_requests.toLocaleString("en-IN")} requests (estimated cost)`} testId="kpi-ai" />
         <Kpi label="Open support tickets" value={String(data.open_tickets)} testId="kpi-tickets" />
-        <div className="col-span-2 rounded-2xl border border-slate-800 bg-[#111827] p-4" data-testid="kpi-health">
-          <div className="flex items-center justify-between"><p className="text-[11px] uppercase tracking-wide text-slate-500">System health</p><Pill value={data.health.status} /></div>
-          {data.health.problems.length === 0 ? <p className="mt-2 text-sm text-slate-300">Everything is running normally.</p> : (
-            <ul className="mt-2 space-y-1 text-xs text-slate-300">{data.health.problems.slice(0, 3).map((p) => <li key={p.key}><b className="text-slate-100">{p.label}:</b> {p.detail}</li>)}</ul>
+        <div className="col-span-2 rounded-2xl border border-neutral-800 bg-surface p-4" data-testid="kpi-health">
+          <div className="flex items-center justify-between"><p className="text-[11px] uppercase tracking-wide text-neutral-500">System health</p><Pill value={data.health.status} /></div>
+          {data.health.problems.length === 0 ? <p className="mt-2 text-sm text-neutral-300">Everything is running normally.</p> : (
+            <ul className="mt-2 space-y-1 text-xs text-neutral-300">{data.health.problems.slice(0, 3).map((p) => <li key={p.key}><b className="text-neutral-100">{p.label}:</b> {p.detail}</li>)}</ul>
           )}
           <Link to="/admin/health" className="mt-2 inline-block text-xs text-amber-300 hover:text-amber-200">Open system health</Link>
         </div>
@@ -37,11 +37,11 @@ export default function AdminDashboard() {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.revenue.map((r) => ({ month: r.label, net: r.net_paise / 100 }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
-                <XAxis dataKey="month" stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} width={60} tickFormatter={(v: number) => `₹${v.toLocaleString("en-IN")}`} />
-                <Tooltip cursor={{ fill: "#1E293B55" }} contentStyle={{ background: "#0F172A", border: "1px solid #334155", borderRadius: 8 }} formatter={(v: number) => [`₹${v.toLocaleString("en-IN")}`, "Net"]} />
-                <Bar dataKey="net" fill="#FBBF24" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#262626" vertical={false} />
+                <XAxis dataKey="month" stroke="#737373" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke="#737373" fontSize={11} tickLine={false} axisLine={false} width={60} tickFormatter={(v: number) => `₹${v.toLocaleString("en-IN")}`} />
+                <Tooltip cursor={{ fill: "#26262655" }} contentStyle={{ background: "#101212", border: "1px solid #3A3F3F", borderRadius: 8 }} formatter={(v: number) => [`₹${v.toLocaleString("en-IN")}`, "Net"]} />
+                <Bar animationDuration={450} dataKey="net" fill="#FBBF24" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -50,11 +50,11 @@ export default function AdminDashboard() {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.signups}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
-                <XAxis dataKey="label" stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis allowDecimals={false} stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} width={30} />
-                <Tooltip cursor={{ fill: "#1E293B55" }} contentStyle={{ background: "#0F172A", border: "1px solid #334155", borderRadius: 8 }} />
-                <Bar dataKey="count" name="Businesses" fill="#38BDF8" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#262626" vertical={false} />
+                <XAxis dataKey="label" stroke="#737373" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis allowDecimals={false} stroke="#737373" fontSize={11} tickLine={false} axisLine={false} width={30} />
+                <Tooltip cursor={{ fill: "#26262655" }} contentStyle={{ background: "#101212", border: "1px solid #3A3F3F", borderRadius: 8 }} />
+                <Bar animationDuration={450} dataKey="count" name="Businesses" fill="#1DAA82" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -65,8 +65,8 @@ export default function AdminDashboard() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(data.plan_mix).map(([key, count]) => (
             <div key={key}>
-              <div className="flex justify-between text-sm"><span className="text-slate-300">{MIX_LABEL[key] ?? key}</span><span className="font-mono text-slate-100">{count}</span></div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-amber-400" style={{ width: `${(count / mixTotal) * 100}%` }} /></div>
+              <div className="flex justify-between text-sm"><span className="text-neutral-300">{MIX_LABEL[key] ?? key}</span><span className="font-mono text-neutral-100">{count}</span></div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-neutral-800"><div className="h-full rounded-full bg-amber-400" style={{ width: `${(count / mixTotal) * 100}%` }} /></div>
             </div>
           ))}
         </div>

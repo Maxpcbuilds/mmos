@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PageHeader, Panel, PhaseTag, SegmentBadge } from "@/components/common";
+import { PageHeader, Panel, SegmentBadge } from "@/components/common";
 import { Field, SimpleSelect, indianStates, inputCls, stateName } from "@/components/fields";
 import { apiDelete, apiPost, apiPut } from "@/lib/api";
-import { errorMessage } from "@/lib/auth";
+import { errorMessage, useMe } from "@/lib/auth";
 import { CUSTOMERS_KEY, useCustomers } from "@/lib/customers";
 import type { CustomerIn, CustomerOut, NoteType, Segment } from "@/lib/customers";
-import { EMAIL_REGEX, GSTIN_REGEX, PHONE_REGEX, formatDate, initials } from "@/lib/format";
+import { useInvoices } from "@/lib/finance";
+import { EMAIL_REGEX, GSTIN_REGEX, PHONE_REGEX, formatDate, formatINR, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const segments: { key: Segment | "all"; label: string }[] = [
@@ -90,9 +91,9 @@ function CustomerFormDialog({ open, onOpenChange, editing, onSaved }: { open: bo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto border-slate-800 bg-[#0F172A] sm:max-w-lg" data-testid="customer-form-dialog">
+      <DialogContent className="max-h-[92vh] overflow-y-auto border-neutral-800 bg-sunken sm:max-w-lg" data-testid="customer-form-dialog">
         <DialogHeader>
-          <DialogTitle className="text-slate-50" data-testid="customer-form-title">{editing ? "Edit customer" : "Add customer"}</DialogTitle>
+          <DialogTitle className="text-neutral-50" data-testid="customer-form-title">{editing ? "Edit customer" : "Add customer"}</DialogTitle>
           <DialogDescription>Saved to your business only — no one else can see it.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2" data-testid="customer-form">
@@ -127,15 +128,61 @@ function CustomerFormDialog({ open, onOpenChange, editing, onSaved }: { open: bo
             <input id="c-follow" type="date" value={f.followUp} onChange={(e) => set("followUp")(e.target.value)} className={cn(inputCls, "[color-scheme:dark]")} data-testid="customer-followup-input" />
           </Field>
           {save.isError && <p role="alert" className="text-xs text-red-300 sm:col-span-2" data-testid="customer-form-error">{errorMessage(save.error)}</p>}
-          <DialogFooter className="border-slate-800 bg-transparent sm:col-span-2">
+          <DialogFooter className="border-neutral-800 bg-transparent sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="customer-form-cancel">Cancel</Button>
-            <Button type="submit" disabled={save.isPending} className="bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="customer-form-submit">
+            <Button type="submit" disabled={save.isPending} className="bg-mint-400 text-canvas hover:bg-mint-300" data-testid="customer-form-submit">
               {save.isPending ? "Saving…" : editing ? "Save changes" : "Add customer"}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Billed / received / outstanding for one customer, from the invoices list (the same cached query Finance uses).
+// Staff can't see finance, so they get nothing here rather than zeros.
+function CustomerMoney({ customerId }: { customerId: string }) {
+  const role = useMe().data?.user.role;
+  const invoicesQuery = useInvoices();
+  const totals = useMemo(() => {
+    const t = { count: 0, overdue: 0, billed: 0, received: 0, outstanding: 0 };
+    for (const inv of invoicesQuery.data ?? []) {
+      if (inv.customer_id !== customerId || inv.status === "draft") continue;
+      t.count += 1;
+      t.billed += inv.total_paise;
+      t.received += inv.paid_paise;
+      t.outstanding += Math.max(0, inv.total_paise - inv.paid_paise);
+      if (inv.status === "overdue") t.overdue += 1;
+    }
+    return t;
+  }, [invoicesQuery.data, customerId]);
+
+  if (!role || role === "staff") return null;
+  if (invoicesQuery.isPending) return <div className="h-[88px] animate-pulse rounded-xl border border-neutral-800 bg-surface" />;
+  if (invoicesQuery.isError) return null;
+  if (totals.count === 0) {
+    return <p className="rounded-xl border border-dashed border-neutral-800 p-3 text-xs text-neutral-500" data-testid="customer-money-empty">No invoices sent to this customer yet.</p>;
+  }
+  const tiles = [
+    { label: "Billed", value: totals.billed, cls: "text-neutral-100", id: "billed" },
+    { label: "Received", value: totals.received, cls: "text-mint-300", id: "received" },
+    { label: "Outstanding", value: totals.outstanding, cls: totals.outstanding > 0 ? "text-amber-300" : "text-neutral-100", id: "outstanding" },
+  ];
+  return (
+    <div className="rounded-xl border border-neutral-800 bg-surface p-3" data-testid="customer-money">
+      <div className="grid grid-cols-3 gap-2">
+        {tiles.map((t) => (
+          <div key={t.id} className="min-w-0">
+            <p className="text-[11px] text-neutral-500">{t.label}</p>
+            <p className={cn("truncate font-mono text-sm", t.cls)} data-testid={`customer-money-${t.id}`}>{formatINR(t.value)}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-[11px] text-neutral-500">
+        {totals.count} {totals.count === 1 ? "invoice" : "invoices"}{totals.overdue > 0 && <span className="text-red-300"> · {totals.overdue} overdue</span>} · drafts not counted
+      </p>
+    </div>
   );
 }
 
@@ -174,34 +221,31 @@ function CustomerDetail({ customer, onClose, onEdit }: { customer: CustomerOut |
 
   return (
     <Sheet open={!!customer} onOpenChange={close}>
-      <SheetContent className="w-full overflow-y-auto border-slate-800 bg-[#0F172A] sm:max-w-md" data-testid="customer-detail-panel">
+      <SheetContent className="w-full overflow-y-auto border-neutral-800 bg-sunken sm:max-w-md" data-testid="customer-detail-panel">
         {customer && (
           <>
-            <SheetHeader className="border-b border-slate-800 pb-4">
+            <SheetHeader className="border-b border-neutral-800 pb-4">
               <div className="flex items-center gap-3">
-                <span className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-sky-500/25 to-violet-500/25 text-sm font-semibold text-white">{initials(customer.name)}</span>
+                <span className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-mint-500/25 to-teal-500/25 text-sm font-semibold text-white">{initials(customer.name)}</span>
                 <div className="min-w-0">
-                  <SheetTitle className="truncate text-slate-50" data-testid="customer-detail-name">{customer.name}</SheetTitle>
+                  <SheetTitle className="truncate text-neutral-50" data-testid="customer-detail-name">{customer.name}</SheetTitle>
                   <SheetDescription>{customer.contact_person} · added {formatDate(customer.created_at.slice(0, 10))}</SheetDescription>
                 </div>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <SegmentBadge segment={customer.segment} />
-                {customer.source && <span className="text-[11px] text-slate-500">via {customer.source}</span>}
+                {customer.source && <span className="text-[11px] text-neutral-500">via {customer.source}</span>}
               </div>
             </SheetHeader>
             <div className="flex flex-col gap-5 px-4 pb-6">
-              <div className="flex flex-col gap-2.5 text-sm text-slate-300">
-                <p className="flex items-center gap-2" data-testid="customer-detail-email"><Mail className="size-4 text-slate-500" />{customer.email}</p>
-                <p className="flex items-center gap-2" data-testid="customer-detail-phone"><Phone className="size-4 text-slate-500" />+91 {customer.phone.slice(0, 5)} {customer.phone.slice(5)}</p>
-                <p className="flex items-center gap-2" data-testid="customer-detail-location"><MapPin className="size-4 text-slate-500" />{location}</p>
-                <p className="flex items-center gap-2"><Building2 className="size-4 text-slate-500" /><span className="font-mono text-xs">{customer.gstin ?? "Unregistered (no GSTIN)"}</span></p>
-                <p className="flex items-center gap-2" data-testid="customer-detail-followup"><CalendarClock className="size-4 text-slate-500" />Next follow-up: {customer.next_follow_up ? formatDate(customer.next_follow_up) : "—"}</p>
+              <div className="flex flex-col gap-2.5 text-sm text-neutral-300">
+                <p className="flex items-center gap-2" data-testid="customer-detail-email"><Mail className="size-4 text-neutral-500" />{customer.email}</p>
+                <p className="flex items-center gap-2" data-testid="customer-detail-phone"><Phone className="size-4 text-neutral-500" />+91 {customer.phone.slice(0, 5)} {customer.phone.slice(5)}</p>
+                <p className="flex items-center gap-2" data-testid="customer-detail-location"><MapPin className="size-4 text-neutral-500" />{location}</p>
+                <p className="flex items-center gap-2"><Building2 className="size-4 text-neutral-500" /><span className="font-mono text-xs">{customer.gstin ?? "Unregistered (no GSTIN)"}</span></p>
+                <p className="flex items-center gap-2" data-testid="customer-detail-followup"><CalendarClock className="size-4 text-neutral-500" />Next follow-up: {customer.next_follow_up ? formatDate(customer.next_follow_up) : "—"}</p>
               </div>
-              <div className="flex items-center justify-between rounded-xl border border-dashed border-slate-800 p-3 text-xs text-slate-500">
-                Lifetime value & outstanding appear once invoices are live.
-                <PhaseTag phase={4} />
-              </div>
+              <CustomerMoney customerId={customer.id} />
 
               <div>
                 <p className="eyebrow mb-3">Log activity</p>
@@ -220,19 +264,19 @@ function CustomerDetail({ customer, onClose, onEdit }: { customer: CustomerOut |
               <div>
                 <p className="eyebrow mb-3">History</p>
                 {customer.notes.length ? (
-                  <ol className="relative ml-2 border-l border-slate-800" data-testid="customer-history">
+                  <ol className="relative ml-2 border-l border-neutral-800" data-testid="customer-history">
                     {customer.notes.map((h) => (
                       <li key={h.id} className="mb-4 ml-4" data-testid={`customer-note-${h.id}`}>
-                        <span className="absolute -left-[5px] mt-1.5 size-2.5 rounded-full border border-slate-700 bg-sky-400/80" />
-                        <p className="text-[11px] text-slate-500">{formatDate(h.date)} · <span className="capitalize">{h.type}</span></p>
-                        <p className="text-sm text-slate-200">{h.note}</p>
+                        <span className="absolute -left-[5px] mt-1.5 size-2.5 rounded-full border border-neutral-700 bg-mint-400/80" />
+                        <p className="text-[11px] text-neutral-500">{formatDate(h.date)} · <span className="capitalize">{h.type}</span></p>
+                        <p className="text-sm text-neutral-200">{h.note}</p>
                       </li>
                     ))}
                   </ol>
-                ) : <p className="text-sm text-slate-500" data-testid="customer-history-empty">No activity recorded yet.</p>}
+                ) : <p className="text-sm text-neutral-500" data-testid="customer-history-empty">No activity recorded yet.</p>}
               </div>
 
-              <div className="flex flex-wrap gap-2 border-t border-slate-800 pt-4">
+              <div className="flex flex-wrap gap-2 border-t border-neutral-800 pt-4">
                 <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onEdit(customer)} data-testid="customer-edit-button"><Pencil className="size-3.5" /> Edit</Button>
                 {confirmDelete ? (
                   <>
@@ -256,10 +300,13 @@ function CustomerDetail({ customer, onClose, onEdit }: { customer: CustomerOut |
 export default function Customers() {
   const { data, isPending, isError, error, refetch } = useCustomers();
   const customers = useMemo(() => data ?? [], [data]);
-  const [q, setQ] = useState("");
   const [seg, setSeg] = useState<Segment | "all">("all");
-  // `?customer=<id>` (from Analytics / Overview "needs attention") opens that customer directly.
+  // `?customer=<id>` (from Analytics / Overview "needs attention") opens that customer directly;
+  // `?q=<text>` comes from the search box in the top bar.
   const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = searchParams.get("q");
+  const [q, setQ] = useState(() => urlQuery ?? "");
+  useEffect(() => { if (urlQuery !== null) setQ(urlQuery); }, [urlQuery]);
   const [selectedId, setSelectedIdState] = useState<string | null>(() => searchParams.get("customer"));
   const setSelectedId = (id: string | null) => {
     setSelectedIdState(id);
@@ -291,10 +338,10 @@ export default function Customers() {
         eyebrow="AI Customer Manager"
         title="Customers & leads"
         description="Every client, lead and follow-up in one place — saved securely for your business only."
-        actions={<Button onClick={openAdd} data-testid="add-customer-btn" className="gap-2 bg-sky-500 text-[#0B0F19] hover:bg-sky-400"><UserPlus className="size-4" /> Add customer</Button>}
+        actions={<Button onClick={openAdd} data-testid="add-customer-btn" className="gap-2 bg-mint-400 text-canvas hover:bg-mint-300"><UserPlus className="size-4" /> Add customer</Button>}
       />
       <Panel className="p-0" testId="customers-panel">
-        <div className="flex flex-col gap-3 border-b border-slate-800 p-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 border-b border-neutral-800 p-4 md:flex-row md:items-center md:justify-between">
           <div className="flex gap-1.5 overflow-x-auto" role="tablist">
             {segments.map((s) => (
               <button
@@ -303,20 +350,20 @@ export default function Customers() {
                 onClick={() => setSeg(s.key)}
                 data-testid={`customer-filter-${s.key}`}
                 data-active={seg === s.key}
-                className={cn("whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-200", seg === s.key ? "bg-[#1E293B] text-sky-300" : "text-slate-400 hover:text-slate-100")}
+                className={cn("whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-200", seg === s.key ? "bg-neutral-800 text-mint-300" : "text-neutral-400 hover:text-neutral-100")}
               >
-                {s.label} <span className="ml-1 text-slate-500">{counts[s.key] ?? 0}</span>
+                {s.label} <span className="ml-1 text-neutral-500">{counts[s.key] ?? 0}</span>
               </button>
             ))}
           </div>
           <div className="relative md:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, city, email, phone…" className={cn(inputCls, "pl-9")} data-testid="customer-search-input" />
           </div>
         </div>
 
         {isPending ? (
-          <div className="flex items-center justify-center gap-2 p-12 text-sm text-slate-500" data-testid="customers-loading"><Loader2 className="size-4 animate-spin" /> Loading customers…</div>
+          <div className="flex items-center justify-center gap-2 p-12 text-sm text-neutral-500" data-testid="customers-loading"><Loader2 className="size-4 animate-spin" /> Loading customers…</div>
         ) : isError ? (
           <div className="flex flex-col items-center gap-3 p-10 text-center" data-testid="customers-error">
             <p className="text-sm text-red-300">{errorMessage(error, "Couldn't load customers.")}</p>
@@ -324,54 +371,54 @@ export default function Customers() {
           </div>
         ) : customers.length === 0 ? (
           <div className="flex flex-col items-center gap-3 p-12 text-center" data-testid="customers-empty-state">
-            <span className="grid size-12 place-items-center rounded-2xl bg-sky-500/10 text-sky-300"><UserPlus className="size-5" /></span>
-            <p className="text-base font-medium text-slate-100">Add your first customer</p>
-            <p className="max-w-sm text-sm text-slate-400">Keep contact details, GSTIN and follow-up dates together. Only people in your business can see them.</p>
-            <Button onClick={openAdd} className="mt-1 bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="customers-empty-add">Add customer</Button>
+            <span className="grid size-12 place-items-center rounded-2xl bg-mint-500/10 text-mint-300"><UserPlus className="size-5" /></span>
+            <p className="text-base font-medium text-neutral-100">Add your first customer</p>
+            <p className="max-w-sm text-sm text-neutral-400">Keep contact details, GSTIN and follow-up dates together. Only people in your business can see them.</p>
+            <Button onClick={openAdd} className="mt-1 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="customers-empty-add">Add customer</Button>
           </div>
         ) : (
           <>
             <div className="hidden md:block">
               <Table>
                 <TableHeader>
-                  <TableRow className="border-slate-800 hover:bg-transparent">
-                    <TableHead className="pl-5 text-slate-500">Customer</TableHead>
-                    <TableHead className="text-slate-500">Segment</TableHead>
-                    <TableHead className="text-slate-500">Location</TableHead>
-                    <TableHead className="text-slate-500">Mobile</TableHead>
-                    <TableHead className="text-slate-500">Next follow-up</TableHead>
-                    <TableHead className="pr-5 text-slate-500">Added</TableHead>
+                  <TableRow className="border-neutral-800 hover:bg-transparent">
+                    <TableHead className="pl-5 text-neutral-500">Customer</TableHead>
+                    <TableHead className="text-neutral-500">Segment</TableHead>
+                    <TableHead className="text-neutral-500">Location</TableHead>
+                    <TableHead className="text-neutral-500">Mobile</TableHead>
+                    <TableHead className="text-neutral-500">Next follow-up</TableHead>
+                    <TableHead className="pr-5 text-neutral-500">Added</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filtered.map((c) => (
-                    <TableRow key={c.id} onClick={() => setSelectedId(c.id)} data-testid={`customer-row-${c.id}`} className="cursor-pointer border-slate-800/70 transition-colors hover:bg-slate-800/30">
+                    <TableRow key={c.id} onClick={() => setSelectedId(c.id)} data-testid={`customer-row-${c.id}`} className="cursor-pointer border-neutral-800/70 transition-colors hover:bg-neutral-800/30">
                       <TableCell className="pl-5">
                         <div className="flex items-center gap-3">
-                          <span className="grid size-8 place-items-center rounded-lg bg-slate-800 text-[11px] font-semibold text-slate-200">{initials(c.name)}</span>
+                          <span className="grid size-8 place-items-center rounded-lg bg-neutral-800 text-[11px] font-semibold text-neutral-200">{initials(c.name)}</span>
                           <div>
-                            <p className="text-sm text-slate-100">{c.name}</p>
-                            <p className="text-xs text-slate-500">{c.contact_person}</p>
+                            <p className="text-sm text-neutral-100">{c.name}</p>
+                            <p className="text-xs text-neutral-500">{c.contact_person}</p>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell><SegmentBadge segment={c.segment} /></TableCell>
-                      <TableCell className="text-sm text-slate-400">{c.city || stateName(c.state_code)}</TableCell>
-                      <TableCell className="font-mono text-sm text-slate-300">{c.phone}</TableCell>
-                      <TableCell className="text-sm text-slate-400">{c.next_follow_up ? formatDate(c.next_follow_up) : "—"}</TableCell>
-                      <TableCell className="pr-5 text-sm text-slate-400">{formatDate(c.created_at.slice(0, 10))}</TableCell>
+                      <TableCell className="text-sm text-neutral-400">{c.city || stateName(c.state_code)}</TableCell>
+                      <TableCell className="font-mono text-sm text-neutral-300">{c.phone}</TableCell>
+                      <TableCell className="text-sm text-neutral-400">{c.next_follow_up ? formatDate(c.next_follow_up) : "—"}</TableCell>
+                      <TableCell className="pr-5 text-sm text-neutral-400">{formatDate(c.created_at.slice(0, 10))}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </div>
-            <div className="flex flex-col divide-y divide-slate-800 md:hidden">
+            <div className="flex flex-col divide-y divide-neutral-800 md:hidden">
               {filtered.map((c) => (
                 <button key={c.id} type="button" onClick={() => setSelectedId(c.id)} data-testid={`customer-card-${c.id}`} className="flex items-center gap-3 p-4 text-left">
-                  <span className="grid size-9 place-items-center rounded-lg bg-slate-800 text-[11px] font-semibold text-slate-200">{initials(c.name)}</span>
+                  <span className="grid size-9 place-items-center rounded-lg bg-neutral-800 text-[11px] font-semibold text-neutral-200">{initials(c.name)}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-slate-100">{c.name}</p>
-                    <p className="text-xs text-slate-500">{c.city || stateName(c.state_code)} · {c.phone}</p>
+                    <p className="truncate text-sm text-neutral-100">{c.name}</p>
+                    <p className="text-xs text-neutral-500">{c.city || stateName(c.state_code)} · {c.phone}</p>
                   </div>
                   <SegmentBadge segment={c.segment} />
                 </button>
@@ -379,11 +426,11 @@ export default function Customers() {
             </div>
             {filtered.length === 0 && (
               <div className="flex flex-col items-center gap-2 p-10 text-center" data-testid="customers-empty">
-                <Info className="size-5 text-slate-500" />
-                <p className="text-sm text-slate-400">No customers match your filters.</p>
+                <Info className="size-5 text-neutral-500" />
+                <p className="text-sm text-neutral-400">No customers match your filters.</p>
               </div>
             )}
-            <p className="border-t border-slate-800 px-5 py-3 text-xs text-slate-500" data-testid="customers-count">Showing {filtered.length} of {customers.length} customers</p>
+            <p className="border-t border-neutral-800 px-5 py-3 text-xs text-neutral-500" data-testid="customers-count">Showing {filtered.length} of {customers.length} customers</p>
           </>
         )}
       </Panel>

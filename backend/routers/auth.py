@@ -22,7 +22,7 @@ from lib.tenancy import manage_business
 from lib.email import EMAIL_FROM_NAME, send_email
 from lib.security import SESSION_COOKIE, CSRF_COOKIE, csrf_cookie, new_csrf, valid_csrf, digest, rate_limit, clear_session_cookie, get_current_user, hash_password, set_session_cookie, verify_password
 from models.auth import (
-    AuditEvent, CsrfOut, ForgotIn, LoginIn, MeOut, MessageOut, Organization, RegisterIn, ResetIn, SessionOut, TokenIn, UserOut,
+    AuditEvent, CsrfOut, ForgotIn, LanguageIn, LoginIn, MeOut, MessageOut, Organization, RegisterIn, ResetIn, SessionOut, TokenIn, UserOut,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -149,6 +149,8 @@ async def register(body: RegisterIn, request: Request, response: Response, backg
         "email_verified": False, "password_hash": await asyncio.to_thread(hash_password, body.password), "token_version": 0, "created_at": now, 'memberships_migrated': True,
         'consents': [legal.consent_record(_client_ip(request), now)],  # what they agreed to at sign-up (DPDP Act consent record)
     }
+    if body.language:
+        user['language'] = body.language
     async def create(session):
         await db.users.insert_one(dict(user), session=session)
         await db.organizations.insert_one(dict(org), session=session)
@@ -215,6 +217,13 @@ async def logout(request: Request, response: Response):
 @router.get("/me", response_model=MeOut)
 async def me(user: dict = Depends(get_current_user)):
     return await me_out(user)
+
+
+@router.put("/language", response_model=MeOut)
+async def set_language(body: LanguageIn, user: dict = Depends(get_current_user)):
+    """The language this person uses MAXIMUMOS in. Saved on the user, so it follows them to every device and business."""
+    await db.users.update_one({'id': user['id']}, {'$set': {'language': body.language}})
+    return await me_out({**user, 'language': body.language})
 
 
 @router.get('/csrf', response_model=CsrfOut)

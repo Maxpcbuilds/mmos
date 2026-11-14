@@ -14,8 +14,8 @@ import type { Ticket, TicketCategory } from "@/lib/support";
 import { formatDateTimeIST, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const inputCls = "w-full rounded-lg border border-slate-700 bg-[#0F172A] px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-sky-500/60";
-const STATUS_TONE = { open: "bg-amber-500/15 text-amber-200", waiting: "bg-sky-500/15 text-sky-200", closed: "bg-slate-500/15 text-slate-300" };
+const inputCls = "w-full rounded-lg border border-neutral-700 bg-sunken px-3 py-2 text-sm text-neutral-100 outline-none placeholder:text-neutral-500 focus:border-mint-500/60";
+const STATUS_TONE = { open: "bg-amber-500/15 text-amber-200", waiting: "bg-mint-500/15 text-mint-200", closed: "bg-neutral-500/15 text-neutral-300" };
 
 function NewTicket({ onCreated, onCancel, initialCategory = "question" }: { onCreated: (t: Ticket) => void; onCancel: () => void; initialCategory?: TicketCategory }) {
   const [subject, setSubject] = useState("");
@@ -33,19 +33,19 @@ function NewTicket({ onCreated, onCancel, initialCategory = "question" }: { onCr
       <PanelTitle title="Contact MAXIMUMOS support" sub="Tell us what happened. Please don't share passwords or full card numbers." />
       <form onSubmit={submit} className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-[1fr_220px]">
-          <label className="text-xs text-slate-400">Subject
+          <label className="text-xs text-neutral-400">Subject
             <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={120} className={cn(inputCls, "mt-1")} placeholder="e.g. Reminder emails are not reaching a customer" data-testid="support-subject" />
           </label>
-          <div className="text-xs text-slate-400">Topic
+          <div className="text-xs text-neutral-400">Topic
             <SimpleSelect value={category} onChange={(v) => setCategory(v as TicketCategory)} options={CATEGORY_OPTIONS} testId="support-category" className="mt-1 h-[38px]" />
           </div>
         </div>
-        <label className="text-xs text-slate-400">Message
+        <label className="text-xs text-neutral-400">Message
           <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={4000} rows={6} className={cn(inputCls, "mt-1 resize-y")} placeholder="What were you trying to do, and what did you see?" data-testid="support-message" />
         </label>
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" onClick={onCancel} data-testid="support-new-cancel">Cancel</Button>
-          <Button type="submit" disabled={create.isPending || subject.trim().length < 5 || message.trim().length < 10} className="gap-1.5 bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="support-submit">
+          <Button type="submit" disabled={create.isPending || subject.trim().length < 5 || message.trim().length < 10} className="gap-1.5 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="support-submit">
             {create.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Send to support
           </Button>
         </div>
@@ -70,21 +70,21 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
   });
   return (
     <Panel testId="support-thread">
-      <button type="button" onClick={onBack} className="mb-3 inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200" data-testid="support-back"><ArrowLeft className="size-3.5" /> All requests</button>
-      {isPending && <p className="text-sm text-slate-500">Loading…</p>}
+      <button type="button" onClick={onBack} className="mb-3 inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-neutral-200" data-testid="support-back"><ArrowLeft className="size-3.5" /> All requests</button>
+      {isPending && <p className="text-sm text-neutral-500">Loading…</p>}
       {isError && <p className="text-sm text-red-300">{errorMessage(error)}</p>}
       {t && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold text-slate-100" data-testid="support-thread-subject">{t.subject}</h2>
-            <span className="font-mono text-xs text-slate-500">{t.number}</span>
+            <h2 className="text-base font-semibold text-neutral-100" data-testid="support-thread-subject">{t.subject}</h2>
+            <span className="font-mono text-xs text-neutral-500">{t.number}</span>
             <span className={cn("rounded-full px-2 py-0.5 text-[11px]", STATUS_TONE[t.status])} data-testid="support-thread-status">{STATUS_LABEL[t.status]}</span>
           </div>
           <ol className="mt-4 flex flex-col gap-3" data-testid="support-messages">
             {t.messages.map((m) => (
-              <li key={m.id} className={cn("max-w-[44rem] rounded-xl border p-3.5 text-sm", m.author === "support" ? "border-sky-500/30 bg-sky-500/[0.06]" : "ml-auto border-slate-800 bg-[#0F172A]")} data-testid={`support-message-${m.author}`}>
-                <p className="mb-1 text-[11px] text-slate-400">{m.author === "support" ? "MAXIMUMOS support" : m.author_name || "You"} · {formatDateTimeIST(m.at)}</p>
-                <p className="whitespace-pre-wrap text-slate-200">{m.text}</p>
+              <li key={m.id} className={cn("max-w-[44rem] rounded-xl border p-3.5 text-sm", m.author === "support" ? "border-mint-500/30 bg-mint-500/[0.06]" : "ml-auto border-neutral-800 bg-sunken")} data-testid={`support-message-${m.author}`}>
+                <p className="mb-1 text-[11px] text-neutral-400">{m.author === "support" ? "MAXIMUMOS support" : m.author_name || "You"} · {formatDateTimeIST(m.at)}</p>
+                <p className="whitespace-pre-wrap text-neutral-200">{m.text}</p>
               </li>
             ))}
           </ol>
@@ -92,7 +92,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
             <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} maxLength={4000} className={cn(inputCls, "resize-y")} placeholder={t.status === "closed" ? "Write to reopen this request" : "Write a reply"} data-testid="support-reply" />
             <div className="flex flex-wrap justify-end gap-2">
               {t.status !== "closed" && <Button type="button" variant="outline" size="sm" disabled={close.isPending} onClick={() => close.mutate()} data-testid="support-close">Mark as solved</Button>}
-              <Button type="submit" size="sm" disabled={!reply.trim() || send.isPending} className="gap-1.5 bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="support-reply-send"><Send className="size-3.5" /> Send</Button>
+              <Button type="submit" size="sm" disabled={!reply.trim() || send.isPending} className="gap-1.5 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="support-reply-send"><Send className="size-3.5" /> Send</Button>
             </div>
           </form>
         </>
@@ -115,28 +115,28 @@ export default function Support() {
   return (
     <div>
       <PageHeader eyebrow="Help" title="Help & support" description="Ask MAXIMUMOS support about billing, problems or ideas. Replies arrive here, in the bell and by email."
-        actions={!creating && !open ? <Button onClick={() => setCreating(true)} className="gap-1.5 bg-sky-500 text-[#0B0F19] hover:bg-sky-400" data-testid="support-new-button"><MessageSquarePlus className="size-4" /> New request</Button> : undefined} />
+        actions={!creating && !open ? <Button onClick={() => setCreating(true)} className="gap-1.5 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="support-new-button"><MessageSquarePlus className="size-4" /> New request</Button> : undefined} />
       {creating && <NewTicket initialCategory={preset} onCancel={() => setCreating(false)} onCreated={(t) => { setCreating(false); show(t.id); }} />}
       {open && !creating && <Thread id={open} onBack={() => show(null)} />}
       {!open && !creating && (
         <Panel testId="support-list">
           <PanelTitle title="Your requests" sub={mineOnly ? "Requests you opened" : "Every request from this business"} />
-          {isPending && <p className="text-sm text-slate-500">Loading…</p>}
+          {isPending && <p className="text-sm text-neutral-500">Loading…</p>}
           {tickets && tickets.length === 0 && (
-            <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center" data-testid="support-empty">
-              <LifeBuoy className="mx-auto size-6 text-slate-500" />
-              <p className="mt-2 text-sm text-slate-300">No requests yet.</p>
-              <p className="mt-1 text-xs text-slate-500">Stuck on something? Start a new request and a person from MAXIMUMOS will reply.</p>
+            <div className="rounded-xl border border-dashed border-neutral-800 p-6 text-center" data-testid="support-empty">
+              <LifeBuoy className="mx-auto size-6 text-neutral-500" />
+              <p className="mt-2 text-sm text-neutral-300">No requests yet.</p>
+              <p className="mt-1 text-xs text-neutral-500">Stuck on something? Start a new request and a person from MAXIMUMOS will reply.</p>
             </div>
           )}
           {tickets && tickets.length > 0 && (
-            <ul className="divide-y divide-slate-800/80">
+            <ul className="divide-y divide-neutral-800/80">
               {tickets.map((t) => (
                 <li key={t.id}>
                   <button type="button" onClick={() => show(t.id)} className="flex w-full flex-wrap items-center justify-between gap-2 py-3 text-left" data-testid={`support-row-${t.number}`}>
                     <span className="min-w-0">
-                      <span className="flex items-center gap-2 text-sm text-slate-100">{t.unread_by_customer && <span className="size-2 rounded-full bg-sky-400" aria-label="New reply" />}{t.subject}</span>
-                      <span className="text-[11px] text-slate-500">{t.number} · {t.requester_name} · updated {timeAgo(t.updated_at)}</span>
+                      <span className="flex items-center gap-2 text-sm text-neutral-100">{t.unread_by_customer && <span className="size-2 rounded-full bg-mint-400" aria-label="New reply" />}{t.subject}</span>
+                      <span className="text-[11px] text-neutral-500">{t.number} · {t.requester_name} · updated {timeAgo(t.updated_at)}</span>
                     </span>
                     <span className={cn("rounded-full px-2 py-0.5 text-[11px]", STATUS_TONE[t.status])}>{STATUS_LABEL[t.status]}</span>
                   </button>

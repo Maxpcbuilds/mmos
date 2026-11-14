@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { apiPost } from "@/lib/api";
+import { apiPost, warmCsrf } from "@/lib/api";
+import { prefetchPages } from "@/lib/pages";
+import { MotionConfig } from "motion/react";
 import type { MessageOut } from "@/lib/auth";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { PHASE_LABEL, useSubscription } from "@/lib/billing";
-import { motion } from "motion/react";
 import {
   LayoutDashboard, Bot, Users, Wallet, BarChart3, Workflow, FileText, Settings, Search,
   PanelLeftClose, PanelLeftOpen, Menu, BookOpen, LogOut, MoreHorizontal, Loader2, MailWarning, Sparkles, LifeBuoy, Megaphone, ShieldAlert,
@@ -36,9 +37,6 @@ export const NAV: NavItem[] = [
   { to: "/app/reports", label: "Reports", icon: FileText, id: "reports" },
   { to: "/app/settings", label: "Settings", icon: Settings, id: "settings" },
 ];
-const routeEnter = { opacity: 0, y: 10 };
-const routeVisible = { opacity: 1, y: 0 };
-const routeTransition = { duration: 0.25, ease: "easeOut" } as const;
 
 function NavItems({ collapsed, prefix, onNavigate }: { collapsed: boolean; prefix: string; onNavigate?: () => void }) {
   return (
@@ -52,15 +50,15 @@ function NavItems({ collapsed, prefix, onNavigate }: { collapsed: boolean; prefi
           data-testid={`${prefix}-nav-${n.id}`}
           className={({ isActive }) =>
             cn(
-              "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-200",
+              "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200",
               collapsed && "justify-center px-0",
-              isActive ? "bg-[#1E293B] text-sky-300" : "text-slate-400 hover:bg-[#141D33] hover:text-slate-100",
+              isActive ? "bg-white/[0.06] text-white [&_svg]:text-mint-300" : "text-neutral-400 hover:bg-white/[0.04] hover:text-neutral-100",
             )
           }
         >
           {({ isActive }) => (
             <>
-              {isActive && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-sky-400" />}
+              {isActive && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-mint-400" />}
               <n.icon className="size-[18px] shrink-0" />
               {!collapsed && <span className="truncate">{n.label}</span>}
             </>
@@ -73,13 +71,13 @@ function NavItems({ collapsed, prefix, onNavigate }: { collapsed: boolean; prefi
 
 function SidebarFooter({ collapsed, prefix, onNavigate }: { collapsed: boolean; prefix: string; onNavigate?: () => void }) {
   return (
-    <div className="flex flex-col gap-2 border-t border-slate-800 pt-4">
+    <div className="flex flex-col gap-2 border-t border-neutral-800 pt-4">
       <NavLink
         to="/app/support"
         onClick={onNavigate}
         data-testid={`${prefix}-nav-support`}
         title={collapsed ? "Help & support" : undefined}
-        className={({ isActive }) => cn("flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-[#141D33] hover:text-slate-100", isActive ? "bg-[#141D33] text-slate-100" : "text-slate-400", collapsed && "justify-center px-0")}
+        className={({ isActive }) => cn("flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-raised hover:text-neutral-100", isActive ? "bg-raised text-neutral-100" : "text-neutral-400", collapsed && "justify-center px-0")}
       >
         <LifeBuoy className="size-[18px]" />
         {!collapsed && <span>Help & support</span>}
@@ -89,7 +87,7 @@ function SidebarFooter({ collapsed, prefix, onNavigate }: { collapsed: boolean; 
         onClick={onNavigate}
         data-testid={`${prefix}-nav-blueprint`}
         title={collapsed ? "Blueprint" : undefined}
-        className={cn("flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-400 transition-colors hover:bg-[#141D33] hover:text-slate-100", collapsed && "justify-center px-0")}
+        className={cn("flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-neutral-400 transition-colors hover:bg-raised hover:text-neutral-100", collapsed && "justify-center px-0")}
       >
         <BookOpen className="size-[18px]" />
         {!collapsed && <span>Blueprint v3.1</span>}
@@ -109,9 +107,9 @@ function SidebarPlanCard({ onNavigate, prefix }: { onNavigate?: () => void; pref
     : sub.phase === "complimentary" && sub.comp_until ? `Free until ${formatDate(sub.comp_until)}`
     : PHASE_LABEL[sub.phase];
   return (
-    <Link to="/app/settings?tab=billing" onClick={onNavigate} data-testid={`${prefix}-plan-card`} className={cn("block rounded-xl border p-3 transition-colors hover:border-slate-600", sub.phase === "trial" ? "border-violet-500/40 bg-violet-500/[0.08]" : "border-slate-800 bg-gradient-to-br from-sky-500/[0.07] to-violet-500/[0.07]")}>
-      <p className="text-xs font-medium text-slate-200">{sub.plan_name} {sub.phase === "trial" ? "trial" : "plan"}</p>
-      <p className="mt-0.5 text-[11px] text-slate-400">{line}</p>
+    <Link to="/app/settings?tab=billing" onClick={onNavigate} data-testid={`${prefix}-plan-card`} className={cn("block rounded-xl border p-3 transition-colors hover:border-neutral-600", sub.phase === "trial" ? "border-teal-500/40 bg-teal-500/[0.08]" : "border-neutral-800 bg-gradient-to-br from-mint-500/[0.07] to-teal-500/[0.07]")}>
+      <p className="text-xs font-medium text-neutral-200">{sub.plan_name} {sub.phase === "trial" ? "trial" : "plan"}</p>
+      <p className="mt-0.5 text-[11px] text-neutral-400">{line}</p>
     </Link>
   );
 }
@@ -122,7 +120,7 @@ function AnnouncementBanner() {
   const a = status?.announcement;
   if (!a) return null;
   return (
-    <div className={cn("mx-auto mb-6 flex max-w-[1400px] items-start gap-3 rounded-xl border px-4 py-3 text-sm", a.tone === "warning" ? "border-amber-500/40 bg-amber-500/[0.08] text-amber-100" : "border-sky-500/30 bg-sky-500/[0.06] text-sky-100")} data-testid="announcement-banner">
+    <div className={cn("mx-auto mb-6 flex max-w-[1400px] items-start gap-3 rounded-xl border px-4 py-3 text-sm", a.tone === "warning" ? "border-amber-500/40 bg-amber-500/[0.08] text-amber-100" : "border-mint-500/30 bg-mint-500/[0.06] text-mint-100")} data-testid="announcement-banner">
       <Megaphone className="mt-0.5 size-4 shrink-0" />
       <p>{a.text}</p>
     </div>
@@ -135,9 +133,9 @@ function SuspendedNotice({ message }: { message: string }) {
     <div className="rounded-2xl border border-red-500/30 bg-red-500/[0.05] p-6 sm:p-8" data-testid="suspended-notice">
       <ShieldAlert className="size-7 text-red-300" />
       <h1 className="mt-3 text-xl font-semibold text-white">This business is suspended</h1>
-      <p className="mt-2 max-w-2xl text-sm text-slate-300">{message || "MAXIMUMOS has paused this business while we look into something. Your data is safe and nothing has been deleted."}</p>
-      <p className="mt-2 max-w-2xl text-sm text-slate-400">While it's suspended, reminders and other automatic emails are paused and customer payment pages are offline. You can still switch to another business or sign out.</p>
-      <Link to="/app/support" className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-[#0B0F19] hover:bg-sky-400" data-testid="suspended-contact-support"><LifeBuoy className="size-4" /> Contact support</Link>
+      <p className="mt-2 max-w-2xl text-sm text-neutral-300">{message || "MAXIMUMOS has paused this business while we look into something. Your data is safe and nothing has been deleted."}</p>
+      <p className="mt-2 max-w-2xl text-sm text-neutral-400">While it's suspended, reminders and other automatic emails are paused and customer payment pages are offline. You can still switch to another business or sign out.</p>
+      <Link to="/app/support" className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-mint-400 px-4 py-2 text-sm font-medium text-canvas hover:bg-mint-300" data-testid="suspended-contact-support"><LifeBuoy className="size-4" /> Contact support</Link>
     </div>
   );
 }
@@ -149,7 +147,7 @@ function BillingBanner() {
   let tone = "", text = "", action = "";
   if (sub.phase === "trial" && sub.autopay_status !== "authorized" && sub.trial_ends_at) {
     const urgent = (sub.trial_days_left ?? 0) <= 3;
-    tone = urgent ? "border-amber-500/40 bg-amber-500/[0.08] text-amber-100" : "border-violet-500/30 bg-violet-500/[0.07] text-violet-100";
+    tone = urgent ? "border-amber-500/40 bg-amber-500/[0.08] text-amber-100" : "border-teal-500/30 bg-teal-500/[0.07] text-teal-100";
     text = `Your ${sub.plan_name} trial ends on ${formatDate(sub.trial_ends_at)} (${sub.trial_days_left} day${sub.trial_days_left === 1 ? "" : "s"} left). Set up autopay to keep it — or do nothing and you'll move to Free.`;
     action = "Set up autopay";
   } else if (sub.phase === "past_due" && sub.access_until) {
@@ -176,12 +174,12 @@ export default function AppShell() {
     : "";
   if (me.isPending) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#0B0F19]" data-testid="app-auth-loading">
-        <Loader2 className="size-6 animate-spin text-sky-400" />
+      <div className="grid min-h-screen place-items-center bg-app" data-testid="app-auth-loading">
+        <Loader2 className="size-6 animate-spin text-mint-400" />
       </div>
     );
   }
-  if (me.isError) return <div className="min-h-screen bg-[#0B0F19] p-8" data-testid="session-unavailable"><Logo /><p className="mt-8 text-sm text-slate-300" data-testid="session-unavailable-message">We couldn't reach your secure session. Your private data remains hidden.</p><button onClick={() => me.refetch()} className="mt-4 text-sky-300" data-testid="session-retry">Try again</button></div>;
+  if (me.isError) return <div className="min-h-screen bg-app p-8" data-testid="session-unavailable"><Logo /><p className="mt-8 text-sm text-neutral-300" data-testid="session-unavailable-message">We couldn't reach your secure session. Your private data remains hidden.</p><button onClick={() => me.refetch()} className="mt-4 text-mint-300" data-testid="session-retry">Try again</button></div>;
   if (!me.data) return <Navigate to="/login" replace />;
   return <ShellLayout key={`${me.data.user.id}:${me.data.organization.id}`} orgName={me.data.organization.name} orgMeta={orgMeta} userName={me.data.user.name} userEmail={me.data.user.email} emailVerified={me.data.user.email_verified} />;
 }
@@ -213,6 +211,12 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
     window.addEventListener("mx:suspended", onSuspended);
     return () => window.removeEventListener("mx:suspended", onSuspended);
   }, [refetchMe]);
+  // Once the dashboard is on screen: fetch the security token for saves, then the other pages' code while idle,
+  // so the first save and the first visit to each page don't wait for a download.
+  useEffect(() => {
+    warmCsrf();
+    prefetchPages(["customers", "finance", "assistant", "settings"], ["overview", "reports", "automations", "analytics", "support"]);
+  }, []);
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [search, setSearch] = useState("");
@@ -224,12 +228,14 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#0B0F19]">
+    // Animations inside the app follow the device's "reduce motion" setting.
+    <MotionConfig reducedMotion="user">
+    <div className="flex min-h-screen bg-app">
       {/* Desktop / tablet sidebar */}
       <aside
         data-testid="app-sidebar"
         className={cn(
-          "sticky top-0 hidden h-screen shrink-0 flex-col justify-between border-r border-slate-800 bg-[#0E1424] py-4 transition-[width] duration-300 ease-out md:flex",
+          "sticky top-0 hidden h-screen shrink-0 flex-col justify-between border-r border-neutral-800/80 bg-sidebar py-4 transition-[width] duration-300 ease-out md:flex",
           collapsed ? "w-20 px-3" : "w-20 px-3 lg:w-64 lg:px-4",
         )}
       >
@@ -237,7 +243,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
           <div className={cn("flex items-center", collapsed ? "justify-center" : "justify-center lg:justify-between")}>
             <div className={cn(collapsed ? "hidden" : "hidden lg:block")}><Logo to="/app/overview" /></div>
             <div className={cn(collapsed ? "block" : "lg:hidden")}>
-              <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-sky-400 to-violet-500 font-heading font-bold text-[#0B0F19]">M</span>
+              <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-mint-300 to-mint-500 font-heading font-bold text-canvas">M</span>
             </div>
           </div>
           {/* Tablet always rail; desktop toggles */}
@@ -251,7 +257,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             data-testid="sidebar-collapse-toggle"
-            className="mt-3 hidden w-full items-center justify-center gap-2 rounded-lg py-2 text-xs text-slate-500 transition-colors hover:bg-[#141D33] hover:text-slate-200 lg:flex"
+            className="mt-3 hidden w-full items-center justify-center gap-2 rounded-lg py-2 text-xs text-neutral-500 transition-colors hover:bg-raised hover:text-neutral-200 lg:flex"
           >
             {collapsed ? <PanelLeftOpen className="size-4" /> : <><PanelLeftClose className="size-4" /> Collapse</>}
           </button>
@@ -260,7 +266,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
 
       {/* Mobile drawer */}
       <Sheet open={drawer} onOpenChange={setDrawer}>
-        <SheetContent side="left" className="w-72 border-slate-800 bg-[#0E1424] p-4" data-testid="mobile-nav-drawer">
+        <SheetContent side="left" className="w-72 border-neutral-800 bg-sidebar p-4" data-testid="mobile-nav-drawer">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <div className="mb-6 mt-1"><Logo to="/app/overview" /></div>
           <NavItems collapsed={false} prefix="drawer" onNavigate={() => setDrawer(false)} />
@@ -269,10 +275,10 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-800 bg-[#0B0F19]/85 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-neutral-800 bg-canvas/95 px-4 sm:px-6 md:bg-canvas/85 md:backdrop-blur-md">
           <button
             type="button"
-            className="grid size-9 place-items-center rounded-lg border border-slate-800 text-slate-300 md:hidden"
+            className="grid size-9 place-items-center rounded-lg border border-neutral-800 text-neutral-300 md:hidden"
             onClick={() => setDrawer(true)}
             data-testid="mobile-menu-button"
             aria-label="Open menu"
@@ -281,33 +287,36 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
           </button>
           <div className="min-w-0">
             <OrganizationSwitcher name={orgName} />
-            <p className="hidden truncate text-[11px] text-slate-500 sm:block" data-testid="topbar-org-meta">{orgMeta}</p>
+            <p className="hidden truncate text-[11px] text-neutral-500 sm:block" data-testid="topbar-org-meta">{orgMeta}</p>
           </div>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <div className="relative hidden md:block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+            {/* Accountants can't open Customers, so the box would lead nowhere for them. */}
+            {role !== "accountant" && <div className="relative hidden md:block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500" />
               <input
+                type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && search.trim()) toast("Global search arrives in Phase 3", { description: "Use the search box on the Customers page for now." });
+                  if (e.key === "Enter" && search.trim()) navigate(`/app/customers?q=${encodeURIComponent(search.trim())}`);
                 }}
-                placeholder="Search customers, invoices…"
+                aria-label="Search customers"
+                placeholder="Search customers…"
                 data-testid="topbar-search-input"
-                className="h-9 w-56 rounded-lg border border-slate-800 bg-[#111827] pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-500 outline-none transition-[border-color,width] duration-200 focus:w-72 focus:border-sky-500/60 lg:w-64"
+                className="h-9 w-56 rounded-lg border border-neutral-800 bg-surface pl-9 pr-3 text-sm text-neutral-200 placeholder:text-neutral-500 outline-none transition-[border-color,width] duration-200 focus:w-72 focus:border-mint-500/60 lg:w-64"
               />
-            </div>
+            </div>}
             <NotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger
                 data-testid="user-menu-button"
-                className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-sky-500/30 to-violet-500/30 text-xs font-semibold text-slate-100 ring-1 ring-slate-700"
+                className="grid size-9 place-items-center rounded-full bg-mint-400/15 text-xs font-semibold text-mint-100 ring-1 ring-mint-400/30"
               >
                 {initials(userName)}
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 border-slate-800 bg-[#0F172A]">
+              <DropdownMenuContent align="end" className="w-56 border-neutral-800 bg-sunken">
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel className="flex flex-col text-xs text-slate-400" data-testid="user-menu-identity"><span className="capitalize text-slate-200">{userName} · {role}</span><span className="truncate">{userEmail}</span></DropdownMenuLabel>
+                  <DropdownMenuLabel className="flex flex-col text-xs text-neutral-400" data-testid="user-menu-identity"><span className="capitalize text-neutral-200">{userName} · {role}</span><span className="truncate">{userEmail}</span></DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem data-testid="user-menu-settings" onClick={() => navigate("/app/settings")}><Settings className="size-4" /> Settings</DropdownMenuItem>
@@ -324,15 +333,9 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
           {!emailVerified && <VerifyBanner email={userEmail} />}
           {!organization?.suspended && <BillingBanner />}
           {/* Enter-only transition: an exit animation would render the next route's <Outlet /> inside the leaving node. */}
-          <motion.div
-            key={location.pathname}
-            initial={routeEnter}
-            animate={routeVisible}
-            transition={routeTransition}
-            className="mx-auto max-w-[1400px]"
-          >
-            {organization?.suspended && location.pathname !== '/app/support' ? <SuspendedNotice message={organization.suspended_message ?? ''} /> : role === 'accountant' && location.pathname === '/app/customers' ? <div className="rounded-xl border border-slate-800 bg-[#111827] p-6" data-testid="customers-role-restricted"><h1 className="text-xl text-white" data-testid="customers-role-title">Customer changes are restricted</h1><p className="mt-2 text-sm text-slate-400" data-testid="customers-role-description">Your Accountant role can view customers for invoice selection. Customer changes remain limited to business managers; finance tools are available in Finance.</p></div> : <Outlet />}
-          </motion.div>
+          <div key={location.pathname} className="page-enter mx-auto max-w-[1400px]">
+            {organization?.suspended && location.pathname !== '/app/support' ? <SuspendedNotice message={organization.suspended_message ?? ''} /> : role === 'accountant' && location.pathname === '/app/customers' ? <div className="rounded-xl border border-neutral-800 bg-surface p-6" data-testid="customers-role-restricted"><h1 className="text-xl text-white" data-testid="customers-role-title">Customer changes are restricted</h1><p className="mt-2 text-sm text-neutral-400" data-testid="customers-role-description">Your Accountant role can view customers for invoice selection. Customer changes remain limited to business managers; finance tools are available in Finance.</p></div> : <Outlet />}
+          </div>
         </main>
       </div>
 
@@ -343,16 +346,17 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
             key={n.to}
             to={n.to}
             data-testid={`bottom-nav-${n.id}`}
-            className={({ isActive }) => cn("flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] transition-colors", isActive ? "text-sky-300" : "text-slate-400")}
+            className={({ isActive }) => cn("flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] transition-colors", isActive ? "text-mint-300" : "text-neutral-400")}
           >
             <n.icon className="size-5" />
             {n.label.replace("AI ", "")}
           </NavLink>
         ))}
-        <button type="button" onClick={() => setDrawer(true)} data-testid="bottom-nav-more" className="flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[10px] text-slate-400">
+        <button type="button" onClick={() => setDrawer(true)} data-testid="bottom-nav-more" className="flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[10px] text-neutral-400">
           <MoreHorizontal className="size-5" /> More
         </button>
       </nav>
     </div>
+    </MotionConfig>
   );
 }

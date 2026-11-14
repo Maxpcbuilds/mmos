@@ -4,6 +4,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 Role = Literal['owner', 'admin', 'staff', 'accountant']
+Language = Literal['en', 'ta', 'ml', 'hi']  # lib/languages.py
 
 class StrictInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
@@ -42,6 +43,7 @@ class RegisterIn(StrictInput):
     password: str = Field(max_length=128)
     plan: Literal["free", "starter", "professional", "business"] = "free"
     accept_terms: bool = Field(default=False, validate_default=True)  # the sign-up checkbox: Terms of Service + Privacy Policy (recorded with its version)
+    language: Optional[Language] = None  # the language picked on the sign-up page, saved on the new user
 
     _pw = field_validator("password")(check_password)
     _gst = field_validator("gstin")(clean_gstin)
@@ -77,6 +79,11 @@ class UserOut(BaseModel):
     role: Role
     org_id: str
     email_verified: bool = False
+    language: Optional[Language] = None  # None until they pick one; the app then uses the device's choice (English by default)
+
+
+class LanguageIn(StrictInput):
+    language: Language
 
 
 class Organization(BaseModel):

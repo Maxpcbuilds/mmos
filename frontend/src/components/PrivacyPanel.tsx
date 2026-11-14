@@ -36,32 +36,32 @@ export function PrivacyPanel() {
     <Panel testId="settings-data-privacy">
       <PanelTitle title="Data & privacy" sub="Your rights under India's Digital Personal Data Protection Act, 2023" />
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-800 p-4" data-testid="privacy-my-data">
-          <UserRound className="size-5 text-sky-300" />
-          <p className="mt-3 text-sm font-medium text-slate-100">Download my data</p>
-          <p className="mt-1 text-xs text-slate-400">Everything MAXIMUMOS holds about you: profile, businesses and roles, AI assistant messages, notifications, your activity and support requests.</p>
+        <div className="rounded-xl border border-neutral-800 p-4" data-testid="privacy-my-data">
+          <UserRound className="size-5 text-mint-300" />
+          <p className="mt-3 text-sm font-medium text-neutral-100">Download my data</p>
+          <p className="mt-1 text-xs text-neutral-400">Everything MAXIMUMOS holds about you: profile, businesses and roles, AI assistant messages, notifications, your activity and support requests.</p>
           <div className="mt-3"><DownloadButton path="/auth/my-data" name="maximumos-my-data.json" label="Download my data" testId="download-my-data" /></div>
         </div>
-        <div className="rounded-xl border border-slate-800 p-4" data-testid="privacy-business-data">
-          <FileText className="size-5 text-sky-300" />
-          <p className="mt-3 text-sm font-medium text-slate-100">Download all business data</p>
-          <p className="mt-1 text-xs text-slate-400">{me?.organization.name}'s customers, invoices, payments, expenses, settings, bills, support requests and activity log, in one file.</p>
+        <div className="rounded-xl border border-neutral-800 p-4" data-testid="privacy-business-data">
+          <FileText className="size-5 text-mint-300" />
+          <p className="mt-3 text-sm font-medium text-neutral-100">Download all business data</p>
+          <p className="mt-1 text-xs text-neutral-400">{me?.organization.name}'s customers, invoices, payments, expenses, settings, bills, support requests and activity log, in one file.</p>
           <div className="mt-3">
             {manager ? <DownloadButton path="/organization/export" name="maximumos-business-data.json" label="Download business data" testId="download-business-data" />
-              : <p className="text-xs text-slate-500" data-testid="business-export-restricted">Owners and admins can download the whole business.</p>}
+              : <p className="text-xs text-neutral-500" data-testid="business-export-restricted">Owners and admins can download the whole business.</p>}
           </div>
         </div>
-        <div className="rounded-xl border border-slate-800 p-4 md:col-span-2" data-testid="privacy-requests">
-          <ShieldQuestion className="size-5 text-violet-300" />
-          <p className="mt-3 text-sm font-medium text-slate-100">Correct, delete or ask about your data</p>
-          <p className="mt-1 text-xs text-slate-400">
+        <div className="rounded-xl border border-neutral-800 p-4 md:col-span-2" data-testid="privacy-requests">
+          <ShieldQuestion className="size-5 text-teal-300" />
+          <p className="mt-3 text-sm font-medium text-neutral-100">Correct, delete or ask about your data</p>
+          <p className="mt-1 text-xs text-neutral-400">
             You can fix most details yourself in Business profile. To delete your account or your business, withdraw consent, or raise a privacy concern, send us a privacy request — we confirm within 7 days and finish within 30.
             Invoices and other financial records are kept for 8 years after the financial year ends, as tax law requires; everything else is deleted.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Link to="/app/support?new=privacy" className="inline-flex h-8 items-center rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800" data-testid="privacy-request-link">Make a privacy request</Link>
-            <span className="text-xs text-slate-500">
-              {LEGAL_LINKS.map((l, i) => <span key={l.to}>{i > 0 && " · "}<a href={l.to} target="_blank" rel="noopener" className="text-sky-300 hover:underline">{l.label}</a></span>)}
+            <Link to="/app/support?new=privacy" className="inline-flex h-8 items-center rounded-lg border border-neutral-700 px-3 text-sm text-neutral-200 hover:bg-neutral-800" data-testid="privacy-request-link">Make a privacy request</Link>
+            <span className="text-xs text-neutral-500">
+              {LEGAL_LINKS.map((l, i) => <span key={l.to}>{i > 0 && " · "}<a href={l.to} target="_blank" rel="noopener" className="text-mint-300 hover:underline">{l.label}</a></span>)}
             </span>
           </div>
         </div>
