@@ -19,7 +19,7 @@ export type PageKey = keyof typeof pages;
 type Connection = { saveData?: boolean; effectiveType?: string };
 
 /** Respect "Data saver" and very slow connections: those users download a page only when they open it. */
-function canPrefetch(): boolean {
+export function canPrefetch(): boolean {
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
   return !(connection?.saveData || /2g$/.test(connection?.effectiveType ?? ""));
 }

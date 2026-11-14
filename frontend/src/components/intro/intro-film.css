@@ -1,0 +1,85 @@
+/* The tour film. The frame is 16:9 on wide screens and 4:5 on phones. Captions inside it are sized from the
+   frame (container units), so text keeps its place in the picture at any size, full screen included.
+   The engine (engine.js) writes the caption, label and end-card elements; their look lives here. */
+
+.mxf-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  container: mxfilm / size;
+  overflow: hidden;
+  background: #050606;
+  cursor: pointer;
+}
+@media (max-width: 639px) {
+  .mxf-frame { aspect-ratio: 4 / 5; }
+}
+.mxf-stage:fullscreen { display: flex; flex-direction: column; background: #000; border: 0; border-radius: 0; }
+.mxf-stage:fullscreen .mxf-frame { aspect-ratio: auto; flex: 1 1 auto; min-height: 0; }
+
+.mxf-frame > canvas,
+.mxf-frame > picture,
+.mxf-frame > picture > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mxf-frame > picture > img { object-fit: cover; transition: opacity 400ms ease; }
+.mxf-overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.mxf-scrim { position: absolute; inset: 40% 0 0 0; pointer-events: none; opacity: 0; background: linear-gradient(to bottom, rgba(5, 6, 6, 0), rgba(5, 6, 6, 0.86) 70%); }
+
+/* captions */
+.mxf-cap { position: absolute; visibility: hidden; color: #fff; max-width: 40cqw; isolation: isolate; }
+.mxf-cap::before { content: ""; position: absolute; inset: -5cqw -7cqw; z-index: -1; background: radial-gradient(closest-side, rgba(4, 6, 6, 0.58), rgba(4, 6, 6, 0)); }
+.mxf-cap[data-place="left"] { left: 5.5cqw; bottom: 7cqw; }
+.mxf-cap[data-place="right"] { right: 5.5cqw; bottom: 7cqw; text-align: right; }
+.mxf-cap[data-place="low"] { left: 50%; bottom: 6.2cqw; transform: translateX(-50%); text-align: center; max-width: 78cqw; width: max-content; }
+.mxf-eyebrow { margin: 0 0 1.05cqw; font: 600 1.15cqw/1.2 "JetBrains Mono Variable", ui-monospace, monospace; letter-spacing: 0.3em; text-transform: uppercase; color: #3DDBAA; text-shadow: 0 0 1cqw rgba(0, 0, 0, 0.95); }
+.mxf-title { margin: 0; font: 600 3.7cqw/1.06 "Outfit Variable", "Segoe UI", system-ui, sans-serif; letter-spacing: -0.01em; text-wrap: balance; text-shadow: 0 0.3cqw 2.2cqw rgba(0, 0, 0, 0.75); }
+.mxf-cap[data-place="low"] .mxf-title { font-size: 3.4cqw; }
+.mxf-w { display: inline-block; will-change: transform, opacity; }
+.mxf-sub { margin: 1.05cqw 0 0; font: 500 1.5cqw/1.42 "Plus Jakarta Sans Variable", "Noto Sans Tamil", "Noto Sans Malayalam", "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif; color: #CDD6D3; text-shadow: 0 0 1.4cqw rgba(0, 0, 0, 0.9); }
+.mxf-facts { list-style: none; margin: 1.3cqw 0 0; padding: 0; display: grid; gap: 0.7cqw; justify-items: start; }
+.mxf-cap[data-place="right"] .mxf-facts { justify-items: end; }
+.mxf-facts li { display: flex; align-items: center; gap: 0.7cqw; padding: 0.55cqw 1cqw 0.55cqw 0.75cqw; border-radius: 999px; background: rgba(10, 14, 14, 0.66); border: 1px solid rgba(61, 219, 170, 0.22); font: 500 1.22cqw/1.25 "Plus Jakarta Sans Variable", system-ui, sans-serif; color: #E8EEEC; opacity: 0; }
+.mxf-facts svg { width: 1.25cqw; height: 1.25cqw; flex: none; color: #3DDBAA; }
+
+/* agent name tags that follow the orbs */
+.mxf-label { position: absolute; left: 0; top: 0; padding: 0.5cqw 0.85cqw; border-radius: 999px; white-space: nowrap; opacity: 0; will-change: transform; font: 500 1.02cqw/1 "Plus Jakarta Sans Variable", system-ui, sans-serif; color: #F1F5F3; background: rgba(10, 13, 13, 0.66); border: 1px solid rgba(61, 219, 170, 0.3); }
+
+/* end card */
+/* sits in the lower half, under the glowing hub and above the "Start free" buttons */
+.mxf-lockup { position: absolute; inset: 0; display: grid; place-content: end center; justify-items: center; gap: 1cqw; padding-bottom: 11cqw; text-align: center; visibility: hidden; }
+.mxf-lockup > * { position: relative; margin: 0; }
+.mxf-lockup > .mxf-lk-scrim { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 46cqw 22cqw at 50% 66%, rgba(4, 6, 6, 0.72), rgba(4, 6, 6, 0) 72%); }
+.mxf-lk-mark { width: 7cqw; height: 7cqw; overflow: visible; filter: drop-shadow(0 0 1.6cqw rgba(61, 219, 170, 0.55)); }
+.mxf-lk-m { fill: none; stroke: #3DDBAA; stroke-width: 5.6; stroke-linejoin: round; }
+.mxf-lk-dot { fill: #A2F5D7; opacity: 0; }
+.mxf-lk-word { font: 600 5.2cqw/1 "Outfit Variable", "Segoe UI", system-ui, sans-serif; letter-spacing: 0.14em; padding-left: 0.14em; color: #fff; opacity: 0; }
+.mxf-lk-word span { color: #3DDBAA; }
+.mxf-lk-tag { font: 500 1.9cqw/1.3 "Plus Jakarta Sans Variable", system-ui, sans-serif; color: #E3EAE8; opacity: 0; }
+.mxf-lk-sub { font: 600 1.05cqw/1 "JetBrains Mono Variable", ui-monospace, monospace; letter-spacing: 0.24em; text-transform: uppercase; color: #6BEBC1; opacity: 0; }
+
+/* phones and any tall frame: everything sits at the bottom, larger, over a soft dark fade */
+@container mxfilm (orientation: portrait) {
+  .mxf-scrim { opacity: 1; }
+  .mxf-cap,
+  .mxf-cap[data-place="left"],
+  .mxf-cap[data-place="right"],
+  .mxf-cap[data-place="low"] { left: 6cqw; right: 6cqw; bottom: 6cqw; max-width: none; width: auto; transform: none; text-align: left; }
+  .mxf-cap::before { display: none; }
+  .mxf-eyebrow { font-size: 2.7cqw; margin-bottom: 2cqw; }
+  .mxf-title,
+  .mxf-cap[data-place="low"] .mxf-title { font-size: 6.6cqw; }
+  .mxf-sub { font-size: 3.5cqw; margin-top: 2cqw; }
+  .mxf-facts { gap: 1.4cqw; margin-top: 2.6cqw; }
+  .mxf-cap[data-place="right"] .mxf-facts { justify-items: start; }
+  .mxf-facts li { font-size: 3cqw; gap: 1.4cqw; padding: 1.1cqw 2cqw 1.1cqw 1.5cqw; }
+  .mxf-facts svg { width: 3cqw; height: 3cqw; }
+  .mxf-label { font-size: 2.6cqw; padding: 1.1cqw 1.8cqw; }
+  .mxf-lockup { gap: 2.4cqw; padding-bottom: 28cqw; }
+  .mxf-lk-mark { width: 15cqw; height: 15cqw; }
+  .mxf-lk-word { font-size: 10.5cqw; }
+  .mxf-lk-tag { font-size: 4.4cqw; }
+  .mxf-lk-sub { font-size: 2.6cqw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mxf-frame > picture > img { transition: none; }
+}

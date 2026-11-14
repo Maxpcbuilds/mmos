@@ -125,6 +125,14 @@ export default defineConfig(async () => {
         "recharts-upstream",
         "sonner",
         "tailwind-merge",
+        // the landing-page tour film (loaded on demand)
+        "three",
+        "three/examples/jsm/postprocessing/EffectComposer.js",
+        "three/examples/jsm/postprocessing/RenderPass.js",
+        "three/examples/jsm/postprocessing/UnrealBloomPass.js",
+        "three/examples/jsm/postprocessing/OutputPass.js",
+        "three/examples/jsm/postprocessing/ShaderPass.js",
+        "three/examples/jsm/utils/BufferGeometryUtils.js",
       ],
     },
     server: {

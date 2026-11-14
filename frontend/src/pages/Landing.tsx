@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight, ShieldCheck, Receipt, Languages, Smartphone, BellRing, Sparkles, Menu, X, IndianRupee, Lock, BookOpen,
+  ArrowRight, ShieldCheck, Receipt, Languages, Smartphone, BellRing, Sparkles, Menu, X, IndianRupee, Lock, BookOpen, Play,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -12,8 +12,11 @@ import { usePlans } from "@/lib/billing";
 import { prefetchPages } from "@/lib/pages";
 import { cn } from "@/lib/utils";
 import { EnglishOnly } from "@/lib/i18n";
+import { IntroFilm } from "@/components/intro/IntroFilm";
+import { FILM_LENGTH, PLAY_TOUR_EVENT, formatClock } from "@/components/intro/chapters";
 
 const navLinks = [
+  { href: "#tour", label: "Tour", id: "tour" },
   { href: "#agents", label: "AI Workforce", id: "agents" },
   { href: "#features", label: "Features", id: "features" },
   { href: "#pricing", label: "Pricing", id: "pricing" },
@@ -132,6 +135,15 @@ function HeroSection() {
               <Link to="/login" data-testid="hero-cta-login" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 border-neutral-700 px-6")}>
                 Log in
               </Link>
+              <a
+                href="#tour"
+                onClick={() => window.dispatchEvent(new Event(PLAY_TOUR_EVENT))}
+                data-testid="hero-cta-tour"
+                className="inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-neutral-300 transition-colors hover:text-white"
+              >
+                <span className="grid size-7 place-items-center rounded-full border border-mint-500/40 text-mint-300"><Play className="size-3 fill-current" /></span>
+                Watch the tour <span className="font-mono text-xs text-neutral-500">{formatClock(FILM_LENGTH)}</span>
+              </a>
             </div>
             <div style={{ animationDelay: "160ms" }} className="rise mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-neutral-800 pt-6">
               {proofPoints.map(([v, l]) => (
@@ -353,6 +365,7 @@ export default function Landing() {
       <div className="min-h-screen overflow-x-hidden bg-app text-neutral-200">
         <LandingHeader open={open} onToggle={() => setOpen((value) => !value)} onClose={() => setOpen(false)} />
         <HeroSection />
+        <IntroFilm />
         <AgentsSection />
         <FeaturesSection />
         <PricingSection />
