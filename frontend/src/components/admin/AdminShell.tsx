@@ -8,6 +8,7 @@ import { ADMIN_KEY, adminPost, can, useAdminMe } from "@/lib/admin";
 import type { AdminRole } from "@/lib/admin";
 import { formatDateTimeIST } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "@/components/common";
 
 interface Item { to: string; label: string; icon: LucideIcon; id: string; show: (role: AdminRole) => boolean }
 const ITEMS: Item[] = [
@@ -48,7 +49,7 @@ export default function AdminShell() {
     <div className="flex min-h-screen flex-col bg-app md:flex-row" data-testid="admin-shell">
       <aside className="border-b border-neutral-800 bg-sidebar md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
         <div className="flex items-center gap-2 px-4 py-4">
-          <span className="grid size-8 place-items-center rounded-lg bg-amber-400 font-heading font-bold text-canvas">M</span>
+          <BrandMark tone="amber" className="size-8" />
           <div>
             <p className="font-heading text-sm font-semibold text-white">MAXIMUMOS</p>
             <p className="text-[10px] uppercase tracking-widest text-amber-300">Admin console</p>

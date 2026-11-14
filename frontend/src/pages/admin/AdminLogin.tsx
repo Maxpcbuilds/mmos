@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/auth";
 import { ADMIN_KEY, adminPost } from "@/lib/admin";
 import type { AdminLoginOut, AdminMfaOut } from "@/lib/admin";
+import { BrandMark } from "@/components/common";
 
 const inputCls = "h-10 w-full rounded-lg border border-neutral-700 bg-sunken px-3 text-sm text-neutral-100 outline-none placeholder:text-neutral-500 focus:border-amber-400/60";
 
@@ -54,7 +55,7 @@ export default function AdminLogin() {
     <div className="grid min-h-screen place-items-center bg-app px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-neutral-800 bg-sunken p-6 sm:p-8" data-testid="admin-login">
         <div className="flex items-center gap-2">
-          <span className="grid size-9 place-items-center rounded-lg bg-amber-400 font-heading font-bold text-canvas">M</span>
+          <BrandMark tone="amber" className="size-9" />
           <div>
             <p className="font-heading text-sm font-semibold tracking-wide text-white">MAXIMUMOS</p>
             <p className="text-[11px] uppercase tracking-widest text-amber-300">Admin console</p>

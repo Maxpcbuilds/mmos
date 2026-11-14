@@ -5,12 +5,28 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AgentKey, InvoiceStatus, Segment } from "@/lib/demo-data";
 
+/** The MAXIMUMOS mark: an M whose right side climbs, with a dot just past the high point (the latest point
+ *  on a rising chart). Mint in the app, amber in the admin console. The same drawing is in public/favicon.svg.
+ *  Keep the dot on the rising line's path and clear of the right leg: straight above the leg it reads as "Mi". */
+export function BrandMark({ className, tone = "mint" }: { className?: string; tone?: "mint" | "amber" }) {
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      aria-hidden="true"
+      focusable="false"
+      data-testid="brand-mark"
+      className={cn("shrink-0", tone === "amber" ? "text-amber-400" : "text-mint-400", className)}
+    >
+      <path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="currentColor" strokeWidth={5.6} strokeLinejoin="round" />
+      <circle cx="34.25" cy="6.77" r="2.4" className={tone === "amber" ? "fill-amber-200" : "fill-mint-200"} />
+    </svg>
+  );
+}
+
 export function Logo({ className, to = "/" }: { className?: string; to?: string }) {
   return (
     <Link to={to} data-testid="brand-logo-link" className={cn("flex items-center gap-2.5 group", className)}>
-      <span className="relative grid size-8 place-items-center rounded-[10px] bg-gradient-to-br from-mint-300 to-mint-500 shadow-[0_0_20px_rgba(61,219,170,0.28)]">
-        <span className="font-heading text-[15px] font-bold text-canvas">M</span>
-      </span>
+      <BrandMark className="size-8" />
       <span className="font-heading text-[17px] font-semibold tracking-[0.14em] text-white">
         MAXIMUM<span className="text-mint-400">OS</span>
       </span>

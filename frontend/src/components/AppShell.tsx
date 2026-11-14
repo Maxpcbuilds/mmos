@@ -15,7 +15,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Logo } from "@/components/common";
+import { BrandMark, Logo } from "@/components/common";
 import { cn } from "@/lib/utils";
 import { usePlatformStatus } from "@/lib/platform";
 import { NotificationBell } from "./NotificationBell";
@@ -258,7 +258,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
           <div className={cn("flex items-center", collapsed ? "justify-center" : "justify-center lg:justify-between")}>
             <div className={cn(collapsed ? "hidden" : "hidden lg:block")}><Logo to="/app/overview" /></div>
             <div className={cn(collapsed ? "block" : "lg:hidden")}>
-              <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-mint-300 to-mint-500 font-heading font-bold text-canvas">M</span>
+              <BrandMark className="size-8" />
             </div>
           </div>
           {/* Tablet always rail; desktop toggles */}

@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { AgentIcon, Logo, PhaseTag } from "@/components/common";
+import { AgentIcon, BrandMark, Logo, PhaseTag } from "@/components/common";
 import { agents } from "@/lib/agents";
 import { PlanCard, PlanComparison } from "@/components/billing/Plans";
 import { usePlans } from "@/lib/billing";
@@ -61,7 +61,9 @@ function HeroVisual() {
       </div>
       <div className="absolute inset-[30%] grid place-items-center rounded-full border border-mint-500/20 bg-[radial-gradient(circle,rgba(61,219,170,0.16),rgba(45,212,191,0.08)_55%,transparent_75%)]">
         <div className="text-center">
-          <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-mint-300 to-mint-500 font-heading text-2xl font-bold text-canvas shadow-[0_0_30px_rgba(61,219,170,0.3)]">M</span>
+          <span className="mx-auto grid size-14 place-items-center rounded-2xl border border-mint-500/30 bg-canvas shadow-[0_0_30px_rgba(61,219,170,0.3)]">
+            <BrandMark className="size-10" />
+          </span>
           <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-400">Your business</p>
         </div>
       </div>
