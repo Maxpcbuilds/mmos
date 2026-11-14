@@ -4,17 +4,20 @@ import { useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 /** "Step 2 of 3 · Your login" with a thin progress line. */
 export function StepProgress({ step, total, label, className }: { step: number; total: number; label: string; className?: string }) {
+  const { t } = useT();
+  const stepText = t("Step {step} of {total}", { step, total });
   return (
-    <div className={cn("flex min-w-0 items-center gap-3", className)} data-testid="step-progress" aria-label={`Step ${step} of ${total}: ${label}`}>
+    <div className={cn("flex min-w-0 items-center gap-3", className)} data-testid="step-progress" aria-label={`${stepText}: ${label}`}>
       <div className="flex w-28 shrink-0 gap-1.5" aria-hidden>
         {Array.from({ length: total }, (_, i) => (
           <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors duration-300", i < step ? "bg-mint-400" : "bg-neutral-800")} />
         ))}
       </div>
-      <p className="truncate text-xs text-neutral-400"><span className="text-neutral-200">Step {step} of {total}</span> · {label}</p>
+      <p className="truncate text-xs text-neutral-400"><span className="text-neutral-200">{stepText}</span> · {label}</p>
     </div>
   );
 }

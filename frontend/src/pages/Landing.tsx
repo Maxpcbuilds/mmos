@@ -11,6 +11,7 @@ import { PlanCard, PlanComparison } from "@/components/billing/Plans";
 import { usePlans } from "@/lib/billing";
 import { prefetchPages } from "@/lib/pages";
 import { cn } from "@/lib/utils";
+import { EnglishOnly } from "@/lib/i18n";
 
 const navLinks = [
   { href: "#agents", label: "AI Workforce", id: "agents" },
@@ -344,15 +345,18 @@ export default function Landing() {
   const [open, setOpen] = useState(false);
   // "Log in" / "Start free" should open instantly: fetch the sign-in screen while the visitor reads.
   useEffect(() => prefetchPages(["auth"]), []);
+  // The landing page stays English in every language (the plan cards it shares with the app included).
   return (
-    <div className="min-h-screen overflow-x-hidden bg-app text-neutral-200">
-      <LandingHeader open={open} onToggle={() => setOpen((value) => !value)} onClose={() => setOpen(false)} />
-      <HeroSection />
-      <AgentsSection />
-      <FeaturesSection />
-      <PricingSection />
-      <FaqSection />
-      <LandingFooter />
-    </div>
+    <EnglishOnly>
+      <div className="min-h-screen overflow-x-hidden bg-app text-neutral-200">
+        <LandingHeader open={open} onToggle={() => setOpen((value) => !value)} onClose={() => setOpen(false)} />
+        <HeroSection />
+        <AgentsSection />
+        <FeaturesSection />
+        <PricingSection />
+        <FaqSection />
+        <LandingFooter />
+      </div>
+    </EnglishOnly>
   );
 }

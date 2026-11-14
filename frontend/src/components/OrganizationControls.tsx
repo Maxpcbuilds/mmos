@@ -10,10 +10,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Panel, PanelTitle } from '@/components/common';
 import { Field, SimpleSelect, businessTypes, indianStates, inputCls } from '@/components/fields';
 import { apiGet } from '@/lib/api';
-import { errorMessage, useMe } from '@/lib/auth';
+import { ROLE_LABEL, errorMessage, useMe } from '@/lib/auth';
 import { ORGANIZATIONS_KEY } from '@/lib/organizations';
 import type { OrgChoice, OrgCreate } from '@/lib/organizations';
 import { changeBusiness } from '@/lib/session';
+import { useT } from '@/lib/i18n';
 
 function useBusinesses() {
   const me = useMe().data;
@@ -25,19 +26,20 @@ function useSwitchBusiness() {
 }
 
 export function OrganizationSwitcher({ name }: { name: string }) {
+  const { t } = useT();
   const businesses = useBusinesses();
   const change = useSwitchBusiness();
   const navigate = useNavigate();
   return <DropdownMenu>
-    <DropdownMenuTrigger disabled={change.isPending} data-testid="organization-switcher" aria-label="Switch business" className="flex max-w-[220px] items-center gap-1 text-left transition-colors hover:text-mint-300 sm:max-w-[320px]">
+    <DropdownMenuTrigger disabled={change.isPending} data-testid="organization-switcher" aria-label={t("Switch business")} className="flex max-w-[220px] items-center gap-1 text-left transition-colors hover:text-mint-300 sm:max-w-[320px]">
       <p data-testid="topbar-business-name" className="truncate font-heading text-[15px] font-semibold text-neutral-100">{name}</p><ChevronDown className="size-3.5 shrink-0 text-neutral-500" />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" className="w-64 border-neutral-800 bg-sunken" data-testid="organization-switcher-menu">
-      {businesses.isError && <p data-testid="organization-list-error" className="p-3 text-xs text-red-300">Could not load businesses. Open Settings to retry.</p>}
+      {businesses.isError && <p data-testid="organization-list-error" className="p-3 text-xs text-red-300">{t("Could not load businesses. Open Settings to retry.")}</p>}
       {businesses.data?.map((b) => <DropdownMenuItem key={b.id} disabled={b.active || change.isPending} onClick={() => change.mutate(b.id)} data-testid={`switch-business-${b.id}`} className="justify-between">
-        <span className="min-w-0"><span className="block truncate text-sm text-neutral-200">{b.name}</span><span className="text-xs capitalize text-neutral-500">{b.role}</span></span>{b.active && <Check className="size-4 text-mint-300" />}
+        <span className="min-w-0"><span className="block truncate text-sm text-neutral-200">{b.name}</span><span className="text-xs text-neutral-500">{t(ROLE_LABEL[b.role])}</span></span>{b.active && <Check className="size-4 text-mint-300" />}
       </DropdownMenuItem>)}
-      <DropdownMenuSeparator /><DropdownMenuItem data-testid="manage-businesses-link" onClick={() => navigate('/app/settings')}><Building2 className="size-4" />Manage businesses</DropdownMenuItem>
+      <DropdownMenuSeparator /><DropdownMenuItem data-testid="manage-businesses-link" onClick={() => navigate('/app/settings')}><Building2 className="size-4" />{t("Manage businesses")}</DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>;
 }

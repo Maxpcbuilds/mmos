@@ -1,4 +1,6 @@
 // Indian formatting helpers. All money in the data layer is integer paise.
+// Numbers, ₹ amounts and DD/MM/YYYY dates look the same in every language; only words (like "min ago") are translated.
+import { t } from "./i18n";
 
 const inr2 = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -64,8 +66,8 @@ export function formatDateTimeIST(iso: string): string {
 /** "just now", "5 min ago", "3 h ago", then DD/MM/YYYY (India time). */
 export function timeAgo(iso: string, now: number = Date.now()): string {
   const minutes = Math.round((now - new Date(iso).getTime()) / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  if (minutes < 24 * 60) return `${Math.round(minutes / 60)} h ago`;
+  if (minutes < 1) return t("just now");
+  if (minutes < 60) return t("{n} min ago", { n: minutes });
+  if (minutes < 24 * 60) return t("{n} h ago", { n: Math.round(minutes / 60) });
   return formatDateTimeIST(iso).split(",")[0];
 }

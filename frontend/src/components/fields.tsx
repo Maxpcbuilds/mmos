@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { msg, useT } from "@/lib/i18n";
 
 export const inputCls =
   "h-11 w-full rounded-xl border border-neutral-800 bg-sunken px-3.5 text-sm text-neutral-100 placeholder:text-neutral-500 outline-none transition-[border-color,box-shadow] duration-200 hover:border-neutral-700 focus:border-mint-400/70 focus:shadow-[0_0_0_3px_rgba(61,219,170,0.14)] aria-[invalid=true]:border-red-400/70";
@@ -27,7 +28,7 @@ export function Field({ label, htmlFor, error, hint, children, className }: {
   );
 }
 
-export function SimpleSelect({ value, onChange, options, placeholder = "Selectâ€¦", testId, id, className, invalid }: {
+export function SimpleSelect({ value, onChange, options, placeholder, testId, id, className, invalid }: {
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
@@ -37,6 +38,7 @@ export function SimpleSelect({ value, onChange, options, placeholder = "Selectâ€
   className?: string;
   invalid?: boolean;
 }) {
+  const { t } = useT();
   const labels = Object.fromEntries(options.map((o) => [o.value, o.label]));
   return (
     <Select value={value} onValueChange={onChange}>
@@ -44,9 +46,9 @@ export function SimpleSelect({ value, onChange, options, placeholder = "Selectâ€
         id={id}
         data-testid={testId}
         aria-invalid={invalid || undefined}
-        className={cn("h-11 w-full rounded-xl border-neutral-800 bg-sunken px-3.5 text-neutral-100 hover:border-neutral-700 dark:bg-sunken", className)}
+        className={cn("h-11 w-full min-w-0 rounded-xl border-neutral-800 bg-sunken px-3.5 text-neutral-100 hover:border-neutral-700 dark:bg-sunken", className)}
       >
-        <SelectValue>{(v) => (v ? labels[v as string] : <span className="text-neutral-500">{placeholder}</span>)}</SelectValue>
+        <SelectValue className="min-w-0">{(v) => <span className={cn("block truncate", !v && "text-neutral-500")}>{v ? labels[v as string] : placeholder ?? t("Selectâ€¦")}</span>}</SelectValue>
       </SelectTrigger>
       <SelectContent className="border-neutral-800 bg-surface">
         {options.map((o) => (
@@ -57,14 +59,15 @@ export function SimpleSelect({ value, onChange, options, placeholder = "Selectâ€
   );
 }
 
+// English labels (translate where shown with t(label)); the saved value is always the English slug.
 export const businessTypes = [
-  "Retail shop",
-  "Coaching centre",
-  "Freelancer",
-  "Digital agency",
-  "Service company",
-  "Other small business",
-].map((t) => ({ value: t.toLowerCase().replace(/\s+/g, "-"), label: t }));
+  msg("Retail shop"),
+  msg("Coaching centre"),
+  msg("Freelancer"),
+  msg("Digital agency"),
+  msg("Service company"),
+  msg("Other small business"),
+].map((label) => ({ value: label.toLowerCase().replace(/\s+/g, "-"), label }));
 
 export const indianStates = [
   ["35", "Andaman & Nicobar Islands"], ["37", "Andhra Pradesh"], ["12", "Arunachal Pradesh"], ["18", "Assam"], ["10", "Bihar"],

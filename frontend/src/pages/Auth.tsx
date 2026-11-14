@@ -18,6 +18,9 @@ import { preloadPages } from "@/lib/pages";
 import { ME_KEY, errorMessage, useMe } from "@/lib/auth";
 import type { MeOut, RegisterIn } from "@/lib/auth";
 import { beginSession } from "@/lib/session";
+import { currentLanguage, msg, t, useT } from "@/lib/i18n";
+import { LanguageMenu } from "@/components/LanguageMenu";
+import { useDocumentLanguage } from "@/lib/language";
 
 const pageEnter = { opacity: 0, y: 12 };
 const pageVisible = { opacity: 1, y: 0 };
@@ -26,29 +29,30 @@ const sidePanelItemEnter = { opacity: 0, x: -12 };
 const sidePanelItemVisible = { opacity: 1, x: 0 };
 const sidePanelItemTransition = (index: number) => ({ delay: 0.1 + index * 0.07, duration: 0.35 });
 
+// English text; translated where it's shown.
 const authCopy = {
-  login: { eyebrow: "Welcome back", heading: "Your dashboard is waiting.", title: "Log in", prompt: "New to MAXIMUMOS? ", switchLabel: "Create a free account" },
-  register: { eyebrow: "Hire your AI workforce", heading: "One business. A smarter foundation.", title: "Create your account", prompt: "Already have an account? ", switchLabel: "Log in" },
+  login: { eyebrow: msg("Welcome back"), heading: msg("Your dashboard is waiting."), title: msg("Log in"), prompt: msg("New to MAXIMUMOS?"), switchLabel: msg("Create a free account") },
+  register: { eyebrow: msg("Hire your AI workforce"), heading: msg("One business. A smarter foundation."), title: msg("Create your account"), prompt: msg("Already have an account?"), switchLabel: msg("Log in") },
 } as const;
 
 /** Login checks, or the checks for one sign-up step (1: the business, 2: the login). */
 function validateAuthForm(mode: "login" | "register", form: AuthFormState, step: 1 | 2 = 2): Record<string, string> {
   const errors: Record<string, string> = {};
   if (mode === "register" && step === 1) {
-    if (form.business.trim().length < 2) errors.business = "Business name is required";
-    if (!form.type) errors.type = "Choose your business type";
-    if (form.gstin && !GSTIN_REGEX.test(form.gstin.trim().toUpperCase())) errors.gstin = "GSTIN format looks wrong (e.g. 29ABCPN1234F1Z5)";
+    if (form.business.trim().length < 2) errors.business = t("Business name is required");
+    if (!form.type) errors.type = t("Choose your business type");
+    if (form.gstin && !GSTIN_REGEX.test(form.gstin.trim().toUpperCase())) errors.gstin = t("GSTIN format looks wrong (e.g. 29ABCPN1234F1Z5)");
     return errors;
   }
-  if (!EMAIL_REGEX.test(form.email.trim())) errors.email = "Enter a valid email address";
+  if (!EMAIL_REGEX.test(form.email.trim())) errors.email = t("Enter a valid email address");
   if (mode === "login") {
-    if (!form.password) errors.password = "Enter your password";
+    if (!form.password) errors.password = t("Enter your password");
     return errors;
   }
-  if (form.owner.trim().length < 2) errors.owner = "Your name is required";
-  if (passwordStrength(form.password) < 3) errors.password = "Use 8+ characters with upper & lower case and a number";
-  if (form.confirm !== form.password) errors.confirm = "Passwords do not match";
-  if (!form.terms) errors.terms = "Please accept the terms to continue";
+  if (form.owner.trim().length < 2) errors.owner = t("Your name is required");
+  if (passwordStrength(form.password) < 3) errors.password = t("Use 8+ characters with upper & lower case and a number");
+  if (form.confirm !== form.password) errors.confirm = t("Passwords do not match");
+  if (!form.terms) errors.terms = t("Please accept the terms to continue");
   return errors;
 }
 
@@ -64,11 +68,13 @@ function sendAuthRequest(mode: "login" | "register", form: AuthFormState, intere
     // The trial plan starts its free trial; anything else starts on Free (a plan picked on the pricing page is kept as interest).
     plan: (form.plan !== "free" ? form.plan : interestPlan ?? "free") as RegisterIn["plan"],
     accept_terms: form.terms,
+    language: currentLanguage(), // the language on screen becomes the account's language
   };
   return apiPost<MeOut>("/auth/register", body);
 }
 
 function SidePanel({ mode }: { mode: "login" | "register" }) {
+  const { t } = useT();
   const copy = authCopy[mode];
   return (
     <div className="relative hidden overflow-hidden border-r border-neutral-800 bg-sidebar lg:flex lg:flex-col lg:justify-between lg:p-12">
@@ -76,9 +82,9 @@ function SidePanel({ mode }: { mode: "login" | "register" }) {
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_20%_10%,rgba(61,219,170,0.12),transparent_60%),radial-gradient(ellipse_60%_50%_at_90%_90%,rgba(45,212,191,0.12),transparent_60%)]" />
       <div className="relative"><Logo /></div>
       <div className="relative">
-        <p className="eyebrow mb-4">{copy.eyebrow}</p>
+        <p className="eyebrow mb-4">{t(copy.eyebrow)}</p>
         <h2 className="max-w-md text-4xl font-semibold leading-tight tracking-tight text-white">
-          {copy.heading}
+          {t(copy.heading)}
         </h2>
         <div className="mt-8 flex flex-col gap-3">
           {agents.map((a, i) => (
@@ -91,19 +97,21 @@ function SidePanel({ mode }: { mode: "login" | "register" }) {
             >
               <AgentIcon agent={a.key} />
               <div>
-                <p className="text-sm font-medium text-neutral-100">AI {a.name}</p>
-                <p className="text-xs text-neutral-500">{a.skills.join(" · ")}</p>
+                <p className="text-sm font-medium text-neutral-100">AI {t(a.name)}</p>
+                <p className="text-xs text-neutral-500">{a.skills.map((skill) => t(skill)).join(" · ")}</p>
               </div>
             </motion.div>
           ))}
         </div>
       </div>
-      <p className="relative flex items-center gap-2 text-xs text-neutral-500"><ShieldCheck className="size-4 text-emerald-300" /> Passwords are hashed on the server. Each business only ever sees its own data.</p>
+      <p className="relative flex items-center gap-2 text-xs text-neutral-500"><ShieldCheck className="size-4 text-emerald-300" /> {t("Passwords are hashed on the server. Each business only ever sees its own data.")}</p>
     </div>
   );
 }
 
 export default function Auth({ mode }: { mode: "login" | "register" }) {
+  const { t } = useT();
+  useDocumentLanguage();
   const status = usePlatformStatus().data;
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -129,8 +137,8 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
     onSuccess: (data) => {
       beginSession();
       qc.setQueryData(ME_KEY, data);
-      toast.success(mode === "login" ? `Welcome back, ${data.user.name.split(" ")[0]}` : `${data.organization.name} is ready`, {
-        description: mode === "login" ? undefined : "Your account is created. Start by adding your first customer.",
+      toast.success(mode === "login" ? t("Welcome back, {name}", { name: data.user.name.split(" ")[0] }) : t("{business} is ready", { business: data.organization.name }), {
+        description: mode === "login" ? undefined : t("Your account is created. Start by adding your first customer."),
       });
       navigate(next, { replace: true });
     },
@@ -157,24 +165,27 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
   if (me.data) return <Navigate to={next} replace />;
 
   if (mode === "register") {
-    const stepLabel = step === 1 ? "Your business" : "Your login";
+    const stepLabel = step === 1 ? t("Your business") : t("Your login");
     return (
       <div className="min-h-screen bg-app">
         <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Logo />
           <StepProgress step={step} total={2} label={stepLabel} className="hidden md:flex" />
-          <Link to="/" data-testid="auth-back-home" className="text-xs text-neutral-400 hover:text-neutral-200">Back to home</Link>
+          <div className="flex items-center gap-3">
+            <LanguageMenu />
+            <Link to="/" data-testid="auth-back-home" className="hidden text-xs text-neutral-400 hover:text-neutral-200 sm:inline">{t("Back to home")}</Link>
+          </div>
         </header>
         <main className="page-enter mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-4 sm:px-8 lg:grid-cols-[1.12fr_0.88fr] lg:gap-14 lg:pt-10">
           <div className="min-w-0">
             <StepProgress step={step} total={2} label={stepLabel} className="mb-6 md:hidden" />
-            <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl" data-testid="auth-title">{step === 1 ? "Set up your business" : "Create your login"}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl" data-testid="auth-title">{step === 1 ? t("Set up your business") : t("Create your login")}</h1>
             <p className="mt-2 text-sm text-neutral-400">
-              {step === 1 ? "Takes under a minute. You can change all of this later in Settings. " : `You'll sign in with this to manage ${f.business.trim() || "your business"}.`}
-              {step === 1 && <>{copy.prompt}<Link to={`/login${requestedNext ? `?next=${encodeURIComponent(next)}` : ""}`} data-testid="auth-switch-link" className="text-mint-400 hover:text-mint-300">{copy.switchLabel}</Link></>}
+              {step === 1 ? `${t("Takes under a minute. You can change all of this later in Settings.")} ` : f.business.trim() ? t("You'll sign in with this to manage {business}.", { business: f.business.trim() }) : t("You'll sign in with this to manage your business.")}
+              {step === 1 && <>{t(copy.prompt)} <Link to={`/login${requestedNext ? `?next=${encodeURIComponent(next)}` : ""}`} data-testid="auth-switch-link" className="text-mint-400 hover:text-mint-300">{t(copy.switchLabel)}</Link></>}
             </p>
             {status?.signups_open === false && (
-              <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2 text-xs text-amber-100" data-testid="signups-paused">New sign-ups are paused for a short while. If a team invited you, you can still create your account with the invited email.</p>
+              <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2 text-xs text-amber-100" data-testid="signups-paused">{t("New sign-ups are paused for a short while. If a team invited you, you can still create your account with the invited email.")}</p>
             )}
             <RegisterForm form={f} errors={errors} set={set} onSubmit={onSubmit} pending={auth.isPending} serverError={auth.isError ? errorMessage(auth.error) : null}
               step={step} onBack={() => { setStep(1); setErrors({}); }} catalog={catalog} interestPlan={plan} />
@@ -192,16 +203,19 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
     <div className="grid min-h-screen bg-app lg:grid-cols-[1fr_1.05fr]">
       <SidePanel mode={mode} />
       <div className="flex flex-col px-5 py-8 sm:px-10 lg:px-16">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div className="lg:hidden"><Logo /></div>
-          <Link to="/" data-testid="auth-back-home" className="ml-auto text-xs text-neutral-400 hover:text-neutral-200">Back to home</Link>
+          <div className="ml-auto flex items-center gap-3">
+            <LanguageMenu />
+            <Link to="/" data-testid="auth-back-home" className="hidden text-xs text-neutral-400 hover:text-neutral-200 sm:inline">{t("Back to home")}</Link>
+          </div>
         </div>
         <motion.div initial={pageEnter} animate={pageVisible} transition={pageTransition} className="mx-auto my-auto w-full max-w-md py-10">
-          <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="auth-title">{copy.title}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="auth-title">{t(copy.title)}</h1>
           <p className="mt-2 text-sm text-neutral-400">
-            {copy.prompt}
+            {t(copy.prompt)}{" "}
             <Link to={`${mode === 'login' ? '/register' : '/login'}${requestedNext ? `?next=${encodeURIComponent(next)}` : ''}`} data-testid="auth-switch-link" className="text-mint-400 hover:text-mint-300">
-              {copy.switchLabel}
+              {t(copy.switchLabel)}
             </Link>
           </p>
           <LoginForm form={f} errors={errors} set={set} onSubmit={onSubmit} pending={auth.isPending} serverError={auth.isError ? errorMessage(auth.error) : null} />

@@ -19,26 +19,32 @@ import { Logo } from "@/components/common";
 import { cn } from "@/lib/utils";
 import { usePlatformStatus } from "@/lib/platform";
 import { NotificationBell } from "./NotificationBell";
-import { errorMessage, useMe } from "@/lib/auth";
+import { ROLE_LABEL, errorMessage, useMe } from "@/lib/auth";
 import { endSession } from "@/lib/session";
 import { formatDate, initials } from "@/lib/format";
 import { stateName } from "@/components/fields";
 import { toast } from "sonner";
 import { OrganizationSwitcher } from './OrganizationControls';
+import { daysText, msg, useT } from "@/lib/i18n";
+import { LanguageMenu, LanguageSync } from "./LanguageMenu";
+import { useDocumentLanguage } from "@/lib/language";
 
-export interface NavItem { to: string; label: string; icon: LucideIcon; id: string }
+// Labels are translated where they're shown. These names must match backend/lib/languages.py SCREENS, which the
+// AI assistant uses to point people to a screen in their language.
+export interface NavItem { to: string; label: string; short?: string; icon: LucideIcon; id: string }
 export const NAV: NavItem[] = [
-  { to: "/app/overview", label: "Overview", icon: LayoutDashboard, id: "overview" },
-  { to: "/app/assistant", label: "AI Assistant", icon: Bot, id: "ai-assistant" },
-  { to: "/app/customers", label: "Customers", icon: Users, id: "customers" },
-  { to: "/app/finance", label: "Finance", icon: Wallet, id: "finance" },
-  { to: "/app/analytics", label: "Sales Analytics", icon: BarChart3, id: "sales-analytics" },
-  { to: "/app/automations", label: "Automations", icon: Workflow, id: "automations" },
-  { to: "/app/reports", label: "Reports", icon: FileText, id: "reports" },
-  { to: "/app/settings", label: "Settings", icon: Settings, id: "settings" },
+  { to: "/app/overview", label: msg("Overview"), icon: LayoutDashboard, id: "overview" },
+  { to: "/app/assistant", label: msg("AI Assistant"), short: msg("Assistant"), icon: Bot, id: "ai-assistant" },
+  { to: "/app/customers", label: msg("Customers"), icon: Users, id: "customers" },
+  { to: "/app/finance", label: msg("Finance"), icon: Wallet, id: "finance" },
+  { to: "/app/analytics", label: msg("Sales Analytics"), icon: BarChart3, id: "sales-analytics" },
+  { to: "/app/automations", label: msg("Automations"), icon: Workflow, id: "automations" },
+  { to: "/app/reports", label: msg("Reports"), icon: FileText, id: "reports" },
+  { to: "/app/settings", label: msg("Settings"), icon: Settings, id: "settings" },
 ];
 
 function NavItems({ collapsed, prefix, onNavigate }: { collapsed: boolean; prefix: string; onNavigate?: () => void }) {
+  const { t } = useT();
   return (
     <nav className="flex flex-col gap-1">
       {NAV.map((n) => (
@@ -46,7 +52,7 @@ function NavItems({ collapsed, prefix, onNavigate }: { collapsed: boolean; prefi
           key={n.to}
           to={n.to}
           onClick={onNavigate}
-          title={collapsed ? n.label : undefined}
+          title={collapsed ? t(n.label) : undefined}
           data-testid={`${prefix}-nav-${n.id}`}
           className={({ isActive }) =>
             cn(
@@ -60,7 +66,7 @@ function NavItems({ collapsed, prefix, onNavigate }: { collapsed: boolean; prefi
             <>
               {isActive && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-mint-400" />}
               <n.icon className="size-[18px] shrink-0" />
-              {!collapsed && <span className="truncate">{n.label}</span>}
+              {!collapsed && <span className="truncate">{t(n.label)}</span>}
             </>
           )}
         </NavLink>
@@ -70,27 +76,28 @@ function NavItems({ collapsed, prefix, onNavigate }: { collapsed: boolean; prefi
 }
 
 function SidebarFooter({ collapsed, prefix, onNavigate }: { collapsed: boolean; prefix: string; onNavigate?: () => void }) {
+  const { t } = useT();
   return (
     <div className="flex flex-col gap-2 border-t border-neutral-800 pt-4">
       <NavLink
         to="/app/support"
         onClick={onNavigate}
         data-testid={`${prefix}-nav-support`}
-        title={collapsed ? "Help & support" : undefined}
+        title={collapsed ? t("Help & support") : undefined}
         className={({ isActive }) => cn("flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-raised hover:text-neutral-100", isActive ? "bg-raised text-neutral-100" : "text-neutral-400", collapsed && "justify-center px-0")}
       >
         <LifeBuoy className="size-[18px]" />
-        {!collapsed && <span>Help & support</span>}
+        {!collapsed && <span>{t("Help & support")}</span>}
       </NavLink>
       <NavLink
         to="/blueprint"
         onClick={onNavigate}
         data-testid={`${prefix}-nav-blueprint`}
-        title={collapsed ? "Blueprint" : undefined}
+        title={collapsed ? t("Blueprint") : undefined}
         className={cn("flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-neutral-400 transition-colors hover:bg-raised hover:text-neutral-100", collapsed && "justify-center px-0")}
       >
         <BookOpen className="size-[18px]" />
-        {!collapsed && <span>Blueprint v3.1</span>}
+        {!collapsed && <span>{t("Blueprint")} v3.1</span>}
       </NavLink>
       {!collapsed && <SidebarPlanCard onNavigate={onNavigate} prefix={prefix} />}
     </div>
@@ -98,17 +105,18 @@ function SidebarFooter({ collapsed, prefix, onNavigate }: { collapsed: boolean; 
 }
 
 function SidebarPlanCard({ onNavigate, prefix }: { onNavigate?: () => void; prefix: string }) {
+  const { t } = useT();
   const sub = useSubscription().data;
   if (!sub) return null;
   const line = sub.phase === "trial"
-    ? `${sub.trial_days_left} day${sub.trial_days_left === 1 ? "" : "s"} left${sub.autopay_status === "authorized" ? " · autopay on" : ""}`
-    : sub.phase === "free" ? (sub.can_start_trial ? "Try Starter free for 14 days" : "Upgrade any time")
-    : sub.phase === "active" && sub.next_charge_at ? `Renews ${formatDate(sub.next_charge_at)}`
-    : sub.phase === "complimentary" && sub.comp_until ? `Free until ${formatDate(sub.comp_until)}`
-    : PHASE_LABEL[sub.phase];
+    ? t("{days} left", { days: daysText(t, sub.trial_days_left ?? 0) }) + (sub.autopay_status === "authorized" ? ` · ${t("autopay on")}` : "")
+    : sub.phase === "free" ? (sub.can_start_trial ? t("Try Starter free for 14 days") : t("Upgrade any time"))
+    : sub.phase === "active" && sub.next_charge_at ? t("Renews {date}", { date: formatDate(sub.next_charge_at) })
+    : sub.phase === "complimentary" && sub.comp_until ? t("Free until {date}", { date: formatDate(sub.comp_until) })
+    : t(PHASE_LABEL[sub.phase]);
   return (
     <Link to="/app/settings?tab=billing" onClick={onNavigate} data-testid={`${prefix}-plan-card`} className={cn("block rounded-xl border p-3 transition-colors hover:border-neutral-600", sub.phase === "trial" ? "border-teal-500/40 bg-teal-500/[0.08]" : "border-neutral-800 bg-gradient-to-br from-mint-500/[0.07] to-teal-500/[0.07]")}>
-      <p className="text-xs font-medium text-neutral-200">{sub.plan_name} {sub.phase === "trial" ? "trial" : "plan"}</p>
+      <p className="text-xs font-medium text-neutral-200">{t(sub.phase === "trial" ? "{plan} trial" : "{plan} plan", { plan: sub.plan_name })}</p>
       <p className="mt-0.5 text-[11px] text-neutral-400">{line}</p>
     </Link>
   );
@@ -129,31 +137,33 @@ function AnnouncementBanner() {
 
 /** Shown instead of the page while MAXIMUMOS has suspended this business. Help & support still works. */
 function SuspendedNotice({ message }: { message: string }) {
+  const { t } = useT();
   return (
     <div className="rounded-2xl border border-red-500/30 bg-red-500/[0.05] p-6 sm:p-8" data-testid="suspended-notice">
       <ShieldAlert className="size-7 text-red-300" />
-      <h1 className="mt-3 text-xl font-semibold text-white">This business is suspended</h1>
-      <p className="mt-2 max-w-2xl text-sm text-neutral-300">{message || "MAXIMUMOS has paused this business while we look into something. Your data is safe and nothing has been deleted."}</p>
-      <p className="mt-2 max-w-2xl text-sm text-neutral-400">While it's suspended, reminders and other automatic emails are paused and customer payment pages are offline. You can still switch to another business or sign out.</p>
-      <Link to="/app/support" className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-mint-400 px-4 py-2 text-sm font-medium text-canvas hover:bg-mint-300" data-testid="suspended-contact-support"><LifeBuoy className="size-4" /> Contact support</Link>
+      <h1 className="mt-3 text-xl font-semibold text-white">{t("This business is suspended")}</h1>
+      <p className="mt-2 max-w-2xl text-sm text-neutral-300">{message || t("MAXIMUMOS has paused this business while we look into something. Your data is safe and nothing has been deleted.")}</p>
+      <p className="mt-2 max-w-2xl text-sm text-neutral-400">{t("While it's suspended, reminders and other automatic emails are paused and customer payment pages are offline. You can still switch to another business or sign out.")}</p>
+      <Link to="/app/support" className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-mint-400 px-4 py-2 text-sm font-medium text-canvas hover:bg-mint-300" data-testid="suspended-contact-support"><LifeBuoy className="size-4" /> {t("Contact support")}</Link>
     </div>
   );
 }
 
 /** Owner-facing trial / payment nudges. Never shown to members who can't act on them. */
 function BillingBanner() {
+  const { t } = useT();
   const sub = useSubscription().data;
   if (!sub?.can_manage) return null;
   let tone = "", text = "", action = "";
   if (sub.phase === "trial" && sub.autopay_status !== "authorized" && sub.trial_ends_at) {
     const urgent = (sub.trial_days_left ?? 0) <= 3;
     tone = urgent ? "border-amber-500/40 bg-amber-500/[0.08] text-amber-100" : "border-teal-500/30 bg-teal-500/[0.07] text-teal-100";
-    text = `Your ${sub.plan_name} trial ends on ${formatDate(sub.trial_ends_at)} (${sub.trial_days_left} day${sub.trial_days_left === 1 ? "" : "s"} left). Set up autopay to keep it — or do nothing and you'll move to Free.`;
-    action = "Set up autopay";
+    text = t("Your {plan} trial ends on {date} ({days} left). Set up autopay to keep it — or do nothing and you'll move to Free.", { plan: sub.plan_name, date: formatDate(sub.trial_ends_at), days: daysText(t, sub.trial_days_left ?? 0) });
+    action = t("Set up autopay");
   } else if (sub.phase === "past_due" && sub.access_until) {
     tone = "border-red-500/40 bg-red-500/[0.08] text-red-100";
-    text = `A payment failed. ${sub.plan_name} stays on until ${formatDate(sub.access_until)} while your bank or card is retried.`;
-    action = "View billing";
+    text = t("A payment failed. {plan} stays on until {date} while your bank or card is retried.", { plan: sub.plan_name, date: formatDate(sub.access_until) });
+    action = t("View billing");
   } else {
     return null;
   }
@@ -167,10 +177,12 @@ function BillingBanner() {
 }
 
 export default function AppShell() {
+  const { t } = useT();
+  useDocumentLanguage();
   const me = useMe();
   const organization = me.data?.organization;
   const orgMeta = organization
-    ? [stateName(organization.state_code), organization.fy_label, organization.gstin ? `GSTIN ${organization.gstin}` : "GSTIN not added"].filter(Boolean).join(" · ")
+    ? [stateName(organization.state_code), organization.fy_label, organization.gstin ? `GSTIN ${organization.gstin}` : t("GSTIN not added")].filter(Boolean).join(" · ")
     : "";
   if (me.isPending) {
     return (
@@ -179,29 +191,31 @@ export default function AppShell() {
       </div>
     );
   }
-  if (me.isError) return <div className="min-h-screen bg-app p-8" data-testid="session-unavailable"><Logo /><p className="mt-8 text-sm text-neutral-300" data-testid="session-unavailable-message">We couldn't reach your secure session. Your private data remains hidden.</p><button onClick={() => me.refetch()} className="mt-4 text-mint-300" data-testid="session-retry">Try again</button></div>;
+  if (me.isError) return <div className="min-h-screen bg-app p-8" data-testid="session-unavailable"><Logo /><p className="mt-8 text-sm text-neutral-300" data-testid="session-unavailable-message">{t("We couldn't reach your secure session. Your private data remains hidden.")}</p><button onClick={() => me.refetch()} className="mt-4 text-mint-300" data-testid="session-retry">{t("Try again")}</button></div>;
   if (!me.data) return <Navigate to="/login" replace />;
   return <ShellLayout key={`${me.data.user.id}:${me.data.organization.id}`} orgName={me.data.organization.name} orgMeta={orgMeta} userName={me.data.user.name} userEmail={me.data.user.email} emailVerified={me.data.user.email_verified} />;
 }
 
 function VerifyBanner({ email }: { email: string }) {
+  const { t, tx } = useT();
   const resend = useMutation({
     mutationFn: () => apiPost<MessageOut>("/auth/resend-verification"),
-    onSuccess: (d) => toast.success(d.message),
+    onSuccess: (d) => toast.success(t(d.message)),
     onError: (e) => toast.error(errorMessage(e)),
   });
   return (
     <div className="mx-auto mb-6 flex max-w-[1400px] flex-wrap items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-4 py-3 text-sm text-amber-100" data-testid="verify-email-banner">
       <MailWarning className="size-4 shrink-0 text-amber-300" />
-      <p className="min-w-0 flex-1" data-testid="verify-email-message">Verify <b className="font-medium">{email}</b> to create another business, invite teammates, or join a team. Check your inbox, or request a fresh link.</p>
+      <p className="min-w-0 flex-1" data-testid="verify-email-message">{tx("Verify {email} to create another business, invite teammates, or join a team. Check your inbox, or request a fresh link.", { email: <b className="font-medium">{email}</b> })}</p>
       <button type="button" disabled={resend.isPending} onClick={() => resend.mutate()} className="text-xs font-medium text-amber-300 transition-colors hover:text-amber-200 disabled:opacity-60" data-testid="verify-email-resend">
-        {resend.isPending ? "Sending…" : "Resend email"}
+        {resend.isPending ? t("Sending…") : t("Resend email")}
       </button>
     </div>
   );
 }
 
 function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: { orgName: string; orgMeta: string; userName: string; userEmail: string; emailVerified: boolean }) {
+  const { t } = useT();
   const meQuery = useMe();
   const role = meQuery.data?.user.role;
   const organization = meQuery.data?.organization;
@@ -231,6 +245,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
     // Animations inside the app follow the device's "reduce motion" setting.
     <MotionConfig reducedMotion="user">
     <div className="flex min-h-screen bg-app">
+      <LanguageSync />
       {/* Desktop / tablet sidebar */}
       <aside
         data-testid="app-sidebar"
@@ -259,7 +274,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
             data-testid="sidebar-collapse-toggle"
             className="mt-3 hidden w-full items-center justify-center gap-2 rounded-lg py-2 text-xs text-neutral-500 transition-colors hover:bg-raised hover:text-neutral-200 lg:flex"
           >
-            {collapsed ? <PanelLeftOpen className="size-4" /> : <><PanelLeftClose className="size-4" /> Collapse</>}
+            {collapsed ? <PanelLeftOpen className="size-4" /> : <><PanelLeftClose className="size-4" /> {t("Collapse")}</>}
           </button>
         </div>
       </aside>
@@ -267,7 +282,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
       {/* Mobile drawer */}
       <Sheet open={drawer} onOpenChange={setDrawer}>
         <SheetContent side="left" className="w-72 border-neutral-800 bg-sidebar p-4" data-testid="mobile-nav-drawer">
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <SheetTitle className="sr-only">{t("Navigation")}</SheetTitle>
           <div className="mb-6 mt-1"><Logo to="/app/overview" /></div>
           <NavItems collapsed={false} prefix="drawer" onNavigate={() => setDrawer(false)} />
           <div className="mt-6"><SidebarFooter collapsed={false} prefix="drawer" onNavigate={() => setDrawer(false)} /></div>
@@ -281,7 +296,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
             className="grid size-9 place-items-center rounded-lg border border-neutral-800 text-neutral-300 md:hidden"
             onClick={() => setDrawer(true)}
             data-testid="mobile-menu-button"
-            aria-label="Open menu"
+            aria-label={t("Open menu")}
           >
             <Menu className="size-4" />
           </button>
@@ -300,12 +315,13 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && search.trim()) navigate(`/app/customers?q=${encodeURIComponent(search.trim())}`);
                 }}
-                aria-label="Search customers"
-                placeholder="Search customers…"
+                aria-label={t("Search customers")}
+                placeholder={t("Search customers…")}
                 data-testid="topbar-search-input"
                 className="h-9 w-56 rounded-lg border border-neutral-800 bg-surface pl-9 pr-3 text-sm text-neutral-200 placeholder:text-neutral-500 outline-none transition-[border-color,width] duration-200 focus:w-72 focus:border-mint-500/60 lg:w-64"
               />
             </div>}
+            <LanguageMenu />
             <NotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -316,13 +332,13 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 border-neutral-800 bg-sunken">
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel className="flex flex-col text-xs text-neutral-400" data-testid="user-menu-identity"><span className="capitalize text-neutral-200">{userName} · {role}</span><span className="truncate">{userEmail}</span></DropdownMenuLabel>
+                  <DropdownMenuLabel className="flex flex-col text-xs text-neutral-400" data-testid="user-menu-identity"><span className="text-neutral-200">{userName} · {role ? t(ROLE_LABEL[role]) : ""}</span><span className="truncate">{userEmail}</span></DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem data-testid="user-menu-settings" onClick={() => navigate("/app/settings")}><Settings className="size-4" /> Settings</DropdownMenuItem>
-                <DropdownMenuItem data-testid="user-menu-support" onClick={() => navigate("/app/support")}><LifeBuoy className="size-4" /> Help & support</DropdownMenuItem>
-                <DropdownMenuItem data-testid="user-menu-blueprint" onClick={() => navigate("/blueprint")}><BookOpen className="size-4" /> Blueprint</DropdownMenuItem>
-                <DropdownMenuItem data-testid="user-menu-signout" onClick={signOut}><LogOut className="size-4" /> Sign out</DropdownMenuItem>
+                <DropdownMenuItem data-testid="user-menu-settings" onClick={() => navigate("/app/settings")}><Settings className="size-4" /> {t("Settings")}</DropdownMenuItem>
+                <DropdownMenuItem data-testid="user-menu-support" onClick={() => navigate("/app/support")}><LifeBuoy className="size-4" /> {t("Help & support")}</DropdownMenuItem>
+                <DropdownMenuItem data-testid="user-menu-blueprint" onClick={() => navigate("/blueprint")}><BookOpen className="size-4" /> {t("Blueprint")}</DropdownMenuItem>
+                <DropdownMenuItem data-testid="user-menu-signout" onClick={signOut}><LogOut className="size-4" /> {t("Sign out")}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -334,7 +350,7 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
           {!organization?.suspended && <BillingBanner />}
           {/* Enter-only transition: an exit animation would render the next route's <Outlet /> inside the leaving node. */}
           <div key={location.pathname} className="page-enter mx-auto max-w-[1400px]">
-            {organization?.suspended && location.pathname !== '/app/support' ? <SuspendedNotice message={organization.suspended_message ?? ''} /> : role === 'accountant' && location.pathname === '/app/customers' ? <div className="rounded-xl border border-neutral-800 bg-surface p-6" data-testid="customers-role-restricted"><h1 className="text-xl text-white" data-testid="customers-role-title">Customer changes are restricted</h1><p className="mt-2 text-sm text-neutral-400" data-testid="customers-role-description">Your Accountant role can view customers for invoice selection. Customer changes remain limited to business managers; finance tools are available in Finance.</p></div> : <Outlet />}
+            {organization?.suspended && location.pathname !== '/app/support' ? <SuspendedNotice message={organization.suspended_message ?? ''} /> : role === 'accountant' && location.pathname === '/app/customers' ? <div className="rounded-xl border border-neutral-800 bg-surface p-6" data-testid="customers-role-restricted"><h1 className="text-xl text-white" data-testid="customers-role-title">{t("Customer changes are restricted")}</h1><p className="mt-2 text-sm text-neutral-400" data-testid="customers-role-description">{t("Your Accountant role can view customers for invoice selection. Customer changes remain limited to business managers; finance tools are available in Finance.")}</p></div> : <Outlet />}
           </div>
         </main>
       </div>
@@ -349,11 +365,11 @@ function ShellLayout({ orgName, orgMeta, userName, userEmail, emailVerified }: {
             className={({ isActive }) => cn("flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] transition-colors", isActive ? "text-mint-300" : "text-neutral-400")}
           >
             <n.icon className="size-5" />
-            {n.label.replace("AI ", "")}
+            {t(n.short ?? n.label)}
           </NavLink>
         ))}
         <button type="button" onClick={() => setDrawer(true)} data-testid="bottom-nav-more" className="flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[10px] text-neutral-400">
-          <MoreHorizontal className="size-5" /> More
+          <MoreHorizontal className="size-5" /> {t("More")}
         </button>
       </nav>
     </div>

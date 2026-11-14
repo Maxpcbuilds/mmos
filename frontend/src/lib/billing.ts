@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "./api";
 import { useMe } from "./auth";
+import { msg } from "./i18n";
 
 export type PlanKey = "free" | "starter" | "professional" | "business";
 export type PaidPlanKey = Exclude<PlanKey, "free">;
@@ -94,7 +95,7 @@ export function loadScript(src: string): Promise<void> {
     el.src = src;
     el.async = true;
     el.onload = () => resolve();
-    el.onerror = () => reject(new Error("Couldn't load the payment window. Check your connection and try again."));
+    el.onerror = () => reject(new Error(msg("Couldn't load the payment window. Check your connection and try again.")));
     document.body.appendChild(el);
   });
 }
@@ -103,7 +104,7 @@ export function loadScript(src: string): Promise<void> {
 export async function openRazorpayCheckout(checkout: CheckoutOut): Promise<RazorpayResponse | null> {
   await loadScript(checkout.script_url);
   const Razorpay = (window as unknown as { Razorpay?: RazorpayCtor }).Razorpay;
-  if (!Razorpay) throw new Error("The payment window didn't load. Please try again.");
+  if (!Razorpay) throw new Error(msg("The payment window didn't load. Please try again."));
   return new Promise((resolve, reject) => {
     const rzp = new Razorpay({
       key: checkout.key_id,
@@ -115,12 +116,12 @@ export async function openRazorpayCheckout(checkout: CheckoutOut): Promise<Razor
       handler: (response: RazorpayResponse) => resolve(response),
       modal: { ondismiss: () => resolve(null) },
     });
-    rzp.on("payment.failed", (e) => reject(new Error(e.error?.description || "The payment authorisation failed.")));
+    rzp.on("payment.failed", (e) => reject(new Error(e.error?.description || msg("The payment authorisation failed."))));
     rzp.open();
   });
 }
 
 export const PHASE_LABEL: Record<Phase, string> = {
-  free: "Free plan", trial: "Free trial", trial_converting: "Trial ended · first charge pending", activating: "Activating",
-  active: "Active", past_due: "Payment overdue", cancelled: "Cancelled", complimentary: "Complimentary",
+  free: msg("Free plan"), trial: msg("Free trial"), trial_converting: msg("Trial ended · first charge pending"), activating: msg("Activating"),
+  active: msg("Active"), past_due: msg("Payment overdue"), cancelled: msg("Cancelled"), complimentary: msg("Complimentary"),
 };

@@ -31,8 +31,11 @@
 }
 
 @theme inline {
-    --font-heading: 'Outfit Variable', sans-serif;
-    --font-sans: 'Plus Jakarta Sans Variable', sans-serif;
+    /* After the Latin font: system fonts for Tamil, Malayalam and Hindi (nothing extra to download — Android ships
+       Noto, Windows ships Nirmala UI, Apple devices use their own). The browser picks per letter, so English text
+       keeps its font. */
+    --font-heading: 'Outfit Variable', 'Noto Sans Tamil', 'Noto Sans Malayalam', 'Noto Sans Devanagari', 'Nirmala UI', sans-serif;
+    --font-sans: 'Plus Jakarta Sans Variable', 'Noto Sans Tamil', 'Noto Sans Malayalam', 'Noto Sans Devanagari', 'Nirmala UI', sans-serif;
     --font-mono: 'JetBrains Mono Variable', monospace;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -235,3 +238,20 @@
     color: #A3A3A3;
   }
 }
+
+/* Tamil, Malayalam and Hindi screens (html[lang] is set only on translated screens, see useDocumentLanguage).
+   These scripts need a little more room: letter-spacing breaks their joined letters, headings need taller lines for
+   the marks above and below, and the smallest text is hard to read at 10–11px. Unlayered, so it wins over utilities. */
+html:is([lang="ta"], [lang="ml"], [lang="hi"]) :is(h1, h2, h3, h4, .eyebrow) {
+  letter-spacing: normal;
+}
+html:is([lang="ta"], [lang="ml"], [lang="hi"]) :is(h1, h2, h3) {
+  line-height: 1.35;
+}
+html:is([lang="ta"], [lang="ml"], [lang="hi"]) .eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+}
+html:is([lang="ta"], [lang="ml"], [lang="hi"]) .text-\[10px\] { font-size: 11px; }
+html:is([lang="ta"], [lang="ml"], [lang="hi"]) .text-\[10\.5px\] { font-size: 11.5px; }
+html:is([lang="ta"], [lang="ml"], [lang="hi"]) .text-\[11px\] { font-size: 12px; }

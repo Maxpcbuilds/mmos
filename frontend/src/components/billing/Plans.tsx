@@ -5,16 +5,19 @@ import type { LucideIcon } from "lucide-react";
 import type { Catalog, PlanLimits, PlanOut } from "@/lib/billing";
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { msg, useT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n";
 
-const limitText = (value: number | null) => (value == null ? "Unlimited" : value.toLocaleString("en-IN"));
-const LIMIT_ROWS: { key: keyof PlanLimits; label: string; icon: LucideIcon; suffix?: string }[] = [
-  { key: "users", label: "Team members", icon: UserRound },
-  { key: "customers", label: "Customers", icon: Users },
-  { key: "invoices_per_month", label: "GST invoices", icon: FileText, suffix: " / month" },
-  { key: "ai_requests_per_month", label: "AI requests", icon: Bot, suffix: " / month" },
+const limitText = (t: Translate, value: number | null) => (value == null ? t("Unlimited") : value.toLocaleString("en-IN"));
+const LIMIT_ROWS: { key: keyof PlanLimits; label: string; icon: LucideIcon; monthly?: boolean }[] = [
+  { key: "users", label: msg("Team members"), icon: UserRound },
+  { key: "customers", label: msg("Customers"), icon: Users },
+  { key: "invoices_per_month", label: msg("GST invoices"), icon: FileText, monthly: true },
+  { key: "ai_requests_per_month", label: msg("AI requests"), icon: Bot, monthly: true },
 ];
 
 export function PlanCard({ plan, current, footer, compact }: { plan: PlanOut; current?: boolean; footer?: ReactNode; compact?: boolean }) {
+  const { t } = useT();
   return (
     <div
       data-testid={`plan-card-${plan.key}`}
@@ -25,39 +28,39 @@ export function PlanCard({ plan, current, footer, compact }: { plan: PlanOut; cu
     >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-lg font-semibold text-neutral-100">{plan.name}</h3>
-        {current && <span className="rounded-full bg-mint-500/15 px-2 py-0.5 text-[10.5px] font-medium text-mint-200" data-testid={`plan-current-${plan.key}`}>Current plan</span>}
-        {!current && plan.trial_days > 0 && <span className="rounded-full bg-teal-500/20 px-2 py-0.5 text-[10.5px] font-medium text-teal-200" data-testid={`plan-trial-badge-${plan.key}`}>{plan.trial_days}-day free trial</span>}
-        {!current && plan.popular && <span className="rounded-full bg-mint-500/15 px-2 py-0.5 text-[10.5px] font-medium text-mint-200">Most popular</span>}
+        {current && <span className="rounded-full bg-mint-500/15 px-2 py-0.5 text-[10.5px] font-medium text-mint-200" data-testid={`plan-current-${plan.key}`}>{t("Current plan")}</span>}
+        {!current && plan.trial_days > 0 && <span className="rounded-full bg-teal-500/20 px-2 py-0.5 text-[10.5px] font-medium text-teal-200" data-testid={`plan-trial-badge-${plan.key}`}>{t("{n}-day free trial", { n: plan.trial_days })}</span>}
+        {!current && plan.popular && <span className="rounded-full bg-mint-500/15 px-2 py-0.5 text-[10.5px] font-medium text-mint-200">{t("Most popular")}</span>}
       </div>
-      <p className="mt-0.5 text-sm text-neutral-500">{plan.tagline}</p>
+      <p className="mt-0.5 text-sm text-neutral-500">{t(plan.tagline)}</p>
       <div className="mt-4">
         <p className="flex items-baseline gap-1">
           <span className="font-heading text-3xl font-bold text-white" data-testid={`plan-price-${plan.key}`}>₹{plan.price_inr.toLocaleString("en-IN")}</span>
-          <span className="text-sm text-neutral-500">/month</span>
+          <span className="text-sm text-neutral-500">{t("/month")}</span>
         </p>
         <p className="mt-0.5 text-[11px] text-neutral-500" data-testid={`plan-price-gst-${plan.key}`}>
-          {plan.price_inr === 0 ? "Free forever · no card needed" : `${formatINR(plan.price_with_gst_paise)} incl. 18% GST · cancel any time`}
+          {plan.price_inr === 0 ? t("Free forever · no card needed") : t("{price} incl. 18% GST · cancel any time", { price: formatINR(plan.price_with_gst_paise) })}
         </p>
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-2" data-testid={`plan-limits-${plan.key}`}>
-        {LIMIT_ROWS.map(({ key, label, icon: Icon, suffix }) => (
+        {LIMIT_ROWS.map(({ key, label, icon: Icon, monthly }) => (
           <div key={key} className="rounded-lg border border-neutral-800 bg-sunken/60 px-2.5 py-2">
-            <dt className="flex items-center gap-1 text-[10.5px] text-neutral-500"><Icon className="size-3" />{label}</dt>
-            <dd className="font-mono text-sm text-neutral-100">{limitText(plan.limits[key])}{plan.limits[key] != null && suffix ? <span className="text-[10px] text-neutral-500">{suffix}</span> : null}</dd>
+            <dt className="flex items-center gap-1 text-[10.5px] text-neutral-500"><Icon className="size-3" />{t(label)}</dt>
+            <dd className="font-mono text-sm text-neutral-100">{limitText(t, plan.limits[key])}{plan.limits[key] != null && monthly ? <span className="text-[10px] text-neutral-500"> / {t("month")}</span> : null}</dd>
           </div>
         ))}
       </dl>
 
       {!compact && (
         <>
-          <p className="mt-5 text-[11px] font-medium uppercase tracking-wider text-neutral-500">What's included</p>
+          <p className="mt-5 text-[11px] font-medium uppercase tracking-wider text-neutral-500">{t("What's included")}</p>
           <ul className="mt-2 flex flex-col gap-1.5 text-sm" data-testid={`plan-included-${plan.key}`}>
-            {plan.included.map((f) => <li key={f} className="flex gap-2 text-neutral-300"><Check className="mt-0.5 size-4 shrink-0 text-emerald-400" />{f}</li>)}
+            {plan.included.map((f) => <li key={f} className="flex gap-2 text-neutral-300"><Check className="mt-0.5 size-4 shrink-0 text-emerald-400" />{t(f)}</li>)}
           </ul>
           {plan.coming_soon.length > 0 && (
             <ul className="mt-3 flex flex-col gap-1.5 text-xs" data-testid={`plan-soon-${plan.key}`}>
-              {plan.coming_soon.map((f) => <li key={f} className="flex gap-2 text-neutral-500"><Clock className="mt-0.5 size-3.5 shrink-0 text-amber-300/80" /><span>{f} <span className="whitespace-nowrap text-amber-300/80">· coming soon</span></span></li>)}
+              {plan.coming_soon.map((f) => <li key={f} className="flex gap-2 text-neutral-500"><Clock className="mt-0.5 size-3.5 shrink-0 text-amber-300/80" /><span>{t(f)} <span className="whitespace-nowrap text-amber-300/80">· {t("coming soon")}</span></span></li>)}
             </ul>
           )}
         </>
@@ -68,42 +71,43 @@ export function PlanCard({ plan, current, footer, compact }: { plan: PlanOut; cu
 }
 
 export function PlanComparison({ catalog, current }: { catalog: Catalog; current?: string }) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-6" data-testid="plan-comparison">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex items-center gap-1.5 text-sm text-mint-300 hover:text-mint-200" data-testid="plan-comparison-toggle">
-        <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} /> {open ? "Hide" : "Compare"} everything in each plan
+        <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} /> {open ? t("Hide everything in each plan") : t("Compare everything in each plan")}
       </button>
       {open && (
         <div className="mt-3 overflow-x-auto rounded-xl border border-neutral-800">
           <table className="w-full min-w-[640px] text-sm" data-testid="plan-comparison-table">
             <thead>
               <tr className="border-b border-neutral-800 bg-sunken/80 text-left">
-                <th className="px-4 py-3 font-medium text-neutral-400">Feature</th>
+                <th className="px-4 py-3 font-medium text-neutral-400">{t("Feature")}</th>
                 {catalog.plans.map((p) => (
                   <th key={p.key} className={cn("px-3 py-3 text-center font-semibold", p.key === current ? "text-mint-300" : "text-neutral-100")}>
-                    {p.name}<span className="block text-[11px] font-normal text-neutral-500">₹{p.price_inr.toLocaleString("en-IN")}/mo</span>
+                    {p.name}<span className="block text-[11px] font-normal text-neutral-500">{t("₹{price}/mo", { price: p.price_inr.toLocaleString("en-IN") })}</span>
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {LIMIT_ROWS.map(({ key, label, suffix }) => (
+              {LIMIT_ROWS.map(({ key, label, monthly }) => (
                 <tr key={key} className="border-b border-neutral-800/70">
-                  <td className="px-4 py-2.5 text-neutral-300">{label}{suffix}</td>
-                  {catalog.plans.map((p) => <td key={p.key} className="px-3 py-2.5 text-center font-mono text-neutral-200">{limitText(p.limits[key])}</td>)}
+                  <td className="px-4 py-2.5 text-neutral-300">{t(label)}{monthly ? ` / ${t("month")}` : ""}</td>
+                  {catalog.plans.map((p) => <td key={p.key} className="px-3 py-2.5 text-center font-mono text-neutral-200">{limitText(t, p.limits[key])}</td>)}
                 </tr>
               ))}
               {catalog.features.map((row) => (
                 <tr key={row.key} className="border-b border-neutral-800/70 last:border-0">
-                  <td className="px-4 py-2.5 text-neutral-300">{row.label}</td>
+                  <td className="px-4 py-2.5 text-neutral-300">{t(row.label)}</td>
                   {catalog.plans.map((p) => {
                     const value = row.values[p.key];
                     return (
                       <td key={p.key} className="px-3 py-2.5 text-center">
-                        {value === true ? <Check className="mx-auto size-4 text-emerald-400" aria-label="Included" />
-                          : value === "soon" ? <span className="text-[11px] text-amber-300/90">Soon</span>
-                          : <Minus className="mx-auto size-4 text-neutral-600" aria-label="Not included" />}
+                        {value === true ? <Check className="mx-auto size-4 text-emerald-400" aria-label={t("Included")} />
+                          : value === "soon" ? <span className="text-[11px] text-amber-300/90">{t("Soon")}</span>
+                          : <Minus className="mx-auto size-4 text-neutral-600" aria-label={t("Not included")} />}
                       </td>
                     );
                   })}
@@ -111,7 +115,7 @@ export function PlanComparison({ catalog, current }: { catalog: Catalog; current
               ))}
             </tbody>
           </table>
-          <p className="border-t border-neutral-800 px-4 py-2.5 text-[11px] text-neutral-500">Prices are per month and exclude {catalog.gst_rate_pct}% GST, which is added at checkout.{catalog.features.some((row) => Object.values(row.values).includes("soon")) && ' "Soon" features switch on automatically when they launch, at no extra cost.'}</p>
+          <p className="border-t border-neutral-800 px-4 py-2.5 text-[11px] text-neutral-500">{t("Prices are per month and exclude {rate}% GST, which is added at checkout.", { rate: catalog.gst_rate_pct })}{catalog.features.some((row) => Object.values(row.values).includes("soon")) && ` ${t("Features marked Soon switch on automatically when they launch, at no extra cost.")}`}</p>
         </div>
       )}
     </div>

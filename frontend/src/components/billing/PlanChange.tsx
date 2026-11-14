@@ -8,12 +8,14 @@ import { errorMessage } from "@/lib/auth";
 import { BILLING_KEY } from "@/lib/billing";
 import type { ChangePreview, CheckoutOut, CheckoutVerifyIn, PaidPlanKey, SubscriptionOut } from "@/lib/billing";
 import { formatDate, formatINR } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 
 /** Confirm a switch between paid plans: shows exactly what is charged, refunded and when, then opens autopay for the new plan. */
 export function ChangePlanDialog({ plan, currentName, onClose, runCheckout, onDone }: {
   plan: PaidPlanKey | null; currentName: string; onClose: () => void;
   runCheckout: (checkout: CheckoutOut) => Promise<CheckoutVerifyIn | null>; onDone: (sub: SubscriptionOut) => void;
 }) {
+  const { t } = useT();
   const preview = useQuery({
     queryKey: [...BILLING_KEY, "change-preview", plan],
     queryFn: () => apiGet<ChangePreview>(`/billing/change/preview?plan_key=${plan}`),
@@ -27,15 +29,15 @@ export function ChangePlanDialog({ plan, currentName, onClose, runCheckout, onDo
       return apiPost<SubscriptionOut>("/billing/change/verify", response);
     },
     onSuccess: (sub) => {
-      if (!sub) { toast("Plan change closed", { description: "Nothing was charged and your plan hasn't changed." }); onClose(); return; }
+      if (!sub) { toast(t("Plan change closed"), { description: t("Nothing was charged and your plan hasn't changed.") }); onClose(); return; }
       onDone(sub);
       const p = preview.data;
-      toast.success(p?.kind === "upgrade" ? `Upgrading to ${p.plan_name}` : `${p?.plan_name} is scheduled`, {
-        description: p?.kind === "upgrade" ? "Your new plan switches on as soon as the payment is confirmed." : `It starts on ${p?.starts_at ? formatDate(p.starts_at) : "your next billing date"}.`,
+      toast.success(p?.kind === "upgrade" ? t("Upgrading to {plan}", { plan: p.plan_name }) : t("{plan} is scheduled", { plan: p?.plan_name ?? "" }), {
+        description: p?.kind === "upgrade" ? t("Your new plan switches on as soon as the payment is confirmed.") : p?.starts_at ? t("It starts on {date}.", { date: formatDate(p.starts_at) }) : t("It starts on your next billing date."),
       });
       onClose();
     },
-    onError: (err) => toast.error(err instanceof Error && !("status" in err) ? err.message : errorMessage(err)),
+    onError: (err) => toast.error(err instanceof Error && !("status" in err) ? t(err.message) : errorMessage(err)),
   });
   const p = preview.data;
 
@@ -45,26 +47,26 @@ export function ChangePlanDialog({ plan, currentName, onClose, runCheckout, onDo
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-neutral-50">
             {p?.kind === "upgrade" ? <ArrowUpRight className="size-4 text-emerald-300" /> : <ArrowDownRight className="size-4 text-mint-300" />}
-            {p ? `${currentName} → ${p.plan_name}` : "Change plan"}
+            {p ? `${currentName} → ${p.plan_name}` : t("Change plan")}
           </DialogTitle>
-          <DialogDescription>Razorpay will ask you to approve autopay for the new plan. Your data and settings stay exactly as they are.</DialogDescription>
+          <DialogDescription>{t("Razorpay will ask you to approve autopay for the new plan. Your data and settings stay exactly as they are.")}</DialogDescription>
         </DialogHeader>
-        {preview.isPending && <p className="flex items-center gap-2 text-sm text-neutral-400"><Loader2 className="size-4 animate-spin" /> Working out the details…</p>}
+        {preview.isPending && <p className="flex items-center gap-2 text-sm text-neutral-400"><Loader2 className="size-4 animate-spin" /> {t("Working out the details…")}</p>}
         {preview.isError && <p className="text-sm text-red-300">{errorMessage(preview.error)}</p>}
-        {p?.blocker && <p className="rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-3 text-sm text-amber-100" data-testid="change-plan-blocker">{p.blocker}</p>}
+        {p?.blocker && <p className="rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-3 text-sm text-amber-100" data-testid="change-plan-blocker">{t(p.blocker)}</p>}
         {p && !p.blocker && (
           <dl className="divide-y divide-neutral-800 rounded-xl border border-neutral-800 text-sm" data-testid="change-plan-terms">
             {p.kind === "upgrade" ? (
               <>
-                <Row label="Pay now" value={formatINR(p.charge_now_paise)} strong testId="change-charge-now" />
-                <Row label={`Refund for unused ${currentName} days`} value={p.refund_paise ? `about ${formatINR(p.refund_paise)}` : "—"} testId="change-refund" />
-                <Row label="Then every month" value={`${formatINR(p.monthly_paise)} from today`} />
+                <Row label={t("Pay now")} value={formatINR(p.charge_now_paise)} strong testId="change-charge-now" />
+                <Row label={t("Refund for unused {plan} days", { plan: currentName })} value={p.refund_paise ? t("about {amount}", { amount: formatINR(p.refund_paise) }) : "—"} testId="change-refund" />
+                <Row label={t("Then every month")} value={t("{amount} from today", { amount: formatINR(p.monthly_paise) })} />
               </>
             ) : (
               <>
-                <Row label="Pay now" value="Nothing" strong testId="change-charge-now" />
-                <Row label={`${p.plan_name} starts`} value={p.starts_at ? formatDate(p.starts_at) : "next billing date"} testId="change-starts" />
-                <Row label="Then every month" value={formatINR(p.monthly_paise)} />
+                <Row label={t("Pay now")} value={t("Nothing")} strong testId="change-charge-now" />
+                <Row label={t("{plan} starts", { plan: p.plan_name })} value={p.starts_at ? formatDate(p.starts_at) : t("next billing date")} testId="change-starts" />
+                <Row label={t("Then every month")} value={formatINR(p.monthly_paise)} />
               </>
             )}
           </dl>
@@ -72,15 +74,15 @@ export function ChangePlanDialog({ plan, currentName, onClose, runCheckout, onDo
         {p && !p.blocker && (
           <p className="text-xs leading-relaxed text-neutral-400" data-testid="change-plan-explainer">
             {p.kind === "upgrade"
-              ? `${p.plan_name} switches on as soon as Razorpay confirms the payment. The unused part of your ${currentName} payment goes back to your original payment method within 5–7 working days, with a refund receipt.`
-              : `You keep ${currentName} until ${p.starts_at ? formatDate(p.starts_at) : "your billing date"}; your ${currentName} autopay stops then and ${p.plan_name} begins. Razorpay may show a small refundable check while you approve the new autopay.`}
+              ? t("{plan} switches on as soon as Razorpay confirms the payment. The unused part of your {current} payment goes back to your original payment method within 5–7 working days, with a refund receipt.", { plan: p.plan_name, current: currentName })
+              : t("You keep {current} until {date}; your {current} autopay stops then and {plan} begins. Razorpay may show a small refundable check while you approve the new autopay.", { current: currentName, date: p.starts_at ? formatDate(p.starts_at) : t("your billing date"), plan: p.plan_name })}
           </p>
         )}
         <DialogFooter className="bg-transparent">
-          <Button variant="outline" onClick={onClose} disabled={change.isPending} data-testid="change-plan-cancel">Keep {currentName}</Button>
+          <Button variant="outline" onClick={onClose} disabled={change.isPending} data-testid="change-plan-cancel">{t("Keep {plan}", { plan: currentName })}</Button>
           <Button disabled={!p || !!p.blocker || change.isPending} onClick={() => change.mutate()} className="gap-1.5 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="change-plan-confirm">
             {change.isPending && <Loader2 className="size-4 animate-spin" />}
-            {p?.kind === "upgrade" ? `Upgrade & pay ${formatINR(p.charge_now_paise)}` : `Switch on ${p?.starts_at ? formatDate(p.starts_at) : "billing date"}`}
+            {p?.kind === "upgrade" ? t("Upgrade & pay {amount}", { amount: formatINR(p.charge_now_paise) }) : t("Switch on {date}", { date: p?.starts_at ? formatDate(p.starts_at) : t("billing date") })}
           </Button>
         </DialogFooter>
       </DialogContent>

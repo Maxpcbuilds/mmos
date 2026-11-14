@@ -10,7 +10,7 @@
 //
 // The choice is kept on this device (localStorage) and, once signed in, on the user's account (PUT /auth/language), so it
 // follows them to every device. A choice made on the sign-in or sign-up page is saved to the account at sign-in.
-import { Fragment, createElement, useMemo, useSyncExternalStore } from "react";
+import { Fragment, createContext, createElement, useContext, useMemo, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
 export type Lang = "en" | "ta" | "ml" | "hi";
@@ -110,10 +110,22 @@ export const t: Translate = (key, vars) => fill(state.dict[key] ?? key, vars);
 /** Marks text in a constant for translation; translate it where it's shown with t(value). */
 export const msg = <T extends string>(text: T): T => text;
 
+const EnglishOnlyContext = createContext(false);
+const ENGLISH = { ...translators({}), lang: "en" as Lang };
+
+/** For pages that stay English in every language (the landing page): shared components inside show English. */
+export function EnglishOnly({ children }: { children: ReactNode }) {
+  return createElement(EnglishOnlyContext.Provider, { value: true }, children);
+}
+
 /** In components: re-renders when the language changes. */
 export function useT() {
+  const englishOnly = useContext(EnglishOnlyContext);
   const current = useSyncExternalStore(subscribe, snapshot);
-  return useMemo(() => ({ ...translators(current.dict), lang: current.lang }), [current]);
+  return useMemo(() => (englishOnly ? ENGLISH : { ...translators(current.dict), lang: current.lang }), [current, englishOnly]);
 }
 
 export const useLang = (): Lang => useSyncExternalStore(subscribe, snapshot).lang;
+
+/** "1 day" / "5 days", in the language on screen. */
+export const daysText = (translate: Translate, n: number) => translate(n === 1 ? "{n} day" : "{n} days", { n });
