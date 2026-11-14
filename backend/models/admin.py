@@ -158,6 +158,7 @@ class UserRow(BaseModel):
     created_at: str
     businesses: int
     is_admin: bool
+    two_step: bool = False  # two-step sign-in is on
 
 
 class UserListOut(BaseModel):

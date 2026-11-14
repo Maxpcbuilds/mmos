@@ -85,6 +85,17 @@ export interface ResetIn extends TokenIn { password: string }
 export interface CsrfOut { token: string }
 export interface RootOut { message: string; version: string }
 
+/** Login answer when two-step sign-in is on: the password was right, now send the code to /auth/login/mfa. */
+export interface MfaChallengeOut { mfa_required: true }
+export type LoginOut = MeOut | MfaChallengeOut;
+export const isMfaChallenge = (out: LoginOut): out is MfaChallengeOut => "mfa_required" in out;
+/** An authenticator code or a recovery code (exactly one). */
+export interface MfaCodeIn { code?: string; recovery_code?: string }
+export interface MfaStatusOut { enabled: boolean; enabled_at: string | null; recovery_codes_left: number }
+export interface MfaSetupOut { secret: string; otpauth_uri: string }
+export interface MfaCodesOut { recovery_codes: string[]; status: MfaStatusOut }
+export const MFA_KEY = ["auth", "mfa"] as const;
+
 export const ME_KEY = ["auth", "me"] as const;
 
 /** Current session: `data` is the signed-in MeOut, or null when signed out. */

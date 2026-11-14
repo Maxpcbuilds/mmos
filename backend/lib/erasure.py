@@ -16,6 +16,7 @@ they are the only owner of an open business — close the business or make someo
 import secrets
 from datetime import date, datetime, timezone
 
+from lib import user_mfa
 from lib.db import db
 
 RETENTION_YEARS = 8
@@ -73,13 +74,14 @@ async def erase_user(user_id: str, *, by: str, reason: str, now: datetime | None
         'notifications': (await db.notifications.delete_many({'user_id': user_id})).deleted_count,
         'password_resets': (await db.password_resets.delete_many({'user_id': user_id})).deleted_count,
         'login_attempts': (await db.login_attempts.delete_many({'email': (user or {}).get('email', '')})).deleted_count,
+        'mfa_pending': (await db.mfa_pending.delete_many({'user_id': user_id})).deleted_count,
     }
     await db.support_tickets.update_many({'user_id': user_id}, {'$set': {'requester_name': 'Erased user', 'requester_email': ''}})
     consents = [{k: v for k, v in c.items() if k != 'ip'} for c in (user or {}).get('consents', [])]  # keep only what was agreed and when
     await db.users.update_one({'id': user_id}, {
         '$set': {'name': 'Erased user', 'email': f'erased-{user_id[:12]}@erased.invalid', 'password_hash': '!erased-' + secrets.token_hex(8),
                  'email_verified': False, 'consents': consents, 'erased': {'at': now.isoformat(), 'by': by, 'reason': reason[:300]},
-                 'disabled': {'at': now.isoformat(), 'by': by, 'reason': 'Personal data erased on request'}},
+                 'disabled': {'at': now.isoformat(), 'by': by, 'reason': 'Personal data erased on request'}, **user_mfa.CLEARED},
         '$inc': {'token_version': 1},
     })
     return {'deleted': counts}

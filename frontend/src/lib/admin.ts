@@ -63,7 +63,7 @@ export interface OrgDetail {
   activity: { action: string; detail: string; at: string }[];
   access_expires_at: string;
 }
-export interface UserRow { id: string; name: string; email: string; email_verified: boolean; disabled: boolean; created_at: string; businesses: number; is_admin: boolean; }
+export interface UserRow { id: string; name: string; email: string; email_verified: boolean; disabled: boolean; created_at: string; businesses: number; is_admin: boolean; two_step: boolean; }
 export interface HealthCheck { key: string; label: string; status: "ok" | "warning" | "critical"; detail: string; }
 export interface Overview {
   as_of: string; businesses: number; users: number; active_7d: number; paying: number; trials: number; complimentary: number; mrr_paise: number; arr_paise: number;

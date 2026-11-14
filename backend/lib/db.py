@@ -79,6 +79,10 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([('token_hash', ASCENDING)], unique=True, name='token_unique'),
         IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry'),
     ],
+    'mfa_pending': [  # business accounts' two-step sign-in, between the password and the code (lib/user_mfa.py)
+        IndexModel([('token_hash', ASCENDING)], unique=True, name='token_unique'),
+        IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry'),
+    ],
     'admin_audit': [
         IndexModel([('id', ASCENDING)], unique=True, name='id_unique'),
         IndexModel([('at', DESCENDING)], name='at'),

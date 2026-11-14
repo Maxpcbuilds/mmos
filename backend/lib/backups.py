@@ -1,7 +1,7 @@
 """Encrypted daily database backups to S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, ...).
 
 What is saved: every collection except short-lived security rows (sessions, rate limits, login attempts,
-pending admin sign-ins), as gzipped JSON lines in MongoDB Extended JSON so dates and ids come back
+pending admin and two-step sign-ins), as gzipped JSON lines in MongoDB Extended JSON so dates and ids come back
 exactly. The archive is sealed with Fernet (AES-128-CBC + HMAC-SHA256) using a key derived from
 BACKUP_KEY. Keep a copy of BACKUP_KEY offline: without it no backup can be restored.
 
@@ -54,7 +54,7 @@ STALE_RUN = timedelta(hours=1)
 DRILL_EVERY = timedelta(days=7)
 MIN_KEY_LENGTH = 32
 # Short-lived security rows: restoring them would only revive old sign-ins and counters.
-EXCLUDED = frozenset({'sessions', 'admin_sessions', 'admin_pending', 'rate_limits', 'login_attempts'})
+EXCLUDED = frozenset({'sessions', 'admin_sessions', 'admin_pending', 'mfa_pending', 'rate_limits', 'login_attempts'})
 _JSON = json_util.JSONOptions(json_mode=json_util.JSONMode.CANONICAL, tz_aware=True, tzinfo=timezone.utc)
 SUFFIX = '.jsonl.gz.enc'
 

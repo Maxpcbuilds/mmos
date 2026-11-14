@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, businessTypes, inputCls } from "@/components/fields";
 import { ChoicePills, Question, SummaryCard, SummaryChips, SummaryList, SummaryRows, SummaryTotal } from "@/components/flow";
 import type { Catalog, PlanOut } from "@/lib/billing";
+import type { MfaCodeIn } from "@/lib/auth";
 import { formatINR, passwordStrength } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
@@ -92,6 +93,41 @@ export function LoginForm({ form, errors, set, onSubmit, pending, serverError }:
       </div>
       {serverError && <FormError message={serverError} testId="login-server-error" />}
       <SubmitButton pending={pending} pendingLabel={t("Logging in…")} label={t("Log in")} testId="login-submit-button" />
+    </form>
+  );
+}
+
+/** Second step of logging in when two-step sign-in is on: the authenticator code, or a recovery code. */
+export function TwoStepLoginForm({ onSubmit, pending, serverError, onBack }: {
+  onSubmit: (body: MfaCodeIn) => void; pending: boolean; serverError: string | null; onBack: () => void;
+}) {
+  const { t } = useT();
+  const [recovery, setRecovery] = useState(false);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const submit: FormEventHandler<HTMLFormElement> = (e) => {
+    e.preventDefault();
+    const value = code.trim();
+    const ok = recovery ? value.replace(/[^a-z0-9]/gi, "").length === 10 : value.replace(/\D/g, "").length === 6;
+    if (!ok) { setError(recovery ? t("Enter a recovery code, like abcde-fghjk") : t("Enter the 6-digit code")); return; }
+    setError("");
+    onSubmit(recovery ? { recovery_code: value } : { code: value.replace(/\D/g, "") });
+  };
+  return (
+    <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-4" data-testid="two-step-form">
+      <Field label={recovery ? t("Recovery code") : t("6-digit code")} htmlFor="two-step-code" error={error}>
+        <input id="two-step-code" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }} inputMode={recovery ? "text" : "numeric"}
+          autoComplete="one-time-code" maxLength={recovery ? 24 : 8} autoFocus placeholder={recovery ? "abcde-fghjk" : "123 456"} aria-invalid={!!error}
+          className={cn(inputCls, "text-center font-mono text-lg tracking-[0.3em]")} data-testid="two-step-code-input" />
+      </Field>
+      {serverError && <FormError message={serverError} testId="two-step-server-error" />}
+      <SubmitButton pending={pending} pendingLabel={t("Checking…")} label={t("Verify and log in")} testId="two-step-submit" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={onBack} className="text-xs text-neutral-500 hover:text-neutral-300" data-testid="two-step-back">{t("Back")}</button>
+        <button type="button" onClick={() => { setRecovery((v) => !v); setCode(""); setError(""); }} className="text-xs text-neutral-400 hover:text-mint-300" data-testid="two-step-use-recovery">
+          {recovery ? t("Use my authenticator app instead") : t("Lost your phone? Use a recovery code")}
+        </button>
+      </div>
     </form>
   );
 }

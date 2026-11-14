@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from lib import admin_health, admin_metrics, backups, billing_tasks, entitlements, erasure, launch, notify, platform_config, razorpay
+from lib import admin_health, admin_metrics, backups, billing_tasks, entitlements, erasure, launch, notify, platform_config, razorpay, user_mfa
 from lib.admin_auth import ACCESS_MINUTES, ROLE_LABELS, active_access, admin_audit, require_admin
 from lib.ai_gateway import current_period
 from lib.ai_provider import AIConfig
@@ -307,14 +307,14 @@ async def list_users(q: str = '', page: int = Query(1, ge=1, le=1000), admin: di
     exact = q.strip().lower()
     query = {'$or': [{'name': _search(q)}, {'email': exact}]} if exact else {}
     total = await db.users.count_documents(query)
-    users = await db.users.find(query, {'_id': 0, 'id': 1, 'name': 1, 'email': 1, 'email_verified': 1, 'disabled': 1, 'created_at': 1}) \
+    users = await db.users.find(query, {'_id': 0, 'id': 1, 'name': 1, 'email': 1, 'email_verified': 1, 'disabled': 1, 'created_at': 1, 'mfa_enabled': 1}) \
         .sort('created_at', -1).skip((page - 1) * PAGE).limit(PAGE).to_list(PAGE)
     ids = [u['id'] for u in users]
     counts = {r['_id']: r['n'] for r in await db.memberships.aggregate([{'$match': {'user_id': {'$in': ids}}}, {'$group': {'_id': '$user_id', 'n': {'$sum': 1}}}]).to_list(PAGE)}
     admins = {a['user_id'] for a in await db.platform_admins.find({'user_id': {'$in': ids}, 'active': True}, {'_id': 0, 'user_id': 1}).to_list(PAGE)}
     return {'total': total, 'items': [{'id': u['id'], 'name': u.get('name', ''), 'email': u['email'] if u['email'] == exact else mask_email(u['email']),
                                        'email_verified': bool(u.get('email_verified')), 'disabled': bool(u.get('disabled')), 'created_at': str(u.get('created_at', '')),
-                                       'businesses': counts.get(u['id'], 0), 'is_admin': u['id'] in admins} for u in users]}
+                                       'businesses': counts.get(u['id'], 0), 'is_admin': u['id'] in admins, 'two_step': bool(u.get('mfa_enabled'))} for u in users]}
 
 
 async def _user_or_404(user_id: str) -> dict:
@@ -360,6 +360,21 @@ async def sign_out_user(user_id: str, body: ReasonIn, admin: dict = Depends(supp
     await db.sessions.delete_many({'user_id': user_id})
     await admin_audit(admin, 'user.signed_out', target_type='user', target_id=user_id, reason=body.reason, detail=mask_email(user['email']))
     return MessageOut(message='Signed out of every device.')
+
+
+@router.post('/users/{user_id}/reset-two-step', response_model=MessageOut)
+async def reset_user_two_step(user_id: str, body: ReasonIn, admin: dict = Depends(support)):
+    """For someone who lost their phone and their recovery codes. Check who they are first (the reason is recorded)."""
+    user = await _user_or_404(user_id)
+    await _guard_admin_target(admin, user_id)
+    if not (await db.users.find_one({'id': user_id}, {'_id': 0, 'mfa_enabled': 1}) or {}).get('mfa_enabled'):
+        raise HTTPException(409, "Two-step sign-in isn't on for this account.")
+    await user_mfa.turn_off(user_id)
+    await db.mfa_pending.delete_many({'user_id': user_id})
+    await admin_audit(admin, 'user.two_step_reset', target_type='user', target_id=user_id, reason=body.reason, detail=mask_email(user['email']))
+    for m in await db.memberships.find({'user_id': user_id}, {'_id': 0, 'org_id': 1}).to_list(50):
+        await audit(m['org_id'], user_id, 'mfa.reset_by_support', 'MAXIMUMOS support turned off two-step sign-in at their request')
+    return MessageOut(message='Two-step sign-in is off. They can sign in with their password and set it up again.')
 
 
 # ======================= erasure requests (super admin; DPDP Act) =======================

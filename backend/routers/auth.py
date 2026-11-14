@@ -11,7 +11,7 @@ from html import escape
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pymongo.errors import DuplicateKeyError
 
-from lib import data_export, legal, platform_config
+from lib import data_export, legal, platform_config, user_mfa
 from lib.audit import audit
 from lib.billing import history_entry, trial_document
 from lib.dates import today_iso
@@ -22,7 +22,8 @@ from lib.tenancy import manage_business
 from lib.email import EMAIL_FROM_NAME, send_email
 from lib.security import SESSION_COOKIE, CSRF_COOKIE, csrf_cookie, new_csrf, valid_csrf, digest, rate_limit, clear_session_cookie, get_current_user, hash_password, set_session_cookie, verify_password
 from models.auth import (
-    AuditEvent, CsrfOut, ForgotIn, LanguageIn, LoginIn, MeOut, MessageOut, Organization, RegisterIn, ResetIn, SessionOut, TokenIn, UserOut,
+    AuditEvent, CsrfOut, ForgotIn, LanguageIn, LoginIn, MeOut, MessageOut, MfaChallengeOut, MfaCodeIn, MfaCodesOut, MfaConfirmIn, MfaPasswordIn,
+    MfaProtectedIn, MfaSetupOut, MfaStatusOut, Organization, RegisterIn, ResetIn, SessionOut, TokenIn, UserOut,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -170,8 +171,9 @@ async def register(body: RegisterIn, request: Request, response: Response, backg
     return await me_out(user)
 
 
-@router.post("/login", response_model=MeOut)
+@router.post("/login", response_model=MeOut | MfaChallengeOut)
 async def login(body: LoginIn, request: Request, response: Response):
+    """Email + password. With two-step sign-in on, the answer is {mfa_required: true} and the code goes to /auth/login/mfa."""
     client_ip = _client_ip(request)
     await rate_limit(f'login-ip:{client_ip}', 150, 900)
     email = body.email.lower()
@@ -193,8 +195,36 @@ async def login(body: LoginIn, request: Request, response: Response):
     membership = await db.memberships.find_one({'user_id': user['id']}, sort=[('created_at', 1)])
     if not membership:
         raise HTTPException(403, 'No business membership is available. Contact your business owner.')
+    if user.get('mfa_enabled'):
+        await user_mfa.start_pending(response, user, client_ip)
+        return MfaChallengeOut()
     user.update(org_id=membership['org_id'], role=membership['role'])
     await audit(user["org_id"], user["id"], "login.success")
+    await db.sessions.delete_one({'token_hash': digest(request.cookies.get(SESSION_COOKIE, ''))})
+    await set_session_cookie(response, user)
+    return await me_out(user)
+
+
+@router.post("/login/mfa", response_model=MeOut)
+async def login_mfa(body: MfaCodeIn, request: Request, response: Response):
+    """Second step of signing in: the authenticator code (or a recovery code) after a correct password."""
+    pending = await user_mfa.pending_from(request)
+    user = await db.users.find_one({'id': pending['user_id']}, {'_id': 0})
+    membership = await db.memberships.find_one({'user_id': pending['user_id']}, sort=[('created_at', 1)]) if user else None
+    if not user or not membership or user.get('disabled') or not user.get('mfa_enabled') or user.get('token_version', 0) != pending['token_version']:
+        await user_mfa.end_pending(pending)  # password changed, account disabled or two-step reset since the password step
+        raise HTTPException(401, 'Your sign-in step expired. Please enter your email and password again.')
+    await db.mfa_pending.update_one({'token_hash': pending['token_hash']}, {'$inc': {'attempts': 1}})
+    try:
+        used = await user_mfa.check(user, code=body.code, recovery_code=body.recovery_code)
+    except HTTPException as exc:
+        if exc.status_code == 401:
+            await audit(membership['org_id'], user['id'], 'login.failed', 'Wrong recovery code' if body.recovery_code else 'Wrong two-step code')
+        raise
+    await user_mfa.end_pending(pending)
+    user_mfa.clear_pending_cookie(response)
+    user.update(org_id=membership['org_id'], role=membership['role'])
+    await audit(user['org_id'], user['id'], 'login.success', 'Used a recovery code' if used == 'recovery' else 'With two-step code')
     await db.sessions.delete_one({'token_hash': digest(request.cookies.get(SESSION_COOKIE, ''))})
     await set_session_cookie(response, user)
     return await me_out(user)
@@ -224,6 +254,66 @@ async def set_language(body: LanguageIn, user: dict = Depends(get_current_user))
     """The language this person uses MAXIMUMOS in. Saved on the user, so it follows them to every device and business."""
     await db.users.update_one({'id': user['id']}, {'$set': {'language': body.language}})
     return await me_out({**user, 'language': body.language})
+
+
+# ---------- two-step sign-in (Settings → Security). Wrong passwords and codes answer 400: inside the app a 401 means "signed out". ----------
+
+async def _confirm_password(user: dict, password: str) -> None:
+    await rate_limit(f'mfa-password:{user["id"]}', 10, 900)
+    if not await asyncio.to_thread(verify_password, password, user['password_hash']):
+        raise HTTPException(400, "That password isn't right.")
+
+
+async def _status(user_id: str) -> dict:
+    return user_mfa.status(await db.users.find_one({'id': user_id}, {'_id': 0}) or {})
+
+
+@router.get('/mfa', response_model=MfaStatusOut)
+async def mfa_status(user: dict = Depends(get_current_user)):
+    return user_mfa.status(user)
+
+
+@router.post('/mfa/setup', response_model=MfaSetupOut)
+async def mfa_setup(body: MfaPasswordIn, user: dict = Depends(get_current_user)):
+    """Step 1 of turning it on: the password, then a new secret to scan (kept only once a code confirms it)."""
+    if user.get('mfa_enabled'):
+        raise HTTPException(409, 'Two-step sign-in is already on.')
+    await _confirm_password(user, body.password)
+    return await user_mfa.begin_setup(user)
+
+
+@router.post('/mfa/enable', response_model=MfaCodesOut)
+async def mfa_enable(body: MfaConfirmIn, user: dict = Depends(get_current_user)):
+    """Step 2: the first code from the app. Turns it on, signs out other devices and returns the recovery codes once."""
+    if user.get('mfa_enabled'):
+        raise HTTPException(409, 'Two-step sign-in is already on.')
+    codes = await user_mfa.confirm_setup(user, body.code)
+    others = (await db.sessions.delete_many({'user_id': user['id'], 'token_hash': {'$ne': user['_session_hash']}})).deleted_count
+    await audit(user['org_id'], user['id'], 'mfa.enabled', f'Signed out {others} other device(s)' if others else '')
+    return {'recovery_codes': codes, 'status': await _status(user['id'])}
+
+
+@router.post('/mfa/recovery-codes', response_model=MfaCodesOut)
+async def mfa_recovery_codes(body: MfaProtectedIn, user: dict = Depends(get_current_user)):
+    """New recovery codes (the old ones stop working). Needs the password and a current code."""
+    if not user.get('mfa_enabled'):
+        raise HTTPException(409, 'Turn on two-step sign-in first.')
+    await _confirm_password(user, body.password)
+    await user_mfa.check(user, code=body.code, recovery_code=body.recovery_code, wrong=400)
+    codes = await user_mfa.new_recovery_codes(user)
+    await audit(user['org_id'], user['id'], 'mfa.recovery_codes', 'New recovery codes made; the old ones no longer work')
+    return {'recovery_codes': codes, 'status': await _status(user['id'])}
+
+
+@router.post('/mfa/disable', response_model=MfaStatusOut)
+async def mfa_disable(body: MfaProtectedIn, user: dict = Depends(get_current_user)):
+    if not user.get('mfa_enabled'):
+        return user_mfa.status(user)
+    await _confirm_password(user, body.password)
+    await user_mfa.check(user, code=body.code, recovery_code=body.recovery_code, wrong=400)
+    await user_mfa.turn_off(user['id'])
+    await audit(user['org_id'], user['id'], 'mfa.disabled')
+    return await _status(user['id'])
 
 
 @router.get('/csrf', response_model=CsrfOut)

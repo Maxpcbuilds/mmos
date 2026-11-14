@@ -1,7 +1,7 @@
 // English text the server sends that the translated screens show (plan descriptions, bill titles, error messages).
 // The screens pass it through t(), so each language file translates it like any other text; listing it here lets
 // `npm run i18n:check` find it. Keep it in step with the backend (backend/lib/plans.py, lib/billing.py,
-// lib/bill_rules.py, routers/auth.py, routers/billing.py, routers/finance.py, models/auth.py).
+// lib/bill_rules.py, routers/auth.py, lib/user_mfa.py, routers/billing.py, routers/finance.py, models/auth.py).
 // Messages with numbers or names inside them (plan limits, "Verification email sent to …") stay English for now.
 // Nothing imports this file; it isn't part of the app bundle.
 import { msg } from "@/lib/i18n";
@@ -53,6 +53,12 @@ export const SERVER_TEXT = [
 
   // Signing in and signing up (routers/auth.py, models/auth.py, lib/security.py)
   msg("Email or password is incorrect"),
+  // Two-step sign-in (lib/user_mfa.py, routers/auth.py)
+  msg("That code didn't match. Check your authenticator app and try again."),
+  msg("That recovery code isn't valid or was already used."),
+  msg("That code was already used. Wait for the next one."),
+  msg("Your sign-in step expired. Please enter your email and password again."),
+  msg("Too many wrong codes. Please sign in again."),
   msg("An account with this email already exists. Try logging in."),
   msg("Too many attempts. Please wait 15 minutes or reset your password."),
   msg("New sign-ups are paused for a short while. Please try again later — existing accounts and team invitations still work."),

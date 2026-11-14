@@ -152,6 +152,52 @@ class OrgUpdate(StrictInput):
         return v
 
 
+class MfaChallengeOut(BaseModel):
+    """Login answer when the password is right and two-step sign-in is on: send the code to /auth/login/mfa."""
+    mfa_required: Literal[True] = True
+
+
+class MfaCodeIn(StrictInput):
+    """A 6-digit authenticator code, or one of the single-use recovery codes."""
+    code: Optional[str] = Field(default=None, max_length=12)
+    recovery_code: Optional[str] = Field(default=None, max_length=24)
+
+    @model_validator(mode='after')
+    def one_code(self):
+        if bool(self.code) == bool(self.recovery_code):
+            raise ValueError('Enter the 6-digit code from your authenticator app, or a recovery code')
+        return self
+
+
+class MfaPasswordIn(StrictInput):
+    password: str = Field(min_length=1, max_length=128)
+
+
+class MfaConfirmIn(StrictInput):
+    code: str = Field(min_length=6, max_length=12)
+
+
+class MfaProtectedIn(MfaCodeIn):
+    """Turning two-step sign-in off, or making new recovery codes: the password and a current code."""
+    password: str = Field(min_length=1, max_length=128)
+
+
+class MfaStatusOut(BaseModel):
+    enabled: bool
+    enabled_at: Optional[str] = None
+    recovery_codes_left: int = 0
+
+
+class MfaSetupOut(BaseModel):
+    secret: str  # also shown as text for people who can't scan the QR code
+    otpauth_uri: str
+
+
+class MfaCodesOut(BaseModel):
+    recovery_codes: list[str]  # shown once; only their hashes are stored
+    status: MfaStatusOut
+
+
 class TokenIn(StrictInput):
     token: str = Field(min_length=20, max_length=200)
 

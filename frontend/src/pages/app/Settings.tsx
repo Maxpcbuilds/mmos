@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { FormEvent } from "react";
-import { ShieldCheck, KeyRound, Laptop, Check } from "lucide-react";
+import { KeyRound, Laptop, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -19,6 +19,7 @@ import { NotificationPreferences } from '@/components/NotificationPreferences';
 import { GetPaidSettings } from '@/components/payments/GetPaidSettings';
 import { OrganizationPanel } from '@/components/OrganizationControls';
 import { PrivacyPanel } from '@/components/PrivacyPanel';
+import { TwoStepSignIn } from '@/components/TwoStepSignIn';
 
 const roleDesc: Record<string, string> = {
   Owner: "Everything, including billing and deleting the business",
@@ -99,6 +100,10 @@ const actionLabel: Record<string, string> = {
   "account.created": "Account created",
   "login.success": "Signed in",
   "login.failed": "Failed sign-in attempt",
+  "mfa.enabled": "Two-step sign-in turned on",
+  "mfa.disabled": "Two-step sign-in turned off",
+  "mfa.recovery_codes": "New recovery codes made",
+  "mfa.reset_by_support": "Two-step sign-in reset by MAXIMUMOS support",
   logout: "Signed out",
   "email.verified": "Email verified",
   "password.reset_requested": "Password reset requested",
@@ -120,7 +125,7 @@ function ActivityLog() {
         <div className="divide-y divide-neutral-800/80">
           {(data ?? []).map((e) => (
             <div key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2.5" data-testid={`activity-${e.id}`}>
-              <p className={cn("text-sm", e.action === "login.failed" ? "text-amber-300" : "text-neutral-200")}>{actionLabel[e.action] ?? e.action}</p>
+              <p className={cn("text-sm", ["login.failed", "mfa.disabled", "mfa.reset_by_support"].includes(e.action) ? "text-amber-300" : "text-neutral-200")}>{actionLabel[e.action] ?? e.action}</p>
               {e.detail && <p className="truncate text-xs text-neutral-500">{e.detail}</p>}
               <p className="ml-auto font-mono text-[11px] text-neutral-500">{new Date(e.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Kolkata" })}</p>
             </div>
@@ -165,11 +170,11 @@ export default function SettingsPage() {
         <TabsContent value="notifications" className="mt-4"><NotificationPreferences /></TabsContent>
 
         <TabsContent value="security" className="mt-4">
-          <div className="grid gap-4 md:grid-cols-3">
+          <TwoStepSignIn />
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
             {[
-              { icon: KeyRound, live: true, title: "Password", text: "Hashed with bcrypt on the server. Forgot it? Use “Forgot password” on the login page to get a one-time reset link." },
-              { icon: ShieldCheck, live: false, title: "Two-factor authentication", text: "Authenticator-app codes for business owners and admins. Already required for MAXIMUMOS staff." },
-              { icon: Laptop, live: true, title: "Sessions", text: "You stay signed in for 7 days via a secure httpOnly cookie. Resetting your password signs out every device." },
+              { icon: KeyRound, live: true, title: "Password", text: "Stored scrambled (bcrypt), so nobody can read it — not even MAXIMUMOS. Forgot it? Use “Forgot password” on the login page to get a one-time reset link." },
+              { icon: Laptop, live: true, title: "Sessions", text: "You stay signed in for 7 days through a secure cookie. Resetting your password signs out every device; turning on two-step sign-in signs out your other devices." },
             ].map((x) => (
               <Panel key={x.title} testId={`security-${x.title.toLowerCase().replace(/\W+/g, "-")}`}>
                 <x.icon className="size-5 text-mint-300" />

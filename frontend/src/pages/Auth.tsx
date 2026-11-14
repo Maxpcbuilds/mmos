@@ -6,7 +6,7 @@ import { MotionConfig, motion } from "motion/react";
 import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { AgentIcon, Logo } from "@/components/common";
-import { EMPTY_AUTH_FORM, LoginForm, RegisterForm, SignupSummary } from "@/components/auth/AuthForms";
+import { EMPTY_AUTH_FORM, LoginForm, RegisterForm, SignupSummary, TwoStepLoginForm } from "@/components/auth/AuthForms";
 import { StepProgress } from "@/components/flow";
 import { usePlatformStatus } from "@/lib/platform";
 import type { AuthFormState } from "@/components/auth/AuthForms";
@@ -15,8 +15,8 @@ import { usePlans } from "@/lib/billing";
 import { EMAIL_REGEX, GSTIN_REGEX, passwordStrength } from "@/lib/format";
 import { apiPost, warmCsrf } from "@/lib/api";
 import { preloadPages } from "@/lib/pages";
-import { ME_KEY, errorMessage, useMe } from "@/lib/auth";
-import type { MeOut, RegisterIn } from "@/lib/auth";
+import { ME_KEY, errorMessage, isMfaChallenge, useMe } from "@/lib/auth";
+import type { LoginOut, MeOut, MfaCodeIn, RegisterIn } from "@/lib/auth";
 import { beginSession } from "@/lib/session";
 import { currentLanguage, msg, t, useT } from "@/lib/i18n";
 import { LanguageMenu } from "@/components/LanguageMenu";
@@ -56,8 +56,8 @@ function validateAuthForm(mode: "login" | "register", form: AuthFormState, step:
   return errors;
 }
 
-function sendAuthRequest(mode: "login" | "register", form: AuthFormState, interestPlan: string | null): Promise<MeOut> {
-  if (mode === "login") return apiPost<MeOut>("/auth/login", { email: form.email.trim(), password: form.password });
+function sendAuthRequest(mode: "login" | "register", form: AuthFormState, interestPlan: string | null): Promise<LoginOut> {
+  if (mode === "login") return apiPost<LoginOut>("/auth/login", { email: form.email.trim(), password: form.password });
   const body: RegisterIn = {
     business_name: form.business.trim(),
     owner_name: form.owner.trim(),
@@ -132,17 +132,22 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const qc = useQueryClient();
   const me = useMe();
+  // Two-step sign-in: the password was right and the account asks for an authenticator code next.
+  const [twoStep, setTwoStep] = useState(false);
+  const finish = (data: MeOut) => {
+    beginSession();
+    qc.setQueryData(ME_KEY, data);
+    toast.success(mode === "login" ? t("Welcome back, {name}", { name: data.user.name.split(" ")[0] }) : t("{business} is ready", { business: data.organization.name }), {
+      description: mode === "login" ? undefined : t("Your account is created. Start by adding your first customer."),
+    });
+    navigate(next, { replace: true });
+  };
   const auth = useMutation({
     mutationFn: () => sendAuthRequest(mode, f, planKey),
-    onSuccess: (data) => {
-      beginSession();
-      qc.setQueryData(ME_KEY, data);
-      toast.success(mode === "login" ? t("Welcome back, {name}", { name: data.user.name.split(" ")[0] }) : t("{business} is ready", { business: data.organization.name }), {
-        description: mode === "login" ? undefined : t("Your account is created. Start by adding your first customer."),
-      });
-      navigate(next, { replace: true });
-    },
+    onSuccess: (data) => (isMfaChallenge(data) ? setTwoStep(true) : finish(data)),
   });
+  const verify = useMutation({ mutationFn: (body: MfaCodeIn) => apiPost<MeOut>("/auth/login/mfa", body), onSuccess: finish });
+  const backToPassword = () => { setTwoStep(false); verify.reset(); auth.reset(); setF((s) => ({ ...s, password: "" })); };
   // Changing a field clears its error at once, so a fixed field stops looking wrong.
   const set = (k: keyof typeof f) => (v: string | boolean) => {
     setF((s) => ({ ...s, [k]: v }));
@@ -211,14 +216,24 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
           </div>
         </div>
         <motion.div initial={pageEnter} animate={pageVisible} transition={pageTransition} className="mx-auto my-auto w-full max-w-md py-10">
-          <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="auth-title">{t(copy.title)}</h1>
-          <p className="mt-2 text-sm text-neutral-400">
-            {t(copy.prompt)}{" "}
-            <Link to={`${mode === 'login' ? '/register' : '/login'}${requestedNext ? `?next=${encodeURIComponent(next)}` : ''}`} data-testid="auth-switch-link" className="text-mint-400 hover:text-mint-300">
-              {t(copy.switchLabel)}
-            </Link>
-          </p>
-          <LoginForm form={f} errors={errors} set={set} onSubmit={onSubmit} pending={auth.isPending} serverError={auth.isError ? errorMessage(auth.error) : null} />
+          {twoStep ? (
+            <>
+              <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="auth-title">{t("Two-step sign-in")}</h1>
+              <p className="mt-2 text-sm text-neutral-400">{t("Open your authenticator app and enter the 6-digit code for MAXIMUMOS.")}</p>
+              <TwoStepLoginForm onSubmit={(body) => verify.mutate(body)} pending={verify.isPending} serverError={verify.isError ? errorMessage(verify.error) : null} onBack={backToPassword} />
+            </>
+          ) : (
+            <>
+              <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="auth-title">{t(copy.title)}</h1>
+              <p className="mt-2 text-sm text-neutral-400">
+                {t(copy.prompt)}{" "}
+                <Link to={`${mode === 'login' ? '/register' : '/login'}${requestedNext ? `?next=${encodeURIComponent(next)}` : ''}`} data-testid="auth-switch-link" className="text-mint-400 hover:text-mint-300">
+                  {t(copy.switchLabel)}
+                </Link>
+              </p>
+              <LoginForm form={f} errors={errors} set={set} onSubmit={onSubmit} pending={auth.isPending} serverError={auth.isError ? errorMessage(auth.error) : null} />
+            </>
+          )}
         </motion.div>
       </div>
     </div>

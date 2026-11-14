@@ -9,11 +9,12 @@ import type { UserRow } from "@/lib/admin";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-type Act = { user: UserRow; kind: "disable" | "enable" | "sign-out" | "erase" };
+type Act = { user: UserRow; kind: "disable" | "enable" | "sign-out" | "reset-two-step" | "erase" };
 const COPY = {
   disable: { title: "Disable this account", description: "They are signed out everywhere and can't sign in until enabled. Their businesses and data are untouched.", confirm: "Disable", danger: true },
   enable: { title: "Enable this account", description: "They can sign in again with their password.", confirm: "Enable", danger: false },
   "sign-out": { title: "Sign out everywhere", description: "Ends all their sessions (for example after a lost phone). They can sign in again straight away.", confirm: "Sign out everywhere", danger: false },
+  "reset-two-step": { title: "Reset two-step sign-in", description: "For someone who lost their phone and their recovery codes. Check it's really them first (for example, a reply from their registered email). They can then sign in with just their password and set it up again.", confirm: "Reset two-step sign-in", danger: true },
   erase: { title: "Erase this person's data", description: "For a privacy request. Their name, email and password are wiped, they leave every business, and their AI chats and notifications are deleted. This cannot be undone. If they are the only owner of a business, close that business first.", confirm: "Erase for good", danger: true },
 };
 
@@ -38,13 +39,14 @@ export default function AdminUsers() {
             {data.items.map((u) => (
               <tr key={u.id} data-testid={`admin-user-${u.id}`}>
                 <td className="px-3 py-2.5 text-neutral-100">{u.name}<p className="font-mono text-[11px] text-neutral-500">{u.email}</p></td>
-                <td className="px-3 py-2.5"><div className="flex flex-wrap gap-1">{u.disabled ? <Pill value="failed" label="disabled" /> : <Pill value="ok" label="active" />}{!u.email_verified && <Pill value="pending" label="unverified" />}{u.is_admin && <Pill value="waiting" label="admin" />}</div></td>
+                <td className="px-3 py-2.5"><div className="flex flex-wrap gap-1">{u.disabled ? <Pill value="failed" label="disabled" /> : <Pill value="ok" label="active" />}{!u.email_verified && <Pill value="pending" label="unverified" />}{u.is_admin && <Pill value="waiting" label="admin" />}{u.two_step && <Pill value="ok" label="2-step" />}</div></td>
                 <td className="px-3 py-2.5 font-mono text-neutral-300">{u.businesses}</td>
                 <td className="px-3 py-2.5 font-mono text-xs text-neutral-400">{u.created_at ? formatDate(u.created_at) : "—"}</td>
                 <td className="px-3 py-2.5 text-right">
                   {can(admin.role, "suspend") && u.id !== admin.user_id && (
                     <div className="flex justify-end gap-1.5">
                       <Button size="sm" variant="outline" onClick={() => setAct({ user: u, kind: "sign-out" })} data-testid={`admin-user-signout-${u.id}`}>Sign out</Button>
+                      {u.two_step && <Button size="sm" variant="outline" onClick={() => setAct({ user: u, kind: "reset-two-step" })} data-testid={`admin-user-reset-two-step-${u.id}`}>Reset 2-step</Button>}
                       {u.disabled
                         ? <Button size="sm" variant="outline" onClick={() => setAct({ user: u, kind: "enable" })} data-testid={`admin-user-enable-${u.id}`}>Enable</Button>
                         : <Button size="sm" variant="destructive" onClick={() => setAct({ user: u, kind: "disable" })} data-testid={`admin-user-disable-${u.id}`}>Disable</Button>}
