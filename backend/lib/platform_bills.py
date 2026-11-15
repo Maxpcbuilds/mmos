@@ -1,7 +1,7 @@
 """Bills MAXIMUMOS issues to subscribers for each subscription charge and refund (rules in lib/bill_rules.py).
 
 Seller details come from the server environment, never from the browser:
-  PLATFORM_LEGAL_NAME  legal name on bills (default "MAXIMUMOS")
+  PLATFORM_LEGAL_NAME  legal name on bills (default MAXIMUMLABS, the maker of MAXIMUMOS; lib/legal.py)
   PLATFORM_GSTIN       when set, bills are GST tax invoices / credit notes; otherwise payment / refund receipts
   PLATFORM_ADDRESS     registered address printed on bills
   PLATFORM_STATE_CODE  2-digit GST state code (defaults to the GSTIN's first two digits)
@@ -20,7 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from lib import bill_rules, notify
+from lib import bill_rules, legal, notify
 from lib import email_templates
 from lib.db import db, transaction
 from lib.email import EMAIL_FROM_NAME
@@ -40,7 +40,7 @@ def seller(env=os.environ) -> dict:
     gstin = (env.get('PLATFORM_GSTIN') or '').strip().upper()
     state = (env.get('PLATFORM_STATE_CODE') or gstin[:2] or '').strip()
     return {
-        'legal_name': (env.get('PLATFORM_LEGAL_NAME') or 'MAXIMUMOS').strip(), 'gstin': gstin or None,
+        'legal_name': (env.get('PLATFORM_LEGAL_NAME') or '').strip() or legal.DEFAULT_LEGAL_NAME, 'gstin': gstin or None,
         'address': (env.get('PLATFORM_ADDRESS') or '').strip(), 'state_code': state, 'state_name': STATE_NAMES.get(state, ''),
         'sac': (env.get('PLATFORM_SAC') or DEFAULT_SAC).strip(),
     }

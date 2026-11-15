@@ -116,12 +116,18 @@ def test_error_log_paths_never_keep_tokens_or_ids():
     assert safe_path('/api/v1/finance/summary') == '/api/v1/finance/summary'
 
 
-def test_legal_details_complete_only_with_company_and_grievance_officer():
-    partial = legal.details({'PLATFORM_LEGAL_NAME': 'Maxlabs Pvt Ltd', 'SUPPORT_INBOX_EMAIL': 'help@x.in'})
-    assert not partial['complete'] and partial['contact_email'] == partial['grievance_email'] == 'help@x.in' and partial['ai_billing'] == 'free'
-    full = legal.details({'PLATFORM_LEGAL_NAME': 'Maxlabs Pvt Ltd', 'PLATFORM_ADDRESS': 'Chennai', 'PLATFORM_CONTACT_EMAIL': 'hi@x.in',
-                          'GRIEVANCE_OFFICER_NAME': 'S. Founder', 'GEMINI_BILLING': 'paid'})
-    assert full['complete'] and full['ai_billing'] == 'paid' and full['version'] == legal.LEGAL_VERSION
+def test_legal_details_default_to_maximumlabs_and_need_no_street_address():
+    bare = legal.details({'SUPPORT_INBOX_EMAIL': 'inbox@internal.test'})
+    assert bare['legal_name'] == 'MAXIMUMLABS' and bare['contact_email'] == bare['grievance_email'] == 'maximumlabs.in@gmail.com'
+    assert bare['support_hours'] == legal.DEFAULT_SUPPORT_HOURS and bare['address'] == '' and bare['ai_billing'] == 'free'
+    assert bare['city'] == 'Chennai, Tamil Nadu'
+    assert not bare['complete'] and bare['missing'] == ["Grievance Officer's name"]
+    full = legal.details({'GRIEVANCE_OFFICER_NAME': 'S. Founder', 'GEMINI_BILLING': 'paid'})
+    assert full['complete'] and full['missing'] == [] and full['ai_billing'] == 'paid' and full['version'] == legal.LEGAL_VERSION
+    company = legal.details({'PLATFORM_LEGAL_NAME': 'Maxlabs Pvt Ltd', 'PLATFORM_CONTACT_EMAIL': 'hi@x.in', 'GRIEVANCE_OFFICER_EMAIL': 'dpo@x.in',
+                             'PLATFORM_SUPPORT_HOURS': 'weekdays from 10 am to 6 pm IST', 'PLATFORM_CITY': 'Bengaluru, Karnataka'})
+    assert (company['legal_name'], company['contact_email'], company['grievance_email']) == ('Maxlabs Pvt Ltd', 'hi@x.in', 'dpo@x.in')
+    assert company['support_hours'] == 'weekdays from 10 am to 6 pm IST' and company['city'] == 'Bengaluru, Karnataka'
 
 
 def test_own_domain_for_dns_checks():

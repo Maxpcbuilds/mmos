@@ -1,6 +1,7 @@
 // Public legal pages. Plain English, matched to how MAXIMUMOS actually works (backend/lib/plans.py,
-// lib/billing.py, lib/backups.py, lib/data_export.py). {{placeholders}} are filled from /platform/legal
-// (company details set in the server environment). Not legal advice: have a lawyer review before launch.
+// lib/billing.py, lib/backups.py, lib/data_export.py, lib/whatsapp.py, lib/user_mfa.py). {{placeholders}} are
+// filled from /platform/legal (backend/lib/legal.py). MAXIMUMLABS is a home-run startup with no registered office,
+// so no street address is published. Not legal advice: have a lawyer review before launch.
 // Bump backend/lib/legal.py LEGAL_VERSION and EFFECTIVE_DATE whenever Terms or Privacy wording changes.
 
 export type Block = string | string[]; // a paragraph, or a bulleted list
@@ -10,23 +11,25 @@ export interface LegalDoc { slug: "privacy" | "terms" | "refunds" | "contact"; t
 const privacy: LegalDoc = {
   slug: "privacy",
   title: "Privacy Policy",
-  intro: "This policy explains what personal data {{brand}} collects, why, who it is shared with, how long it is kept and the rights you have under India's Digital Personal Data Protection Act, 2023 (DPDP Act). {{brand}} is operated by {{legal_name}} (“we”, “us”).",
+  intro: "This policy explains what personal data {{brand}} collects, why, who it is shared with, how long it is kept and the rights you have under India's Digital Personal Data Protection Act, 2023 (DPDP Act). {{brand}} is made and run by {{legal_name}} (“we”, “us”), a startup based in India.",
   sections: [
     { heading: "Two kinds of data, two roles", blocks: [
       "Your account data — your name, email, password and how you use the app. For this data we decide why and how it is used, so we are its Data Fiduciary.",
       "Your business records — the customers, invoices, payments, expenses and notes you enter about other people. Your business decides why that data is kept, so your business is its Data Fiduciary and we process it only to run the service for you, as your Data Processor. Your business is responsible for having a lawful reason to store its customers' details and to send them reminders.",
     ] },
     { heading: "What we collect", blocks: [[
-      "Account: your name, email address, a one-way scrambled form of your password (never the password itself), the businesses you belong to and your role in each.",
+      "Account: your name, email address, preferred language, a one-way scrambled form of your password (never the password itself), the businesses you belong to and your role in each.",
+      "Two-step sign-in, if you turn it on: the secret your authenticator app uses, stored encrypted, and scrambled forms of your recovery codes.",
       "Business profile: business name, type, and if you add them, legal name, GSTIN, PAN, state and address.",
-      "Business records you enter: customers and leads (names, contact person, phone, email, GSTIN, address, notes and follow-ups), invoices, payments received, payment claims from your customers, expenses, reminders and your UPI or bank details for the “Get paid” page.",
+      "Business records you enter: customers and leads (names, contact person, phone, email, GSTIN, address, notes and follow-ups, and whether they agreed to WhatsApp messages), invoices, payments received, payment claims from your customers, expenses, reminders and your UPI or bank details for the “Get paid” page.",
       "AI assistant: the questions you ask and the answers. To answer, the assistant is sent a summary of your business figures and your customers' business names — never their phone numbers, email addresses, GSTINs, addresses or notes. AI-drafted payment reminders also use the contact person's first name and the invoice details.",
+      "WhatsApp, if your business connects its number: the WhatsApp Business account and phone number references Meta gives us, an access key for sending (stored encrypted), each reminder we send with its delivery status (sent, delivered, read or failed) and customers' STOP replies. For numbers used only through {{brand}}, customers' replies are shown to your team in the app.",
       "Support: messages you send to our support team.",
       "Payments to us: handled by Razorpay. We receive the plan, amount, status and Razorpay reference numbers — never your card number, UPI PIN or bank password.",
-      "Security and service logs: sign-in times, the internet (IP) address used, failed sign-in attempts, and technical error records (which never contain your business records).",
+      "Security and service logs: sign-in times, the internet (IP) address used, failed sign-in attempts, your business's security activity (sign-ins, team changes and important settings changes) and technical error records (which never contain your business records).",
     ]] },
     { heading: "Why we use it", blocks: [[
-      "To provide the service you signed up for: storing your records, creating invoices and reports, sending the emails you switch on (such as payment reminders to your customers) and answering your AI questions.",
+      "To provide the service you signed up for: storing your records, creating invoices and reports, sending the emails and WhatsApp messages you switch on (such as payment reminders to your customers) and answering your AI questions.",
       "To bill you for paid plans and keep tax records of those bills.",
       "To keep accounts secure: preventing fraud, stopping password guessing and investigating problems.",
       "To send you service messages: email verification, password resets, billing receipts, important changes and replies from support. You can switch off optional summaries in Settings → Notifications.",
@@ -41,6 +44,7 @@ const privacy: LegalDoc = {
         "Emergent — hosts the application and its database, and sends our emails (through its email provider, Resend).",
         "Razorpay — takes subscription payments and, if you switch on online payments, your customers' payments to you.",
         "Google (Gemini API) — answers AI assistant questions and drafts reminders. {{ai_note}}",
+        "Meta (WhatsApp) — only if your business connects WhatsApp. Meta delivers its payment reminders, so for each reminder it receives the customer's phone number and first name, your business name, and the invoice number, balance, due date and pay link. Meta handles these under its own WhatsApp Business terms and bills your business directly for the messages.",
         "A cloud storage provider — keeps our encrypted daily backups.",
       ],
       "We may also disclose data when Indian law requires it, for example to a court or regulator, and only as much as required. Some providers may process data outside India; we only use providers in countries that the Government of India has not restricted.",
@@ -48,6 +52,7 @@ const privacy: LegalDoc = {
     { heading: "How long we keep it", blocks: [[
       "Account and business records: while your account is open.",
       "Invoices, payments, expenses and our bills to you: 8 years after the end of the financial year they belong to, because tax and accounting laws require these records to be kept. Your business may have its own obligations; please check with your Chartered Accountant.",
+      "WhatsApp connection: until your business disconnects WhatsApp or closes its account. Security activity: while your account is open.",
       "Failed sign-in records: 1 day. Technical error records: 14 days. Payment webhook records from Razorpay: 180 days. Email and in-app notification history: while your account is open.",
       "Backups: encrypted copies are kept for up to 14 days (daily) and 12 months (one per month). Data deleted from the app disappears from backups as they expire.",
       "When you ask us to close your account, personal data that no law requires us to keep is deleted or anonymised within 30 days of your request.",
@@ -63,23 +68,25 @@ const privacy: LegalDoc = {
         "Raise a grievance with our Grievance Officer, and if you are not satisfied with the answer, complain to the Data Protection Board of India.",
       ],
       "To make a request, open Help & support in the app and choose “Privacy & my data”, or email {{grievance_email}}. We will confirm within 7 days and complete the request within 30 days, or tell you why it will take longer.",
-      "If your data is in a business's records (for example, you are a customer of a business that uses MAXIMUMOS), please contact that business first: it decides how your data is used. We will help it respond.",
+      "If your data is in a business's records (for example, you are a customer of a business that uses {{brand}}), please contact that business first: it decides how your data is used, and we will help it respond. You can also stop its reminders yourself: every reminder email has an unsubscribe link, and replying STOP to a WhatsApp reminder stops WhatsApp reminders.",
     ] },
     { heading: "Security", blocks: [[
       "All traffic is encrypted (HTTPS). Passwords are stored only as salted bcrypt hashes.",
       "Every business's data is kept separate; automated tests check that one business can never reach another's records.",
       "Our staff can open a business's details only with a written reason; the business sees that access in its Security activity, and every staff action is logged.",
-      "Staff sign-in needs a password and an authenticator code. Backups are encrypted.",
+      "You can turn on two-step sign-in with an authenticator app in Settings → Security. Our staff always sign in with a password and an authenticator code.",
+      "Backups, authenticator secrets and WhatsApp access keys are stored encrypted.",
       "If a personal data breach happens, we will inform the Data Protection Board of India and the people affected as the law requires, with what happened and what to do.",
     ]] },
     { heading: "Cookies", blocks: [
-      "We use only the cookies needed to keep you signed in and to protect forms against forgery. We use no advertising or tracking cookies, so there is nothing to opt out of.",
+      "We use only the cookies needed to keep you signed in, to finish two-step sign-in and to protect forms against forgery. We use no advertising or tracking cookies of our own, so there is nothing to opt out of. The app also saves a few choices in your browser, such as your language, so they are ready next time.",
+      "One exception happens only if you choose it: when an owner starts connecting WhatsApp, Meta's sign-up window loads from Meta, and Meta may set its own cookies there under Meta's privacy policy.",
     ] },
     { heading: "Children", blocks: [
       "MAXIMUMOS is for businesses. You must be 18 or older to create an account. We do not knowingly collect data about children; if you think we have, contact us and we will delete it.",
     ] },
     { heading: "Changes and contact", blocks: [
-      "If we change this policy in a way that matters, we will tell you by email or in the app before the change takes effect. Grievance Officer: {{grievance_officer}}, {{grievance_email}}. Postal address: {{legal_name}}, {{address}}.",
+      "If we change this policy in a way that matters, we will tell you by email or in the app before the change takes effect. Grievance Officer: {{grievance_officer}}, {{grievance_email}}. For anything else, write to {{contact_email}}; we answer messages {{support_hours}}.",
     ] },
   ],
 };
@@ -87,10 +94,10 @@ const privacy: LegalDoc = {
 const terms: LegalDoc = {
   slug: "terms",
   title: "Terms of Service",
-  intro: "These terms are the agreement between your business and {{legal_name}} (“we”, “us”) for using {{brand}}. By creating an account you accept them on behalf of your business. Please read them with our Privacy Policy and Refund & Cancellation Policy.",
+  intro: "These terms are the agreement between your business and {{legal_name}} (“we”, “us”), the startup that makes and runs {{brand}}. By creating an account you accept them on behalf of your business. Please read them with our Privacy Policy and Refund & Cancellation Policy.",
   sections: [
     { heading: "The service", blocks: [
-      "{{brand}} is online software for running a small business: customers, invoices, payments, expenses, reports, reminders, automations and an AI assistant. It is a tool to help you; it does not replace your accountant, lawyer or your own judgement.",
+      "{{brand}} is online software for running a small business: customers, invoices, payments, expenses, reports, email and WhatsApp reminders, automations and an AI assistant. It is a tool to help you; it does not replace your accountant, lawyer or your own judgement.",
     ] },
     { heading: "Your account", blocks: [[
       "You must be 18 or older and allowed to act for the business you register.",
@@ -107,17 +114,23 @@ const terms: LegalDoc = {
     ]] },
     { heading: "Your data", blocks: [[
       "You own the records you put into {{brand}}. You give us permission to store and process them only to provide the service to you.",
-      "You are responsible for having the right to store your customers' details and to contact them, and for honouring their requests, including unsubscribing from reminder emails (we add an unsubscribe link for you).",
+      "You are responsible for having the right to store your customers' details and to contact them by email or WhatsApp, and for honouring their requests, including unsubscribing from reminder emails (we add an unsubscribe link for you) and STOP replies on WhatsApp (we switch WhatsApp reminders off for that customer automatically).",
       "You can download your data at any time. If your account is closed, you can still ask for a copy for 30 days.",
     ]] },
     { heading: "AI assistant", blocks: [
       "AI answers and drafts can be wrong. Figures come from your records, but check anything important before relying on it or sending it to anyone. The assistant does not give professional tax, legal or financial advice. AI requests have monthly limits per plan.",
     ] },
+    { heading: "WhatsApp reminders", blocks: [[
+      "Connecting WhatsApp is optional. Reminders are sent from your business's own WhatsApp number through Meta's WhatsApp Business Platform. When you connect, you accept Meta's WhatsApp Business terms and policies with Meta.",
+      "Turn WhatsApp on only for customers who have agreed to get WhatsApp messages from your business. When you record that agreement, we save who recorded it and when.",
+      "Meta charges your business directly for its WhatsApp messages, on the payment method you add with Meta. These charges are separate from your {{brand}} plan. Each plan includes a set number of automatic WhatsApp reminders a month, shown on our pricing page, so the number of messages stays predictable.",
+      "Meta decides whether to approve our reminder message and can limit or block a number. If WhatsApp stops working for your business, we tell you, and email reminders still go to customers who have an email address.",
+    ]] },
     { heading: "Getting paid by your customers", blocks: [
       "The “Get paid” page shows your own UPI and bank details; payments go straight to you and we never hold that money. “I've paid” notes from your customers are claims only — confirm them against your bank before marking an invoice paid. Online card and UPI payments, if you switch them on, are provided by Razorpay under its terms.",
     ] },
     { heading: "Acceptable use", blocks: [
-      "Do not use {{brand}} to break the law, send spam or harassing messages, store content you have no right to, attack or overload the service, get around plan limits or security, access another business's data, or copy or resell the software. We may suspend an account that does any of these, and will tell you why.",
+      "Do not use {{brand}} to break the law, send spam or harassing messages, send WhatsApp messages to people who have not agreed to them, store content you have no right to, attack or overload the service, get around plan limits or security, access another business's data, or copy or resell the software. We may suspend an account that does any of these, and will tell you why.",
     ] },
     { heading: "Availability and changes", blocks: [
       "We work to keep {{brand}} available and your data safe (including daily encrypted backups), but we cannot promise it will never be interrupted. We may improve or change features; if a change takes away something important on your paid plan, we will tell you in advance.",
@@ -130,10 +143,10 @@ const terms: LegalDoc = {
       "The service is provided “as is”. To the extent the law allows, we are not liable for indirect losses (such as lost profits or lost business), and our total liability for any claim is limited to the amount you paid us in the 12 months before the claim. Nothing here limits liability that cannot be limited by law.",
     ] },
     { heading: "Law and disputes", blocks: [
-      "These terms are governed by the laws of India. Please contact us first so we can try to resolve any problem; if we cannot, the courts at the place of our registered office have jurisdiction.",
+      "These terms are governed by the laws of India. Please contact us first so we can try to resolve any problem; if we cannot, the courts at {{city}} have jurisdiction.",
     ] },
     { heading: "Changes to these terms", blocks: [
-      "If we change these terms in a way that matters, we will tell you at least 15 days before by email or in the app. Continuing to use {{brand}} after that means you accept the new terms. Contact: {{contact_email}}, {{legal_name}}, {{address}}.",
+      "If we change these terms in a way that matters, we will tell you at least 15 days before by email or in the app. Continuing to use {{brand}} after that means you accept the new terms. Contact: {{contact_email}}.",
     ] },
   ],
 };
@@ -161,19 +174,23 @@ const refunds: LegalDoc = {
     { heading: "How refunds are paid", blocks: [
       "Refunds go back to the original payment method through Razorpay. We start them within 2 working days of approval; banks usually show them within 5–7 working days. You receive a credit note or refund receipt by email for every refund.",
     ] },
-    { heading: "Delivery", blocks: [
-      "{{brand}} is online software. Your plan is available as soon as payment succeeds; nothing is shipped.",
+    { heading: "WhatsApp message charges", blocks: [
+      "If your business sends WhatsApp reminders, Meta bills your business directly for those messages. Those charges are between your business and Meta, so we cannot refund them; please contact Meta about them.",
     ] },
-    { heading: "Questions", blocks: ["Write to {{contact_email}} or use Help & support in the app."] },
+    { heading: "Shipping & delivery", blocks: [
+      "{{brand}} is online software, so nothing is shipped. Your plan starts as soon as your payment succeeds and works straight away in your browser.",
+    ] },
+    { heading: "Questions", blocks: ["Write to {{contact_email}} or use Help & support in the app. We answer messages {{support_hours}}."] },
   ],
 };
 
 const contact: LegalDoc = {
   slug: "contact",
   title: "Contact us",
-  intro: "We are happy to help. If you already use {{brand}}, Help & support inside the app is the fastest way to reach us: your message reaches the team with your business details attached.",
+  intro: "We are happy to help. If you already use {{brand}}, Help & support inside the app is the fastest way to reach us: your message reaches us with your business details attached.",
   sections: [
-    { heading: "Company", blocks: ["{{legal_name}}", "{{address}}", "Email: {{contact_email}}", "{{phone_line}}"] },
+    { heading: "Write to us", blocks: ["Email: {{contact_email}}", "{{phone_line}}", "We answer messages {{support_hours}}."] },
+    { heading: "Who we are", blocks: ["{{brand}} is made and run by {{legal_name}}, a startup based in {{city}}, India."] },
     { heading: "Grievance Officer", blocks: [
       "For privacy questions, requests about your personal data or complaints under the DPDP Act: {{grievance_officer}}, {{grievance_email}}. We confirm within 7 days and resolve within 30 days.",
     ] },

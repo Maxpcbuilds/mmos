@@ -12,7 +12,8 @@ export const FB = `"Plus Jakarta Sans Variable", "Plus Jakarta Sans", ${INDIC}, 
 export const FM = '"JetBrains Mono Variable", "JetBrains Mono", Consolas, ui-monospace, monospace';
 export const FONT_FACES = ['600 40px "Outfit Variable"', '700 40px "Outfit Variable"', '500 28px "Plus Jakarta Sans Variable"', '600 28px "Plus Jakarta Sans Variable"', '700 28px "Plus Jakarta Sans Variable"', '500 24px "JetBrains Mono Variable"'];
 
-export const INK = "#F1F5F3", INK2 = "#B7C1BE", INK3 = "#7E8986";
+// Secondary text is a little lighter than the app's own greys: on a moving, glowing street it needs more contrast.
+export const INK = "#F4F7F6", INK2 = "#C4CDCA", INK3 = "#96A29F";
 export const MINT = "#3DDBAA", MINT_SOFT = "#A2F5D7", MINT_300 = "#6BEBC1", CANVAS = "#0D0F0F";
 const PAPER = "#F7F8F6", P_INK = "#0A1411", P_INK2 = "#3D4846", P_INK3 = "#6B7673", P_MINT = "#108064";
 const AMBER = "#E8B04A", CORAL = "#E0704E";
@@ -38,7 +39,10 @@ export function mk(w, h, scale = 1) {
   x.scale(c.width / w, c.height / h);
   return { c, x };
 }
-function setFont(x, w, s, f) { x.font = `${w} ${s}px ${f}`; }
+// Small print is set larger than its nominal size: a card is seen at about 40% of its painted width, where
+// 20 px labels would end up around 8 px. Sizes from 26 up are unchanged.
+export const fontSize = (s) => (s < 26 ? s + (26 - s) * 0.5 : s);
+function setFont(x, w, s, f) { x.font = `${w} ${fontSize(s)}px ${f}`; }
 export function txt(x, s, px, py, o = {}) {
   setFont(x, o.w ?? 500, o.s ?? 28, o.f ?? FB);
   if ("letterSpacing" in x) x.letterSpacing = `${o.t ?? 0}px`;
@@ -92,16 +96,17 @@ function cardBody(x, w, h, r = 44, paper = false) {
   x.save(); x.beginPath(); x.roundRect(0, 0, w, h, r); x.clip();
   if (paper) { x.fillStyle = PAPER; x.fillRect(0, 0, w, h); }
   else {
-    const g = x.createLinearGradient(0, 0, w * 0.45, h); g.addColorStop(0, "#1C2221"); g.addColorStop(1, "#101313");
+    // Glass: a see-through tint. The film puts a blurred view of the street behind it (engine.js, PANEL_FS).
+    const g = x.createLinearGradient(0, 0, w * 0.45, h); g.addColorStop(0, "rgba(30,38,37,0.62)"); g.addColorStop(1, "rgba(12,15,15,0.72)");
     x.fillStyle = g; x.fillRect(0, 0, w, h);
-    const s = x.createLinearGradient(0, 0, 0, h * 0.45); s.addColorStop(0, "rgba(255,255,255,0.05)"); s.addColorStop(1, "rgba(255,255,255,0)");
+    const s = x.createLinearGradient(0, 0, 0, h * 0.4); s.addColorStop(0, "rgba(255,255,255,0.07)"); s.addColorStop(1, "rgba(255,255,255,0)");
     x.fillStyle = s; x.fillRect(0, 0, w, h);
   }
   x.restore();
   x.beginPath(); x.roundRect(1.5, 1.5, w - 3, h - 3, r - 1);
-  x.strokeStyle = paper ? "rgba(10,20,17,0.12)" : "rgba(255,255,255,0.11)"; x.lineWidth = 3; x.stroke();
+  x.strokeStyle = paper ? "rgba(10,20,17,0.12)" : "rgba(255,255,255,0.12)"; x.lineWidth = 3; x.stroke();
 }
-function well(x, px, py, w, h, r = 24, fill = "#1A201F") { x.beginPath(); x.roundRect(px, py, w, h, r); x.fillStyle = fill; x.fill(); }
+function well(x, px, py, w, h, r = 24, fill = "rgba(255,255,255,0.05)") { x.beginPath(); x.roundRect(px, py, w, h, r); x.fillStyle = fill; x.fill(); }
 function ticks(x, px, py, color) {
   x.strokeStyle = color; x.lineWidth = 3; x.lineCap = "round"; x.lineJoin = "round";
   for (const dx of [0, 9]) { x.beginPath(); x.moveTo(px + dx, py - 6); x.lineTo(px + dx + 6, py); x.lineTo(px + dx + 16, py - 12); x.stroke(); }

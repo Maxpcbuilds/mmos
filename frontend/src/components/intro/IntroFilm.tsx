@@ -11,8 +11,12 @@ import "./intro-film.css";
 
 type Status = "poster" | "loading" | "paused" | "playing" | "ended" | "error";
 
-// three.js and the film only download when they are about to be used (see the prefetch effect below).
+// three.js and the film download only as the tour nears the screen (see the autoplay effect below).
 const loadEngine = () => import("./engine.js");
+const whenIdle = (fn: () => void) => {
+  if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(fn, { timeout: 1500 });
+  else setTimeout(fn, 200);
+};
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 // For tests and poster renders: ?filmdebug exposes the player as window.__mxFilm; ?filmcapture also fixes the
 // quality and keeps each frame readable for screenshots.
@@ -20,7 +24,7 @@ const urlFlag = (name: string) => typeof window !== "undefined" && new URLSearch
 
 /** The landing page's tour film: a 3D market street where each shop shows one part of MAXIMUMOS. */
 export function IntroFilm() {
-  const { data: catalog } = usePlans();
+  const { data: catalog, isPending: catalogPending } = usePlans();
   const options = useMemo<FilmOptions>(() => ({
     whatsapp: Boolean(catalog?.whatsapp_available),
     trialDays: catalog?.trial_days || 14,
@@ -42,7 +46,9 @@ export function IntroFilm() {
   const filmRef = useRef<Film | null>(null);
   const loadingRef = useRef<Promise<Film | null> | null>(null);
   const autoPausedRef = useRef(false);
-  const inViewRef = useRef(true);
+  const userPausedRef = useRef(false);
+  const autoStartedRef = useRef(false);
+  const inViewRef = useRef(false);
   const chaptersRef = useRef(chapters);
   const optionsRef = useRef(options);
   const activeRef = useRef(0);
@@ -59,7 +65,7 @@ export function IntroFilm() {
   const [fullscreen, setFullscreen] = useState(false);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [canvasKey, setCanvasKey] = useState(0);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
 
   useEffect(() => { chaptersRef.current = chapters; optionsRef.current = options; }, [chapters, options]);
 
@@ -131,16 +137,18 @@ export function IntroFilm() {
 
   const play = useCallback(async () => {
     autoPausedRef.current = false;
+    userPausedRef.current = false;
     const film = await ensureFilm();
     film?.play();
   }, [ensureFilm]);
-  const pause = useCallback(() => { autoPausedRef.current = false; filmRef.current?.pause(); }, []);
+  // A pause from the visitor sticks: scrolling away and back doesn't restart the film.
+  const pause = useCallback(() => { autoPausedRef.current = false; userPausedRef.current = true; filmRef.current?.pause(); }, []);
   const toggle = useCallback(() => { if (filmRef.current?.playing) pause(); else void play(); }, [pause, play]);
   const seekTo = useCallback(async (t: number, andPlay = false) => {
     const film = await ensureFilm();
     if (!film) return;
     film.seek(t);
-    if (andPlay) film.play();
+    if (andPlay) { userPausedRef.current = false; autoPausedRef.current = false; film.play(); }
   }, [ensureFilm]);
   const seekBy = useCallback((delta: number) => { const film = filmRef.current; if (film) film.seek(film.time + delta); }, []);
   const jumpChapter = useCallback((step: number) => {
@@ -155,8 +163,7 @@ export function IntroFilm() {
     else void stageRef.current?.requestFullscreen().catch(() => undefined);
   }, []);
 
-  // Start downloading the engine when the visitor reaches for the player (hover, focus, touch), not while they
-  // scroll: starting three.js takes the main thread for a moment, and the landing page must stay light.
+  // Reaching for the player (hover, focus, touch) starts the download early, for visitors who don't get autoplay.
   const prefetchedRef = useRef(false);
   const prefetchEngine = useCallback(() => {
     if (prefetchedRef.current || !canPrefetch()) return;
@@ -164,21 +171,49 @@ export function IntroFilm() {
     void loadEngine().catch(() => { prefetchedRef.current = false; });
   }, []);
 
-  // Pause while scrolled away or in a background tab; carry on when the visitor comes back.
+  // Autoplay: the film plays on its own, silently, the first time the tour scrolls into view. It is set up a
+  // little earlier, in idle time while the tour is still about half a screen below, so it is ready on arrival;
+  // the landing page itself still loads without three.js. Not for visitors who ask for less motion or save
+  // data (Save-Data, 2G): they get the poster and press play.
+  const autoplay = !reducedMotion && canPrefetch();
+  const autoplayRef = useRef(autoplay);
+  useEffect(() => { autoplayRef.current = autoplay; }, [autoplay]);
+  const autoStart = useCallback(async () => {
+    if (autoStartedRef.current || userPausedRef.current || !autoplayRef.current) return;
+    autoStartedRef.current = true;
+    const film = await ensureFilm();
+    if (!film || userPausedRef.current || film.playing) return;
+    // Scrolled past while it loaded: start when the visitor comes back.
+    if (inViewRef.current && !document.hidden) film.play(); else autoPausedRef.current = true;
+  }, [ensureFilm]);
+
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage || typeof IntersectionObserver === "undefined") return;
+    if (!stage || typeof IntersectionObserver === "undefined" || catalogPending) return;
     const resume = () => { if (autoPausedRef.current && inViewRef.current && !document.hidden) { autoPausedRef.current = false; filmRef.current?.play(); } };
     const hold = () => { const film = filmRef.current; if (film?.playing) { film.pause(); autoPausedRef.current = true; } };
-    const io = new IntersectionObserver(([entry]) => {
-      inViewRef.current = entry.intersectionRatio >= 0.35;
-      if (inViewRef.current) resume(); else hold();
-    }, { threshold: [0, 0.35, 0.7] });
-    io.observe(stage);
+    // Prepare only once the visitor has started scrolling, so a tall screen doesn't pay for it during page load.
+    let nearNow = false, scrolled = window.scrollY > 0;
+    const prepare = () => {
+      if (!nearNow || !scrolled || !autoplayRef.current || filmRef.current || loadingRef.current) return;
+      near.disconnect();
+      whenIdle(() => void ensureFilm());
+    };
+    const onScroll = () => { scrolled = true; prepare(); };
+    const near = new IntersectionObserver(([entry]) => { nearNow = entry.isIntersecting; prepare(); }, { rootMargin: "0px 0px 50% 0px" });
+    window.addEventListener("scroll", onScroll, { passive: true, once: true });
+    // In view means at least 40% of the player showing; below 40% it pauses, so it never plays unseen.
+    const view = new IntersectionObserver(([entry]) => {
+      inViewRef.current = entry.intersectionRatio >= 0.4;
+      if (!inViewRef.current) { hold(); return; }
+      if (!autoStartedRef.current) void autoStart(); else resume();
+    }, { threshold: [0, 0.2, 0.4, 0.6, 0.8] });
+    near.observe(stage);
+    view.observe(stage);
     const onVisibility = () => (document.hidden ? hold() : resume());
     document.addEventListener("visibilitychange", onVisibility);
-    return () => { io.disconnect(); document.removeEventListener("visibilitychange", onVisibility); };
-  }, []);
+    return () => { near.disconnect(); view.disconnect(); window.removeEventListener("scroll", onScroll); document.removeEventListener("visibilitychange", onVisibility); };
+  }, [autoStart, ensureFilm, catalogPending]);
 
   useEffect(() => {
     const onPlay = () => void play();
@@ -247,8 +282,6 @@ export function IntroFilm() {
 
   const started = hasStarted;
   const playing = status === "playing";
-  // A paused film stays clear so a screen can be read; the control bar (or a tap on the picture) resumes it.
-  const center = status === "loading" ? "loading" : status === "error" ? "error" : status === "poster" ? "poster" : null;
 
   return (
     <section id="tour" className="border-t border-neutral-800/70 py-20 lg:py-28" data-testid="landing-tour">
@@ -268,7 +301,7 @@ export function IntroFilm() {
             className="mxf-stage overflow-hidden rounded-2xl border border-white/[0.07] bg-[#050606] outline-none focus-visible:ring-2 focus-visible:ring-mint-400/70"
             tabIndex={0}
             role="region"
-            aria-label="MAXIMUMOS tour film. Space plays or pauses, arrow keys skip five seconds."
+            aria-label="MAXIMUMOS tour film. It plays by itself when it comes into view. Space plays or pauses, arrow keys skip five seconds."
             onKeyDown={onStageKey}
             onPointerEnter={prefetchEngine}
             onFocus={prefetchEngine}
@@ -284,32 +317,21 @@ export function IntroFilm() {
               <div className="mxf-scrim" style={{ visibility: started ? "visible" : "hidden" }} />
               <div ref={overlayRef} className="mxf-overlay" aria-hidden="true" />
 
-              {center && (
-                <div className="absolute inset-0 grid place-items-center bg-black/25 p-6 text-center">
-                  {center === "loading" ? (
-                    <p className="flex items-center gap-3 rounded-full bg-canvas/85 px-5 py-3 text-sm text-neutral-200" role="status" data-testid="tour-loading">
-                      <Loader2 className="size-4 animate-spin text-mint-300" /> Setting up the street…
-                    </p>
-                  ) : center === "error" ? (
-                    <div className="max-w-md rounded-2xl bg-canvas/90 p-5 text-sm text-neutral-200" role="alert" data-testid="tour-error">
-                      <p>{message}</p>
-                      <button type="button" onClick={() => void play()} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-4")}>Try again</button>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => void play()}
-                        data-testid="tour-play-big"
-                        className="flex items-center gap-3 rounded-full bg-mint-400 py-3 pl-4 pr-6 text-[15px] font-semibold text-canvas shadow-[0_10px_40px_rgba(61,219,170,0.35)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-mint-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint-300"
-                      >
-                        <span className="grid size-9 place-items-center rounded-full bg-canvas/15"><Play className="size-4 fill-current" /></span>
-                        Play the tour · {formatClock(FILM_LENGTH)}
-                      </button>
-                      {message && <p className="max-w-sm rounded-full bg-canvas/80 px-4 py-2 text-xs text-neutral-300">{message}</p>}
-                    </div>
-                  )}
+              {status === "loading" && (
+                <p className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-canvas/75 px-3 py-1.5 text-xs text-neutral-300" role="status" data-testid="tour-loading">
+                  <Loader2 className="size-3.5 animate-spin text-mint-300" /> Loading the tour…
+                </p>
+              )}
+              {status === "error" && (
+                <div className="absolute inset-0 grid place-items-center bg-black/30 p-6 text-center">
+                  <div className="max-w-md rounded-2xl bg-canvas/90 p-5 text-sm text-neutral-200" role="alert" data-testid="tour-error">
+                    <p>{message}</p>
+                    <button type="button" onClick={() => void play()} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-4")}>Try again</button>
+                  </div>
                 </div>
+              )}
+              {status === "poster" && message && (
+                <p className="absolute inset-x-0 bottom-4 mx-auto w-fit max-w-[90%] rounded-full bg-canvas/80 px-4 py-2 text-xs text-neutral-300" role="status">{message}</p>
               )}
 
               {(showEnd || status === "ended") && (
@@ -328,9 +350,9 @@ export function IntroFilm() {
                 onClick={toggle}
                 aria-label={playing ? "Pause" : "Play"}
                 data-testid="tour-play"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-mint-400 text-canvas transition-colors hover:bg-mint-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-300"
+                className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-200 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-300"
               >
-                {playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}
+                {playing ? <Pause className="size-[18px] fill-current" /> : <Play className="size-[18px] fill-current" />}
               </button>
               <div
                 ref={sliderRef}
@@ -394,7 +416,7 @@ export function IntroFilm() {
             </div>
           </div>
         </div>
-        {reducedMotion && <p className="mt-4 text-xs text-neutral-500">Your device asks for less motion. The tour moves a lot, so it only plays when you press play, and the chapter list has the same information.</p>}
+        {reducedMotion && <p className="mt-4 text-xs text-neutral-500">Your device asks for less motion. The tour moves a lot, so it doesn't play by itself: press play when you're ready, or read the chapter list, which has the same information.</p>}
       </div>
     </section>
   );

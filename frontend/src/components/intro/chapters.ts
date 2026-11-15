@@ -88,7 +88,7 @@ export function filmChapters({ whatsapp, trialDays }: Pick<FilmOptions, "whatsap
       sub: whatsapp
         ? "Every morning at 9:00, by email and on WhatsApp from your own number."
         : "Every morning at 9:00 by email, friendly at first and firmer later.",
-      facts: ["3 days before the due date, then 1, 7, 15 and 30 days late", "Pick your own reminder dates for any invoice", "They stop the moment the invoice is paid"],
+      facts: ["3 days early, then 1, 7, 15 and 30 days late", "Pick your own reminder dates for any invoice", "They stop the moment the invoice is paid"],
     },
     {
       id: "cash", at: 80, len: 12, label: "Cash & expenses", agent: "finance",
@@ -109,14 +109,14 @@ export function filmChapters({ whatsapp, trialDays }: Pick<FilmOptions, "whatsap
       shop: { name: "Pixel Kart D2C", sub: "Online store · Dispatch", side: -1, z: -22 },
       eyebrow: "Pixel Kart D2C · AI assistant", title: "Ask your business anything.",
       sub: "Plain-language answers from your own records, in seconds.",
-      facts: ["Totals are worked out by regular code, never guessed", "Drafts reminders and checks every figure", "Only the data a question needs is sent to the AI"],
+      facts: ["Totals are calculated, never guessed by the AI", "Drafts reminders and checks every figure", "Only the data a question needs is sent to the AI"],
     },
     {
       id: "reports", at: 117, len: 12, label: "Reports & summaries", agent: "automation",
       shop: { name: "City Medicals", sub: "Open till 10 PM", side: 1, z: -28 },
       eyebrow: "City Medicals · Reports", title: "Reports ready for your CA.",
       sub: "Profit & loss, GST summary, dues, sales and customers. Download for Excel or print to PDF.",
-      facts: ["A month, a quarter, a financial year or your own dates", "A weekly business summary every Monday at 9:00", "Alerts in your bell when an invoice goes overdue"],
+      facts: ["Month, quarter, financial year or your own dates", "A weekly business summary every Monday at 9:00", "Alerts in your bell when an invoice goes overdue"],
     },
     {
       id: "team", at: 129, len: 12, label: "Team & security", agent: "business",

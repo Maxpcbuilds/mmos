@@ -10,8 +10,8 @@ import type { LegalDetails } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 
 const MISSING: Record<string, string> = {
-  legal_name: "company legal name", address: "registered address", contact_email: "contact email", grievance_officer: "Grievance Officer's name",
-  grievance_email: "Grievance Officer's email",
+  legal_name: "legal name", city: "city and state", contact_email: "contact email", grievance_officer: "Grievance Officer's name",
+  grievance_email: "Grievance Officer's email", support_hours: "support hours",
 };
 
 /** Fill {{placeholders}} from the company details; anything not set yet shows as a visible amber marker. */
@@ -20,6 +20,7 @@ function fill(text: string, d: LegalDetails | undefined): ReactNode[] {
     ...(d ? Object.fromEntries(Object.entries(d).map(([k, v]) => [k, String(v ?? "")])) : {}),
     brand: d?.brand || "MAXIMUMOS",
     phone_line: d?.phone ? `Phone: ${d.phone}` : "",
+    support_hours: (d?.support_hours ?? "").replace(/(\d) (am|pm)\b/gi, "$1 $2"), // "11 pm" never splits across lines
     ai_note: d?.ai_billing === "paid"
       ? "We use Google's paid service, under which Google does not use these requests to improve its products."
       : "We currently use Google's free service, under which Google may use these requests (but never your customers' contact details) to improve its products; we keep what is sent to a minimum.",

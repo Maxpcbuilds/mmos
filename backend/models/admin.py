@@ -19,11 +19,13 @@ class PlatformStatusOut(BaseModel):
 
 
 class LegalOut(BaseModel):
-    """Company details for the public legal pages (lib/legal.py); empty strings until set in the environment."""
+    """Who runs MAXIMUMOS, for the public legal pages (lib/legal.py); optional fields are empty strings when not set."""
     brand: str
     legal_name: str
     address: str
+    city: str
     contact_email: str
+    support_hours: str
     phone: str
     grievance_officer: str
     grievance_email: str
@@ -31,6 +33,7 @@ class LegalOut(BaseModel):
     ai_billing: Literal['free', 'paid']
     version: str
     effective_date: str
+    missing: list[str]
     complete: bool
 
 

@@ -128,6 +128,7 @@ export default defineConfig(async () => {
         // the landing-page tour film (loaded on demand)
         "three",
         "three/examples/jsm/postprocessing/EffectComposer.js",
+        "three/examples/jsm/postprocessing/Pass.js",
         "three/examples/jsm/postprocessing/RenderPass.js",
         "three/examples/jsm/postprocessing/UnrealBloomPass.js",
         "three/examples/jsm/postprocessing/OutputPass.js",

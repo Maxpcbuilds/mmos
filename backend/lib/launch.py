@@ -12,13 +12,11 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from lib import backups, platform_config, razorpay
+from lib import backups, legal, platform_config, razorpay
 from lib.ai_provider import AIConfig
 from lib.db import db
 
 PREVIEW_HOSTS = ('emergentagent.com', 'emergent.host', 'localhost', 'testserver')
-LEGAL_FIELDS = {'PLATFORM_LEGAL_NAME': 'legal name', 'PLATFORM_ADDRESS': 'registered address', 'PLATFORM_CONTACT_EMAIL': 'public contact email',
-                'GRIEVANCE_OFFICER_NAME': 'grievance officer name'}
 _dns_cache: dict[str, tuple[float, list[str]]] = {}
 
 
@@ -163,10 +161,12 @@ async def checklist(now: datetime | None = None, env=os.environ) -> dict:
                        '' if probed else f'Create a free monitor (e.g. UptimeRobot) for https://{host}/api/health/ready every 5 minutes, alerting your phone and email.'))
 
     # ---- legal
-    missing_legal = [label for name, label in LEGAL_FIELDS.items() if not (env.get(name) or '').strip()]
-    items.append(_item('legal_details', 'Legal', 'Company details on the legal pages', 'todo' if missing_legal else 'done',
+    missing_legal = legal.details(env)['missing']
+    items.append(_item('legal_details', 'Legal', 'Your details on the legal pages', 'todo' if missing_legal else 'done',
                        ('Missing: ' + ', '.join(missing_legal)) if missing_legal else 'Privacy, Terms, Refunds and Contact pages show your details.',
-                       'Set PLATFORM_LEGAL_NAME, PLATFORM_ADDRESS, PLATFORM_CONTACT_EMAIL and GRIEVANCE_OFFICER_NAME (optional GRIEVANCE_OFFICER_EMAIL, PLATFORM_PHONE).' if missing_legal else ''))
+                       'Set GRIEVANCE_OFFICER_NAME. MAXIMUMLABS, its email, the support hours and Chennai, Tamil Nadu are built in '
+                       '(override with PLATFORM_LEGAL_NAME, PLATFORM_CONTACT_EMAIL, PLATFORM_SUPPORT_HOURS, PLATFORM_CITY; never a street '
+                       'address). Optional: GRIEVANCE_OFFICER_EMAIL, PLATFORM_PHONE.' if missing_legal else ''))
     items.append(_item('legal_review', 'Legal', 'A lawyer has read the Privacy Policy and Terms', 'manual',
                        'The pages are a careful starting point, not legal advice.', 'Ask a lawyer familiar with the DPDP Act to review /privacy, /terms and /refunds.'))
 

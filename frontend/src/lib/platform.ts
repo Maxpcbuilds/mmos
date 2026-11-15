@@ -9,11 +9,12 @@ export function usePlatformStatus() {
 }
 
 export interface LegalDetails {
-  brand: string; legal_name: string; address: string; contact_email: string; phone: string; grievance_officer: string; grievance_email: string;
-  gstin: string; ai_billing: "free" | "paid"; version: string; effective_date: string; complete: boolean;
+  brand: string; legal_name: string; address: string; city: string; contact_email: string; support_hours: string; phone: string;
+  grievance_officer: string; grievance_email: string; gstin: string; ai_billing: "free" | "paid"; version: string; effective_date: string;
+  missing: string[]; complete: boolean;
 }
 
-/** Public: company details for the Privacy, Terms, Refunds and Contact pages (set in the server environment). */
+/** Public: who runs MAXIMUMOS, for the Privacy, Terms, Refunds and Contact pages (backend/lib/legal.py). */
 export function useLegalDetails() {
   return useQuery({ queryKey: ["platform-legal"], queryFn: () => apiGet<LegalDetails>("/platform/legal"), staleTime: 10 * 60_000 });
 }
