@@ -164,9 +164,10 @@ async def checklist(now: datetime | None = None, env=os.environ) -> dict:
     missing_legal = legal.details(env)['missing']
     items.append(_item('legal_details', 'Legal', 'Your details on the legal pages', 'todo' if missing_legal else 'done',
                        ('Missing: ' + ', '.join(missing_legal)) if missing_legal else 'Privacy, Terms, Refunds and Contact pages show your details.',
-                       'Set GRIEVANCE_OFFICER_NAME. MAXIMUMLABS, its email, the support hours and Chennai, Tamil Nadu are built in '
-                       '(override with PLATFORM_LEGAL_NAME, PLATFORM_CONTACT_EMAIL, PLATFORM_SUPPORT_HOURS, PLATFORM_CITY; never a street '
-                       'address). Optional: GRIEVANCE_OFFICER_EMAIL, PLATFORM_PHONE.' if missing_legal else ''))
+                       'MAXIMUMLABS, its contact and grievance emails, Sarish Kumar as Grievance Officer, the support hours and '
+                       'Chennai, Tamil Nadu are built in; set the missing ones with PLATFORM_LEGAL_NAME, PLATFORM_CONTACT_EMAIL, '
+                       'GRIEVANCE_OFFICER_NAME, GRIEVANCE_OFFICER_EMAIL, PLATFORM_SUPPORT_HOURS, PLATFORM_CITY (never a street address). '
+                       'Optional: PLATFORM_PHONE.' if missing_legal else ''))
     items.append(_item('legal_review', 'Legal', 'A lawyer has read the Privacy Policy and Terms', 'manual',
                        'The pages are a careful starting point, not legal advice.', 'Ask a lawyer familiar with the DPDP Act to review /privacy, /terms and /refunds.'))
 

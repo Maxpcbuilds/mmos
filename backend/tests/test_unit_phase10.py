@@ -118,12 +118,14 @@ def test_error_log_paths_never_keep_tokens_or_ids():
 
 def test_legal_details_default_to_maximumlabs_and_need_no_street_address():
     bare = legal.details({'SUPPORT_INBOX_EMAIL': 'inbox@internal.test'})
-    assert bare['legal_name'] == 'MAXIMUMLABS' and bare['contact_email'] == bare['grievance_email'] == 'maximumlabs.in@gmail.com'
+    assert bare['legal_name'] == 'MAXIMUMLABS' and bare['contact_email'] == 'maximumlabs.in@gmail.com'
+    assert bare['grievance_email'] == 'maximumlabs.support@gmail.com'  # privacy requests have their own inbox
+    assert bare['grievance_officer'] == 'Sarish Kumar'
     assert bare['support_hours'] == legal.DEFAULT_SUPPORT_HOURS and bare['address'] == '' and bare['ai_billing'] == 'free'
     assert bare['city'] == 'Chennai, Tamil Nadu'
-    assert not bare['complete'] and bare['missing'] == ["Grievance Officer's name"]
-    full = legal.details({'GRIEVANCE_OFFICER_NAME': 'S. Founder', 'GEMINI_BILLING': 'paid'})
-    assert full['complete'] and full['missing'] == [] and full['ai_billing'] == 'paid' and full['version'] == legal.LEGAL_VERSION
+    assert bare['complete'] and bare['missing'] == [] and bare['version'] == legal.LEGAL_VERSION  # nothing left to fill in
+    other = legal.details({'GRIEVANCE_OFFICER_NAME': 'S. Officer', 'GEMINI_BILLING': 'paid'})
+    assert other['grievance_officer'] == 'S. Officer' and other['complete'] and other['ai_billing'] == 'paid'
     company = legal.details({'PLATFORM_LEGAL_NAME': 'Maxlabs Pvt Ltd', 'PLATFORM_CONTACT_EMAIL': 'hi@x.in', 'GRIEVANCE_OFFICER_EMAIL': 'dpo@x.in',
                              'PLATFORM_SUPPORT_HOURS': 'weekdays from 10 am to 6 pm IST', 'PLATFORM_CITY': 'Bengaluru, Karnataka'})
     assert (company['legal_name'], company['contact_email'], company['grievance_email']) == ('Maxlabs Pvt Ltd', 'hi@x.in', 'dpo@x.in')
