@@ -105,7 +105,7 @@ def test_scheduled_switch_keeps_access_across_the_period_end():
 # ---------- subscription bills ----------
 
 def test_gst_inclusive_split_and_place_of_supply():
-    total = price_with_gst_paise(299)
+    total = price_with_gst_paise(299, {'PLATFORM_GSTIN': '33ABCDE1234F1Z5'})  # GST applies only once registered
     assert total == 35282
     assert bill_rules.split_inclusive(total) == (29900, 5382)
     intra = bill_rules.tax_lines(total, registered=True, seller_state='33', buyer_state='33')

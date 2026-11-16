@@ -10,8 +10,8 @@ import { ChangePlanDialog } from "@/components/billing/PlanChange";
 import { BillsPanel, UsagePanel } from "@/components/billing/UsageAndBills";
 import { apiPost } from "@/lib/api";
 import { errorMessage, useMe } from "@/lib/auth";
-import { BILLING_KEY, PHASE_LABEL, openRazorpayCheckout, usePlans, useSubscription } from "@/lib/billing";
-import type { CheckoutOut, CheckoutVerifyIn, PaidPlanKey, PlanOut, SubscriptionOut } from "@/lib/billing";
+import { BILLING_KEY, PHASE_LABEL, openRazorpayCheckout, trialPlansOf, usePlans, useSubscription } from "@/lib/billing";
+import type { CheckoutOut, CheckoutVerifyIn, LaunchOffer, PaidPlanKey, PlanOut, SubscriptionOut } from "@/lib/billing";
 import { ASSISTANT_KEY } from "@/lib/assistant";
 import { formatDate, formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -74,8 +74,9 @@ function SwitchNotice({ sub, onCancelSwitch, busy, planName }: { sub: Subscripti
   );
 }
 
-function StatusCard({ sub, trialPlan, onTrial, onAutopay, onCancel, onCancelSwitch, planName, busy }: {
-  sub: SubscriptionOut; trialPlan: PlanOut | undefined; onTrial: () => void; onAutopay: (plan: PaidPlanKey) => void; onCancel: () => void;
+function StatusCard({ sub, trialPlan, trials, offer, onTrial, onAutopay, onCancel, onCancelSwitch, planName, busy }: {
+  sub: SubscriptionOut; trialPlan: PlanOut | undefined; trials: PlanOut[]; offer: LaunchOffer | null | undefined;
+  onTrial: (plan: PaidPlanKey) => void; onAutopay: (plan: PaidPlanKey) => void; onCancel: () => void;
   onCancelSwitch: () => void; planName: (key: string) => string; busy: boolean;
 }) {
   const { t, tx } = useT();
@@ -84,7 +85,8 @@ function StatusCard({ sub, trialPlan, onTrial, onAutopay, onCancel, onCancelSwit
   const canPayTrialPlan = !!trialPlan && sub.gateway.plans_available.includes(trialPlan.key as PaidPlanKey);
   const autopayOn = sub.autopay_status === "authorized";
   const cancellable = sub.can_manage && (sub.phase === "active" || sub.phase === "past_due" || ((sub.phase === "trial" || sub.phase === "trial_converting") && (sub.autopay_status === "authorized" || sub.autopay_status === "pending")));
-  const usedDays = sub.trial_days_left != null && trialPlan ? trialPlan.trial_days - sub.trial_days_left : 0;
+  const totalDays = sub.trial_days_total || trialPlan?.trial_days || 14;
+  const usedDays = sub.trial_days_left != null ? totalDays - sub.trial_days_left : 0;
 
   return (
     <Panel testId="billing-status" className={cn(sub.phase === "trial" && "border-teal-500/30 bg-gradient-to-br from-teal-500/[0.06] to-surface")}>
@@ -95,8 +97,12 @@ function StatusCard({ sub, trialPlan, onTrial, onAutopay, onCancel, onCancelSwit
       </div>
 
       <div className="mt-3 text-sm text-neutral-300" data-testid="billing-status-body">
-        {sub.phase === "free" && sub.can_start_trial && trialPlan && (
-          <p>{tx("Try {plan} free for {n} days — no card needed. When the trial ends, set up autopay to keep it ({price}/month incl. GST), or do nothing and you'll simply stay on Free.", { plan: <b className="text-white">{trialPlan.name}</b>, n: trialPlan.trial_days, price: trialPrice })}</p>
+        {sub.phase === "free" && sub.can_start_trial && offer && trials.length > 1 && (
+          <p data-testid="billing-offer">{tx("Launch offer: try {plans} free for 1 month — no card needed. Offer ends {date}. When the month ends, set up autopay to keep your plan, or do nothing and you'll simply stay on Free.", {
+            plans: <b className="text-white">{trials.map((p) => p.name).join(" / ")}</b>, date: <b className="text-white">{formatDate(offer.last_day)}</b> })}</p>
+        )}
+        {sub.phase === "free" && sub.can_start_trial && !(offer && trials.length > 1) && trialPlan && (
+          <p>{tx("Try {plan} free for {n} days — no card needed. When the trial ends, set up autopay to keep it ({price}/month), or do nothing and you'll simply stay on Free.", { plan: <b className="text-white">{trialPlan.name}</b>, n: trialPlan.trial_days, price: trialPrice })}</p>
         )}
         {sub.phase === "free" && !sub.can_start_trial && sub.trial_used && sub.trial_ends_at && <p>{t("Your free trial ended on {date}. You're on Free — upgrade any time.", { date: formatDate(sub.trial_ends_at) })}</p>}
         {sub.phase === "free" && !sub.can_start_trial && !sub.trial_used && sub.trial_blocker && <p className="text-neutral-400">{t(sub.trial_blocker)}</p>}
@@ -105,11 +111,11 @@ function StatusCard({ sub, trialPlan, onTrial, onAutopay, onCancel, onCancelSwit
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p>{tx(sub.trial_days_left === 1 ? "{n} day left · ends {date}" : "{n} days left · ends {date}", { n: <b className="font-mono text-lg text-white" data-testid="billing-trial-days">{sub.trial_days_left}</b>, date: formatDate(sub.trial_ends_at) })}</p>
             </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-800"><div className="h-full rounded-full bg-gradient-to-r from-teal-400 to-mint-400" style={{ width: `${Math.min(100, (usedDays / Math.max(trialPlan?.trial_days ?? 14, 1)) * 100)}%` }} /></div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-800"><div className="h-full rounded-full bg-gradient-to-r from-teal-400 to-mint-400" style={{ width: `${Math.min(100, (usedDays / Math.max(totalDays, 1)) * 100)}%` }} /></div>
             <p className="mt-3 text-neutral-400" data-testid="billing-trial-next">
               {autopayOn
                 ? tx("Autopay is on. Your first charge of {amount} happens on {date}. Cancel before then and you won't be charged.", { amount: <b className="text-neutral-100">{sub.next_charge_paise != null ? formatINR(sub.next_charge_paise) : trialPrice}</b>, date: <b className="text-neutral-100">{formatDate(sub.trial_ends_at)}</b> })
-                : t("To keep {plan} after {date}, set up autopay ({price}/month incl. GST, first charge on {date}). Without it you'll move to Free automatically — nothing is charged.", { plan: sub.plan_name, date: formatDate(sub.trial_ends_at), price: trialPrice })}
+                : t("To keep {plan} after {date}, set up autopay ({price}/month, first charge on {date}). Without it you'll move to Free automatically — nothing is charged.", { plan: sub.plan_name, date: formatDate(sub.trial_ends_at), price: trialPrice })}
             </p>
             {sub.autopay_status === "failed" && <p className="mt-2 flex items-center gap-1.5 text-xs text-red-300"><AlertTriangle className="size-3.5" /> {t("The last autopay attempt failed. Please set it up again.")}</p>}
           </>
@@ -125,8 +131,14 @@ function StatusCard({ sub, trialPlan, onTrial, onAutopay, onCancel, onCancelSwit
 
       {sub.can_manage ? (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {sub.phase === "free" && sub.can_start_trial && (
-            <Button onClick={onTrial} disabled={busy} className="gap-1.5 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="billing-start-trial"><Sparkles className="size-4" /> {t("Start {n}-day free trial", { n: trialPlan?.trial_days ?? 14 })}</Button>
+          {sub.phase === "free" && sub.can_start_trial && trials.length > 1 && [...trials].sort((a, b) => Number(b.popular) - Number(a.popular)).map((p, i) => (
+            <Button key={p.key} onClick={() => onTrial(p.key as PaidPlanKey)} disabled={busy} variant={i === 0 ? "default" : "outline"}
+              className={cn("gap-1.5", i === 0 && "bg-mint-400 text-canvas hover:bg-mint-300")} data-testid={`billing-start-trial-${p.key}`}>
+              {i === 0 && <Sparkles className="size-4" />} {p.trial_days === 30 ? t("Try {plan} free for 1 month", { plan: p.name }) : t("Try {plan} free", { plan: p.name })}
+            </Button>
+          ))}
+          {sub.phase === "free" && sub.can_start_trial && trials.length <= 1 && trialPlan && (
+            <Button onClick={() => onTrial(trialPlan.key as PaidPlanKey)} disabled={busy} className="gap-1.5 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="billing-start-trial"><Sparkles className="size-4" /> {t("Start {n}-day free trial", { n: trialPlan.trial_days })}</Button>
           )}
           {sub.phase === "trial" && !autopayOn && trialPlan && (
             <Button onClick={() => onAutopay(trialPlan.key as PaidPlanKey)} disabled={busy || !canPayTrialPlan} className="gap-1.5 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="billing-setup-autopay"><CreditCard className="size-4" /> {t("Set up autopay")}</Button>
@@ -169,7 +181,7 @@ export function BillingPanel() {
   };
 
   const startTrial = useMutation({
-    mutationFn: () => apiPost<SubscriptionOut>("/billing/trial"),
+    mutationFn: (plan: PaidPlanKey) => apiPost<SubscriptionOut>("/billing/trial", { plan }),
     onSuccess: (sub) => { applySub(sub); toast.success(t("{plan} trial started", { plan: sub.plan_name }), { description: t("Free until {date} — no card needed.", { date: sub.trial_ends_at ? formatDate(sub.trial_ends_at) : "" }) }); },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -203,15 +215,17 @@ export function BillingPanel() {
   if (!catalog || !sub) return <Panel testId="settings-billing"><p className="text-sm text-neutral-500">{catalogQuery.isError || subQuery.isError ? t("Couldn't load billing. Please refresh.") : t("Loading plans…")}</p></Panel>;
   const busy = startTrial.isPending || autopay.isPending || cancel.isPending || cancelSwitch.isPending;
   const planName = (key: string) => catalog.plans.find((p) => p.key === key)?.name ?? key;
-  const trialPlan = catalog.plans.find((p) => p.key === catalog.trial_plan);
+  const trials = trialPlansOf(catalog);
+  // While trialling, the card talks about the plan being tried; on Free, about the plan a trial would start.
+  const trialPlan = catalog.plans.find((p) => p.key === (sub.trial_plan ?? catalog.trial_plan));
 
   return (
     <div className="flex flex-col gap-6" data-testid="settings-billing">
-      <StatusCard sub={sub} trialPlan={trialPlan} busy={busy} onTrial={() => startTrial.mutate()} onAutopay={(plan) => autopay.mutate(plan)} onCancel={() => cancel.mutate()}
+      <StatusCard sub={sub} trialPlan={trialPlan} trials={trials} offer={catalog.launch_offer} busy={busy} onTrial={(plan) => startTrial.mutate(plan)} onAutopay={(plan) => autopay.mutate(plan)} onCancel={() => cancel.mutate()}
         onCancelSwitch={() => cancelSwitch.mutate()} planName={planName} />
       <UsagePanel sub={sub} />
 
-      <PlanPicker key={`${sub.plan}:${sub.phase}`} catalog={catalog} sub={sub} busy={busy} onStartTrial={() => startTrial.mutate()}
+      <PlanPicker key={`${sub.plan}:${sub.phase}`} catalog={catalog} sub={sub} busy={busy} onStartTrial={(plan) => startTrial.mutate(plan)}
         onAutopay={(plan) => autopay.mutate(plan)} onChange={setChangeTo} />
 
       {sub.can_manage && sub.history.length > 0 && (

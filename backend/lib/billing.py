@@ -6,7 +6,7 @@ business is entitled to right now, so expiry needs no background job and is neve
 
 Phases:
   free              — on the Free plan (never trialled, trial ended, or a paid plan lapsed)
-  trial             — inside the 14-day trial
+  trial             — inside the free trial (14 days of Starter, or a launch-offer month of Starter or Professional)
   trial_converting  — trial over, autopay authorised, first charge not confirmed yet (≤ 3 days)
   activating        — autopay authorised for an immediate paid plan, waiting for the charge webhook
   active            — paid and current
@@ -20,7 +20,7 @@ import math
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from lib.plans import PAID_PLANS, PAST_DUE_GRACE_DAYS, PLAN_KEYS, TRIAL_DAYS, TRIAL_PLAN
+from lib.plans import PAID_PLANS, PAST_DUE_GRACE_DAYS, PLAN_KEYS, TRIAL_DAYS, TRIAL_PLAN, plan as plan_info
 
 CONVERSION_GRACE = timedelta(days=3)
 ACTIVATION_WINDOW = timedelta(days=2)
@@ -64,6 +64,7 @@ def _resolve(sub: Optional[dict], now: datetime) -> dict:
     out = {
         'plan': 'free', 'phase': 'free', 'trial_plan': trial['plan'] if trial else None,
         'trial_ends_at': trial['ends_at'] if trial else None, 'trial_days_left': None, 'trial_used': bool(trial),
+        'trial_days_total': _days_until(_dt(trial['ends_at']), _dt(trial['started_at'])) if trial and trial.get('started_at') else None,
         'autopay_status': autopay_status, 'autopay_plan': autopay.get('plan'), 'next_charge_at': None,
         'access_until': None, 'grace_until': sub.get('grace_until'), 'cancel_at_period_end': bool(sub.get('cancel_at_period_end')),
         'switch': _switch_view(sub.get('switch')),
@@ -144,8 +145,17 @@ def webhook_update(sub: dict, event: str, entity: dict, now: datetime) -> Option
     return None
 
 
-def trial_document(user_id: str, now: datetime) -> dict:
-    return {'plan': TRIAL_PLAN, 'started_at': now.isoformat(), 'ends_at': (now + timedelta(days=TRIAL_DAYS)).isoformat(), 'started_by': user_id}
+def trial_document(user_id: str, now: datetime, plan: str = TRIAL_PLAN, days: int = TRIAL_DAYS, *, offer: str | None = None) -> dict:
+    doc = {'plan': plan, 'started_at': now.isoformat(), 'ends_at': (now + timedelta(days=days)).isoformat(), 'started_by': user_id}
+    if offer:
+        doc['offer'] = offer  # e.g. 'launch': the free month from the launch offer
+    return doc
+
+
+def trial_label(trial: dict) -> str:
+    """How the history and audit log describe a trial, e.g. '30-day Professional trial (launch offer)'."""
+    days = _days_until(_dt(trial['ends_at']), _dt(trial['started_at']))
+    return f"{days}-day {plan_info(trial['plan'])['name']} trial" + (' (launch offer)' if trial.get('offer') == 'launch' else '')
 
 
 def history_entry(event: str, detail: str = '', *, at: Optional[datetime] = None) -> dict:

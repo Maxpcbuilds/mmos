@@ -6,8 +6,9 @@ import { Bot, CalendarClock, FileText, Users, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, PanelTitle } from "@/components/common";
-import { PlanComparison } from "@/components/billing/Plans";
+import { PlanComparison, trialBadge } from "@/components/billing/Plans";
 import { ChoicePills, SummaryCard, SummaryChips, SummaryList, SummaryRows, SummaryTotal } from "@/components/flow";
+import { trialAiRequests, trialPlansOf } from "@/lib/billing";
 import type { Catalog, PaidPlanKey, PlanKey, PlanLimits, PlanOut, SubscriptionOut } from "@/lib/billing";
 import { formatDate, formatINR } from "@/lib/format";
 import { msg, useT } from "@/lib/i18n";
@@ -27,10 +28,11 @@ type Action = { label: string; run?: () => void; disabled?: boolean; note: strin
 
 export function PlanPicker({ catalog, sub, busy, onStartTrial, onAutopay, onChange }: {
   catalog: Catalog; sub: SubscriptionOut; busy: boolean;
-  onStartTrial: () => void; onAutopay: (plan: PaidPlanKey) => void; onChange: (plan: PaidPlanKey) => void;
+  onStartTrial: (plan: PaidPlanKey) => void; onAutopay: (plan: PaidPlanKey) => void; onChange: (plan: PaidPlanKey) => void;
 }) {
   const { t } = useT();
-  const trialPlan = catalog.plans.find((p) => p.key === catalog.trial_plan);
+  const trials = trialPlansOf(catalog);
+  const trialPlan = trials.find((p) => p.popular) ?? trials[0];
   const initial: PlanKey = sub.phase === "trial" && sub.trial_plan ? sub.trial_plan
     : sub.phase === "free" ? (sub.can_start_trial && trialPlan ? trialPlan.key : catalog.plans.find((p) => p.popular)?.key ?? "starter")
     : sub.plan;
@@ -54,8 +56,13 @@ export function PlanPicker({ catalog, sub, busy, onStartTrial, onAutopay, onChan
     if (p.key === "free") {
       return { label: t("Free plan"), disabled: true, note: paidNow ? t("To move to Free, cancel your plan in the card above — you keep it until the period ends.") : t("Free forever. Nothing to set up.") };
     }
-    if (p.key === catalog.trial_plan && sub.can_start_trial) {
-      return { label: t("Start {n}-day free trial", { n: p.trial_days }), run: onStartTrial, disabled: busy, note: t("Free for {n} days — no card needed. Afterwards keep it for {price}/month with autopay, or do nothing and stay on Free.", { n: p.trial_days, price: formatINR(p.price_with_gst_paise) }) };
+    if (p.trial_days > 0 && sub.can_start_trial) {
+      const ai = trialAiRequests(catalog, p);
+      return {
+        label: p.trial_days === 30 ? t("Try {plan} free for 1 month", { plan: p.name }) : t("Start {n}-day free trial", { n: p.trial_days }), run: () => onStartTrial(p.key as PaidPlanKey), disabled: busy,
+        note: t("Free for {n} days — no card needed. Afterwards keep it for {price}/month with autopay, or do nothing and stay on Free.", { n: p.trial_days, price: formatINR(p.price_with_gst_paise) })
+          + (ai < p.limits.ai_requests_per_month ? ` ${t("The free trial includes {n} AI requests; {plan} gives {full} a month once you pay.", { n: ai.toLocaleString("en-IN"), plan: p.name, full: p.limits.ai_requests_per_month.toLocaleString("en-IN") })}` : ""),
+      };
     }
     if (paidNow) {
       if (sub.switch && (sub.switch.status === "pending" || sub.switch.status === "authorized")) {
@@ -87,7 +94,9 @@ export function PlanPicker({ catalog, sub, busy, onStartTrial, onAutopay, onChan
 
   return (
     <Panel testId="plan-picker-panel">
-      <PanelTitle title={t("Choose your plan")} sub={t("Prices are per month; {rate}% GST is added at checkout. Your data stays exactly as it is when you change plan.", { rate: catalog.gst_rate_pct })} />
+      <PanelTitle title={t("Choose your plan")} sub={catalog.gst_rate_pct > 0
+        ? t("Prices are per month; {rate}% GST is added at checkout. Your data stays exactly as it is when you change plan.", { rate: catalog.gst_rate_pct })
+        : t("Prices are per month, and the price you see is what you pay. Your data stays exactly as it is when you change plan.")} />
       <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="min-w-0">
           <ChoicePills value={selected} onChange={setSelected} options={options} testId="plan-picker" label={t("Plan")} />
@@ -114,7 +123,7 @@ export function PlanPicker({ catalog, sub, busy, onStartTrial, onAutopay, onChan
               <div className="flex flex-wrap gap-1.5">
                 {plan.key === sub.plan && sub.phase !== "free" && <span className="rounded-full bg-neutral-200 px-2.5 py-1 text-[11px] font-semibold text-neutral-700">{t("Current plan")}</span>}
                 {plan.popular && <span className="rounded-full bg-mint-600/10 px-2.5 py-1 text-[11px] font-semibold text-mint-800">{t("Most popular")}</span>}
-                {plan.trial_days > 0 && sub.can_start_trial && <span className="rounded-full bg-mint-600/10 px-2.5 py-1 text-[11px] font-semibold text-mint-800">{t("{n}-day free trial", { n: plan.trial_days })}</span>}
+                {plan.trial_days > 0 && sub.can_start_trial && <span className="rounded-full bg-mint-600/10 px-2.5 py-1 text-[11px] font-semibold text-mint-800">{trialBadge(t, plan.trial_days)}</span>}
               </div>
             }
             title="MAXIMUMOS"
@@ -125,10 +134,10 @@ export function PlanPicker({ catalog, sub, busy, onStartTrial, onAutopay, onChan
             <SummaryChips label={t("Limits")} chips={LIMITS.map(({ key, chip, unlimited }) => { const value = plan.limits[key]; return value == null ? t(unlimited) : t(chip, { n: value.toLocaleString("en-IN") }); })} />
             {plan.price_inr > 0 ? (
               <>
-                <SummaryRows rows={[
+                {gst > 0 && <SummaryRows rows={[
                   { label: t("{plan} plan", { plan: plan.name }), value: formatINR(plan.price_paise) },
                   { label: `GST (${catalog.gst_rate_pct}%)`, value: formatINR(gst) },
-                ]} />
+                ]} />}
                 <SummaryTotal label={t("Per month")} value={formatINR(plan.price_with_gst_paise)} testId="plan-summary-total" note={action.note} />
               </>
             ) : (

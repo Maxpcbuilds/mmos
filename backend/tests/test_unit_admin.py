@@ -120,10 +120,11 @@ def test_churn_and_trial_conversion():
     old = {'org_id': 'y', 'plan': 'starter', 'status': 'cancelled', 'current_period_end': (NOW - timedelta(days=60)).isoformat()}
     assert admin_metrics.churn_30d_pct([_paid('a', 'starter'), _paid('b', 'starter'), _paid('c', 'starter'), lapsed, old], NOW) == 25.0
     assert admin_metrics.churn_30d_pct([], NOW) is None
-    started = (NOW - timedelta(days=20)).isoformat()
-    trials = [{'org_id': 'p', 'trial': {'started_at': started}, 'last_payment': {'payment_id': 'pay'}},
-              {'org_id': 'q', 'trial': {'started_at': started}},
-              {'org_id': 'r', 'trial': {'started_at': (NOW - timedelta(days=5)).isoformat()}}]  # still in trial: not counted
+    ended = (NOW - timedelta(days=6)).isoformat()
+    trials = [{'org_id': 'p', 'trial': {'ends_at': ended}, 'last_payment': {'payment_id': 'pay'}},
+              {'org_id': 'q', 'trial': {'ends_at': ended}},
+              {'org_id': 'r', 'trial': {'ends_at': (NOW + timedelta(days=20)).isoformat()}},  # a launch-offer month still running: not counted
+              {'org_id': 's', 'trial': {'ends_at': (NOW - timedelta(days=120)).isoformat()}}]  # ended too long ago: not counted
     assert admin_metrics.trial_conversion_pct(trials, NOW) == 50.0
 
 

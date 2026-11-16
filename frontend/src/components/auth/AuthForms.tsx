@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, businessTypes, inputCls } from "@/components/fields";
 import { ChoicePills, Question, SummaryCard, SummaryChips, SummaryList, SummaryRows, SummaryTotal } from "@/components/flow";
+import { trialAiRequests, trialPlansOf } from "@/lib/billing";
 import type { Catalog, PlanOut } from "@/lib/billing";
+import { trialBadge } from "@/components/billing/Plans";
 import type { MfaCodeIn } from "@/lib/auth";
 import { formatINR, passwordStrength } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -153,10 +155,10 @@ export function RegisterForm({ form, errors, set, onSubmit, pending, serverError
   step: 1 | 2; onBack: () => void; catalog: Catalog | undefined; interestPlan: PlanOut | undefined;
 }) {
   const { t, tx } = useT();
-  const trial = catalog?.plans.find((p) => p.key === catalog.trial_plan);
+  const trials = trialPlansOf(catalog);
   const planOptions = [
     { value: "free", label: "Free", hint: `₹0 · ${t("free forever")}` },
-    ...(trial ? [{ value: trial.key, label: t("{plan} trial", { plan: trial.name }), hint: t("{n} days free · no card", { n: trial.trial_days }) }] : []),
+    ...trials.map((p) => ({ value: p.key, label: t("{plan} trial", { plan: p.name }), hint: p.trial_days === 30 ? t("1 month free · no card") : t("{n} days free · no card", { n: p.trial_days }) })),
   ];
   const typeOptions = businessTypes.map((o) => ({ ...o, label: t(o.label) }));
   return (
@@ -171,7 +173,7 @@ export function RegisterForm({ form, errors, set, onSubmit, pending, serverError
           </Question>
           <Question title={t("How do you want to start?")} hint={t("You can change plan any time from Settings → Plan & billing.")}>
             <ChoicePills value={form.plan} onChange={(value) => set("plan")(value)} options={planOptions} testId="register-plan" label={t("Plan")} />
-            {interestPlan && interestPlan.key !== "free" && interestPlan.key !== trial?.key && (
+            {interestPlan && interestPlan.key !== "free" && !interestPlan.trial_days && (
               <p className="text-xs text-neutral-400" data-testid="registration-free-plan-note">{t("You picked {plan} on the pricing page: start here, then upgrade from Settings → Plan & billing.", { plan: interestPlan.name })}</p>
             )}
           </Question>
@@ -228,12 +230,13 @@ export function SignupSummary({ form, catalog }: { form: AuthFormState; catalog:
   const plan = catalog?.plans.find((p) => p.key === form.plan) ?? catalog?.plans.find((p) => p.key === "free");
   if (!plan) return <SummaryCard title="MAXIMUMOS" testId="signup-summary"><p className="mt-3 text-sm text-neutral-600">{t("Loading plans…")}</p></SummaryCard>;
   const trial = plan.trial_days > 0;
+  const ai = trial ? trialAiRequests(catalog, plan) : plan.limits.ai_requests_per_month;
   const limit = (value: number | null, perMonth = false) => (value == null ? t("Unlimited") : perMonth ? t("{n} / month", { n: value.toLocaleString("en-IN") }) : value.toLocaleString("en-IN"));
   const type = typeLabel(form.type);
   return (
     <SummaryCard
       testId="signup-summary"
-      eyebrow={<span className="inline-flex rounded-full bg-mint-600/10 px-2.5 py-1 text-[11px] font-semibold text-mint-800">{trial ? t("{n}-day free trial", { n: plan.trial_days }) : t("Free forever")}</span>}
+      eyebrow={<span className="inline-flex rounded-full bg-mint-600/10 px-2.5 py-1 text-[11px] font-semibold text-mint-800">{trial ? trialBadge(t, plan.trial_days) : t("Free forever")}</span>}
       title="MAXIMUMOS"
       accent={trial ? t("{plan} trial", { plan: plan.name }) : plan.name}
     >
@@ -244,14 +247,15 @@ export function SignupSummary({ form, catalog }: { form: AuthFormState; catalog:
         { label: t("Team members"), value: limit(plan.limits.users) },
         { label: t("Customers"), value: limit(plan.limits.customers) },
         { label: t("Invoices"), value: limit(plan.limits.invoices_per_month, true) },
-        { label: t("AI requests"), value: limit(plan.limits.ai_requests_per_month, true) },
+        { label: t("AI requests"), value: limit(ai, true) },
       ]} />
       <SummaryTotal
         label={t("To pay today")}
         value="₹0"
         testId="signup-summary-total"
         note={trial
-          ? t("No card needed. After {n} days, keep {plan} for {price}/month (incl. GST) with autopay — or do nothing and move to Free.", { n: plan.trial_days, plan: plan.name, price: formatINR(plan.price_with_gst_paise) })
+          ? t("No card needed. After {n} days, keep {plan} for {price}/month with autopay — or do nothing and move to Free.", { n: plan.trial_days, plan: plan.name, price: formatINR(plan.price_with_gst_paise) })
+            + (ai < plan.limits.ai_requests_per_month ? ` ${t("The free trial includes {n} AI requests; {plan} gives {full} a month once you pay.", { n: ai.toLocaleString("en-IN"), plan: plan.name, full: plan.limits.ai_requests_per_month.toLocaleString("en-IN") })}` : "")
           : t("Free forever. Upgrade whenever you need more.")}
       />
     </SummaryCard>

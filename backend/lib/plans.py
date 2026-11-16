@@ -1,13 +1,25 @@
 """Plan catalog — the single source of truth for prices, limits and what each plan includes.
 
 Served publicly by GET /api/v1/billing/plans so Landing, Register and Settings show the same offer.
-Prices are monthly, in rupees, excluding GST; checkout amounts include 18% GST.
+Prices are monthly, in rupees. MAXIMUMOS has no GSTIN yet, so no GST is charged: the price is what a subscriber pays.
+Once PLATFORM_GSTIN is set, 18% GST is added at checkout (create Razorpay plans with the new amounts first).
 Feature values: True = included, False = not included, 'soon' = included once that phase ships.
 """
 
-GST_RATE_PCT = 18
+import os
+from datetime import date, datetime, time, timedelta, timezone
+
+GST_RATE_PCT = 18  # charged only once MAXIMUMOS is registered for GST
 TRIAL_PLAN = 'starter'
 TRIAL_DAYS = 14
+# Launch offer: one free month of Starter or Professional (never Business), no card, until the end of
+# LAUNCH_OFFER_LAST_DAY in India time. The server's LAUNCH_OFFER_ENDS (YYYY-MM-DD) moves that date; "off" ends
+# the offer now. Afterwards the normal 14-day Starter trial returns. Still one free trial per business and person.
+LAUNCH_OFFER_PLANS = ('starter', 'professional')
+LAUNCH_OFFER_DAYS = 30
+LAUNCH_OFFER_LAST_DAY = '2027-01-31'
+TRIAL_AI_REQUESTS = 300  # AI requests a month during any free trial, so free months can't use up the shared AI quota
+IST = timezone(timedelta(hours=5, minutes=30))
 PAST_DUE_GRACE_DAYS = 7
 PAID_PLANS = ('starter', 'professional', 'business')
 
@@ -49,8 +61,44 @@ PLAN_KEYS = tuple(plan['key'] for plan in PLANS)
 AI_REQUESTS = {plan['key']: plan['limits']['ai_requests_per_month'] for plan in PLANS}
 
 
-def price_with_gst_paise(price_inr: int) -> int:
-    return price_inr * 100 * (100 + GST_RATE_PCT) // 100
+def gst_rate_pct(env=os.environ) -> int:
+    """GST on plan prices: none until MAXIMUMOS has a GSTIN, because an unregistered business can't charge it."""
+    return GST_RATE_PCT if (env.get('PLATFORM_GSTIN') or '').strip() else 0
+
+
+def price_with_gst_paise(price_inr: int, env=os.environ) -> int:
+    """What a subscriber pays per month: the price, plus GST only once MAXIMUMOS is registered."""
+    return price_inr * 100 * (100 + gst_rate_pct(env)) // 100
+
+
+def launch_offer(env=os.environ, now: datetime | None = None) -> dict | None:
+    """The launch offer while it runs, else None."""
+    raw = (env.get('LAUNCH_OFFER_ENDS') or LAUNCH_OFFER_LAST_DAY).strip()
+    try:
+        last_day = date.fromisoformat(raw)
+    except ValueError:  # "off", or a typo: no offer rather than a wrong date
+        return None
+    ends = datetime.combine(last_day + timedelta(days=1), time(), IST)
+    if (now or datetime.now(timezone.utc)) >= ends:
+        return None
+    return {'plans': list(LAUNCH_OFFER_PLANS), 'days': LAUNCH_OFFER_DAYS, 'last_day': last_day.isoformat(), 'ends_at': ends.isoformat(),
+            'ai_requests': TRIAL_AI_REQUESTS}
+
+
+def trial_terms(env=os.environ, now: datetime | None = None) -> dict:
+    """Which plans can start a free trial right now, and for how many days."""
+    offer = launch_offer(env, now)
+    if offer:
+        return {'plans': offer['plans'], 'days': offer['days'], 'offer': offer}
+    return {'plans': [TRIAL_PLAN], 'days': TRIAL_DAYS, 'offer': None}
+
+
+def limits_for(plan_key: str, phase: str) -> dict:
+    """A plan's limits for a business in `phase`: a free trial gets at most TRIAL_AI_REQUESTS AI requests."""
+    limits = dict(plan(plan_key)['limits'])
+    if phase == 'trial':
+        limits['ai_requests_per_month'] = min(limits['ai_requests_per_month'], TRIAL_AI_REQUESTS)
+    return limits
 
 
 def has_feature(plan_key: str, feature: str) -> bool:
@@ -66,8 +114,9 @@ def plan(key: str) -> dict:
     return next(p for p in PLANS if p['key'] == key)
 
 
-def catalog(*, whatsapp: bool = True) -> dict:
+def catalog(*, whatsapp: bool = True, env=os.environ, now: datetime | None = None) -> dict:
     """whatsapp=False hides WhatsApp reminders (and their monthly allowance) while the server can't send them."""
+    terms = trial_terms(env, now)
     features = [row for row in FEATURES if whatsapp or row[0] not in WHATSAPP_FEATURES]
     plans = []
     for p in PLANS:
@@ -75,14 +124,15 @@ def catalog(*, whatsapp: bool = True) -> dict:
         soon = [label for _, label, values in features if values[p['key']] == 'soon']
         p = {**p, 'limits': {**p['limits'], 'whatsapp_per_month': p['limits']['whatsapp_per_month'] if whatsapp else 0}}
         plans.append({
-            **p, 'price_paise': p['price_inr'] * 100, 'price_with_gst_paise': price_with_gst_paise(p['price_inr']),
-            'included': included, 'coming_soon': soon, 'trial_days': TRIAL_DAYS if p['key'] == TRIAL_PLAN else 0,
+            **p, 'price_paise': p['price_inr'] * 100, 'price_with_gst_paise': price_with_gst_paise(p['price_inr'], env),
+            'included': included, 'coming_soon': soon, 'trial_days': terms['days'] if p['key'] in terms['plans'] else 0,
         })
     return {
         'plans': plans,
         'features': [{'key': key, 'label': label, 'values': values} for key, label, values in features],
         'whatsapp_available': whatsapp,
-        'gst_rate_pct': GST_RATE_PCT, 'trial_plan': TRIAL_PLAN, 'trial_days': TRIAL_DAYS, 'currency': 'INR',
+        'gst_rate_pct': gst_rate_pct(env), 'trial_plan': terms['plans'][0], 'trial_plans': terms['plans'], 'trial_days': terms['days'],
+        'trial_ai_requests': TRIAL_AI_REQUESTS, 'launch_offer': terms['offer'], 'currency': 'INR',
     }
 
 

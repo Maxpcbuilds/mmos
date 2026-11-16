@@ -13,8 +13,10 @@ from urllib.parse import urlsplit
 import httpx
 
 from lib import backups, legal, platform_config, razorpay
+from lib import plans as plan_catalog
 from lib.ai_provider import AIConfig
 from lib.db import db
+from lib.receivables import format_inr
 
 PREVIEW_HOSTS = ('emergentagent.com', 'emergent.host', 'localhost', 'testserver')
 _dns_cache: dict[str, tuple[float, list[str]]] = {}
@@ -56,6 +58,31 @@ async def dns_txt(name: str) -> list[str] | None:
         return None
     _dns_cache[name] = (time.monotonic(), records)
     return records
+
+
+async def plan_amounts(gw, env=os.environ) -> dict:
+    """Razorpay charges what its plan says, not what our pricing page says, so each plan's amount must match
+    the price (plus GST only once PLATFORM_GSTIN is set)."""
+    wrong, unchecked, expected = [], [], {}
+    for key in plan_catalog.PAID_PLANS:
+        name = plan_catalog.plan(key)['name']
+        expected[key] = plan_catalog.price_with_gst_paise(plan_catalog.plan(key)['price_inr'], env)
+        try:
+            amount = int(((await gw.fetch_plan(gw.plan_ids[key])).get('item') or {}).get('amount') or 0)
+        except (razorpay.GatewayError, ValueError, TypeError):
+            unchecked.append(name)
+            continue
+        if amount != expected[key]:
+            wrong.append(f'{name} charges {format_inr(amount)} but the price is {format_inr(expected[key])}')
+    label = 'Razorpay plan amounts match the prices'
+    if wrong:
+        amounts = ', '.join(format_inr(v) for v in expected.values())
+        return _item('razorpay_amounts', 'Payments', label, 'todo', '; '.join(wrong) + '.',
+                     f"Razorpay plans can't be edited. Create new monthly plans for {amounts} and replace the RAZORPAY_PLAN_… ids.")
+    if unchecked:
+        return _item('razorpay_amounts', 'Payments', label, 'recommended', f"Couldn't read {', '.join(unchecked)} from Razorpay.",
+                     'Check that the RAZORPAY_PLAN_… ids belong to the same Razorpay account and mode as the keys.')
+    return _item('razorpay_amounts', 'Payments', label, 'done', 'Every plan charges exactly the price shown.')
 
 
 async def checklist(now: datetime | None = None, env=os.environ) -> dict:
@@ -101,6 +128,8 @@ async def checklist(now: datetime | None = None, env=os.environ) -> dict:
     items.append(_item('razorpay_plans', 'Payments', 'Razorpay plans for each paid plan', 'todo' if plans else 'done',
                        ('Missing: ' + ', '.join(f'RAZORPAY_PLAN_{p}' for p in plans)) if plans else 'Starter, Professional and Business plan ids are set.',
                        'Create the three monthly plans in Razorpay (live mode) and paste their plan_… ids.' if plans else ''))
+    if gw.configured and not plans and hasattr(gw, 'fetch_plan'):
+        items.append(await plan_amounts(gw, env))
     events = await db.billing_events.count_documents({'received_at': {'$gte': now - timedelta(days=30)}})
     hook = bool((env.get('RAZORPAY_WEBHOOK_SECRET') or '').strip())
     items.append(_item('razorpay_webhook', 'Payments', 'Razorpay webhook', 'done' if hook and events else 'todo' if not hook else 'recommended',
@@ -108,8 +137,8 @@ async def checklist(now: datetime | None = None, env=os.environ) -> dict:
                        '' if hook and events else f'In Razorpay → Webhooks add https://{host}/api/v1/billing/webhooks/razorpay with events subscription.*, payment.captured and order.paid, and the same secret.'))
     gstin = (env.get('PLATFORM_GSTIN') or '').strip()
     items.append(_item('gst', 'Payments', 'GST registration on subscription bills', 'done' if gstin else 'info',
-                       'Tax invoices carry your GSTIN.' if gstin else 'No GSTIN: customers get payment receipts. Prices say "incl. 18% GST" — confirm the wording with your CA.',
-                       '' if gstin else 'When you register for GST, set PLATFORM_GSTIN, PLATFORM_STATE_CODE and PLATFORM_ADDRESS.'))
+                       '18% GST is added to plan prices and tax invoices carry your GSTIN.' if gstin else 'No GSTIN: no GST is charged, and customers get payment receipts.',
+                       '' if gstin else 'When you register for GST, first create Razorpay plans that include 18% GST, then set PLATFORM_GSTIN, PLATFORM_STATE_CODE and PLATFORM_ADDRESS.'))
 
     # ---- email
     sent = await db.notifications.count_documents({'channel': 'email', 'status': 'sent', 'created_at': {'$gte': (now - timedelta(days=7)).isoformat()}})

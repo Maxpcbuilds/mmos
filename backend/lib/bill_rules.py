@@ -1,8 +1,8 @@
 """Bills MAXIMUMOS issues to its subscribers. Pure and unit-tested; money is integer paise.
 
-Plan prices are GST-inclusive (₹299 + 18% = ₹352.82). When MAXIMUMOS has a GSTIN (PLATFORM_GSTIN),
-each charge gets a GST tax invoice: taxable value + CGST/SGST (buyer in the same state) or IGST.
-Without a GSTIN it is a plain payment receipt with no tax lines. Refunds get a credit note
+Without a GSTIN, MAXIMUMOS charges no GST (₹299 is ₹299) and each charge gets a plain payment receipt with
+no tax lines. Once PLATFORM_GSTIN is set, 18% GST is added (₹299 + 18% = ₹352.82) and each charge gets a GST
+tax invoice: taxable value + CGST/SGST (buyer in the same state) or IGST. Refunds get a credit note
 (or a refund receipt). Bill numbers follow Rule 46: at most 16 characters, unique per financial year,
 with a separate series for each document type.
 """

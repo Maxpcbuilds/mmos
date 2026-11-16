@@ -20,7 +20,7 @@ export default function AdminDashboard() {
         <Kpi label="Businesses" value={data.businesses.toLocaleString("en-IN")} hint={`${data.active_7d} active in the last 7 days · ${data.users} people`} testId="kpi-businesses" />
         <Kpi label="Paying" value={data.paying.toLocaleString("en-IN")} hint={`${data.trials} on trial · ${data.complimentary} complimentary`} testId="kpi-paying" />
         <Kpi label="MRR (before GST)" value={formatINR0(data.mrr_paise)} hint={`ARR ${formatINR0(data.arr_paise)}`} testId="kpi-mrr" />
-        <Kpi label="Churn · trial conversion" value={`${pct(data.churn_30d_pct)} · ${pct(data.trial_conversion_pct)}`} hint="Last 30 days · trials 14–104 days old" testId="kpi-churn" />
+        <Kpi label="Churn · trial conversion" value={`${pct(data.churn_30d_pct)} · ${pct(data.trial_conversion_pct)}`} hint="Last 30 days · trials that ended in the last 90 days" testId="kpi-churn" />
         <Kpi label="AI this month" value={micros(data.ai_cost_micros_inr)} hint={`${data.ai_requests.toLocaleString("en-IN")} requests (estimated cost)`} testId="kpi-ai" />
         <Kpi label="Open support tickets" value={String(data.open_tickets)} testId="kpi-tickets" />
         <div className="col-span-2 rounded-2xl border border-neutral-800 bg-surface p-4" data-testid="kpi-health">
@@ -33,7 +33,7 @@ export default function AdminDashboard() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Box title="Money collected" sub="Subscription bills minus refunds, incl. GST, by month" testId="admin-revenue-chart">
+        <Box title="Money collected" sub="Subscription bills minus refunds, by month" testId="admin-revenue-chart">
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.revenue.map((r) => ({ month: r.label, net: r.net_paise / 100 }))}>

@@ -6,15 +6,15 @@ Definitions (shown in the console next to each figure):
                complimentary plans are not revenue.
   Cancelling   the part of MRR from businesses that cancelled and won't renew.
   Churn (30d)  businesses whose paid access ended in the last 30 days ÷ (those + businesses paying now).
-  Trial conv.  trials that started 14–104 days ago and have since paid at least once ÷ those trials.
-  Revenue      money actually collected per month = subscription bills − refunds (incl. GST), IST months.
+  Trial conv.  trials that ended in the last 90 days and have since paid at least once ÷ those trials.
+  Revenue      money actually collected per month = subscription bills − refunds (incl. GST once registered), IST months.
 """
 
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
 from lib.billing import resolve
-from lib.plans import PAID_PLANS, TRIAL_DAYS, plan as plan_info
+from lib.plans import PAID_PLANS, plan as plan_info
 
 PAYING_PHASES = ('active', 'past_due', 'cancelled')
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -83,8 +83,8 @@ def trial_conversion_pct(subs: list[dict], now: datetime) -> float | None:
     started = converted = 0
     for sub in subs:
         trial = sub.get('trial') or {}
-        begun = _dt(trial.get('started_at'))
-        if not begun or not (now - timedelta(days=TRIAL_DAYS + 90) <= begun <= now - timedelta(days=TRIAL_DAYS)):
+        ended = _dt(trial.get('ends_at'))  # trials differ in length (14 days, or a launch-offer month)
+        if not ended or not (now - timedelta(days=90) <= ended <= now):
             continue
         started += 1
         if sub.get('current_period_end') or sub.get('last_payment'):

@@ -15,7 +15,7 @@ from pymongo.errors import DuplicateKeyError
 
 from lib.ai_provider import AIConfig, AIError, AINotConfigured, AIResult, Tier, estimate_cost_micros_inr, generate
 from lib.billing import resolve
-from lib.plans import AI_REQUESTS
+from lib.plans import AI_REQUESTS, limits_for
 from lib.dates import today_iso
 from lib.db import db
 from lib import platform_config
@@ -56,20 +56,24 @@ def period_resets_on(period: str) -> str:
     return date(year + (month == 12), month % 12 + 1, 1).isoformat()
 
 
-async def plan_for(org_id: str) -> str:
-    """The effective plan right now (trial, paid, grace or Free) from the subscription record;
-    organization.plan is display-only."""
+async def allowance_for(org_id: str) -> tuple[str, int]:
+    """The effective plan right now (trial, paid, grace or Free) from the subscription record, and its
+    AI requests a month (lower during a free trial); organization.plan is display-only."""
     subscription = await db.subscriptions.find_one({'org_id': org_id}, {'_id': 0})
-    plan = resolve(subscription, datetime.now(timezone.utc))['plan']
-    return plan if plan in PLAN_AI_REQUESTS else 'free'
+    state = resolve(subscription, datetime.now(timezone.utc))
+    plan = state['plan'] if state['plan'] in PLAN_AI_REQUESTS else 'free'
+    return plan, limits_for(plan, state['phase'])['ai_requests_per_month']
+
+
+async def plan_for(org_id: str) -> str:
+    return (await allowance_for(org_id))[0]
 
 
 async def usage_snapshot(org_id: str) -> dict:
     config = await platform_config.ai_config(AIConfig.from_env())
     paused = not (await platform_config.get())['ai_enabled']
     period = current_period()
-    plan = await plan_for(org_id)
-    limit = PLAN_AI_REQUESTS[plan]
+    plan, limit = await allowance_for(org_id)
     counter = await db.ai_usage_counters.find_one({'org_id': org_id, 'period': period}, {'_id': 0}) or {}
     used = min(int(counter.get('requests', 0)), limit)
     return {
@@ -158,8 +162,7 @@ async def run(user: dict, *, feature: str, agent: str, tier: Tier, system: str, 
         raise AIPaused()
     await _guard_rate(user)
     period = current_period()
-    plan = await plan_for(user['org_id'])
-    limit = PLAN_AI_REQUESTS[plan]
+    plan, limit = await allowance_for(user['org_id'])
     await _reserve(user['org_id'], period, limit, plan)
     try:
         result = await generate(config, tier=tier, system=system, contents=contents, max_output_tokens=max_output_tokens)

@@ -569,8 +569,8 @@ function plan(s, p) {
   const pw = txt(x, `₹${p.price.toLocaleString("en-IN")}`, 36, 164, { f: FD, w: 700, s: 66 });
   txt(x, p.price === 0 ? "forever" : "/month", 36 + pw + 10, 164, { s: 22, c: INK3 });
   para(x, p.tagline, 36, 218, W - 72, 32, { s: 22, c: INK2 });
-  if (p.trialDays) txt(x, `${p.trialDays} days free, no card`, 36, 296, { w: 600, s: 22, c: MINT_300 });
-  else txt(x, p.price === 0 ? "No card needed" : "+ 18% GST", 36, 296, { s: 21, c: INK3 });
+  if (p.trialDays) txt(x, p.trialDays === 30 ? "1 month free, no card" : `${p.trialDays} days free, no card`, 36, 296, { w: 600, s: 22, c: MINT_300 });
+  else txt(x, p.price === 0 ? "No card needed" : "Cancel any time", 36, 296, { s: 21, c: INK3 });
   return c;
 }
 const TASKS = ["Send the bill", "Who has paid?", "Fees due Friday", "Call back Riya", "GST this month?", "Chase ₹72,000", "Follow up today", "Remind Meera"];

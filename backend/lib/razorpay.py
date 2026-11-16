@@ -79,6 +79,9 @@ class RazorpayGateway:
             body['start_at'] = start_at
         return await self._request('POST', '/subscriptions', body)
 
+    async def fetch_plan(self, plan_id: str) -> dict:
+        return await self._request('GET', f'/plans/{plan_id}')
+
     async def cancel_subscription(self, subscription_id: str, *, at_cycle_end: bool) -> dict:
         return await self._request('POST', f'/subscriptions/{subscription_id}/cancel', {'cancel_at_cycle_end': 1 if at_cycle_end else 0})
 

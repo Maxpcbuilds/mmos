@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight, ShieldCheck, Receipt, Languages, Smartphone, BellRing, Sparkles, Menu, X, IndianRupee, Lock, BookOpen, Play,
+  ArrowRight, ShieldCheck, Receipt, Languages, Smartphone, BellRing, Sparkles, Menu, X, IndianRupee, Lock, BookOpen, Play, Gift,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -9,8 +9,10 @@ import { AgentIcon, BrandMark, Logo, PhaseTag } from "@/components/common";
 import { agents } from "@/lib/agents";
 import { PlanCard, PlanComparison } from "@/components/billing/Plans";
 import { usePlans } from "@/lib/billing";
+import type { Catalog, LaunchOffer } from "@/lib/billing";
 import { prefetchPages } from "@/lib/pages";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format";
 import { EnglishOnly } from "@/lib/i18n";
 import { IntroFilm } from "@/components/intro/IntroFilm";
 import { FILM_LENGTH, PLAY_TOUR_EVENT, formatClock } from "@/components/intro/chapters";
@@ -36,7 +38,7 @@ const faqs = [
   { q: "Is it working software or a demo?", a: "It's working software. Accounts, customers, GST invoices, payment pages, reminder emails, reports and the AI assistant all run on your own data. The screens on this page show a fictional sample business, Nimbus Pixel Studio." },
   { q: "Do I need accounting knowledge?", a: "No. MAXIMUMOS is designed for owners, not accountants. The AI Finance Manager explains numbers in plain language, while totals and taxes are always calculated by regular, auditable server code — never guessed by AI." },
   { q: "Which businesses is it for?", a: "Small retail shops, coaching centres, freelancers, digital agencies and service companies first. Restaurants, clinics and manufacturers are planned for later." },
-  { q: "How will payments work?", a: "Paid plans are billed monthly through Razorpay autopay (UPI Autopay, cards or e-mandate). Try Starter free for 14 days first — no card needed to start." },
+  { q: "How will payments work?", a: "Paid plans are billed monthly through Razorpay autopay (UPI Autopay, cards or e-mandate). You can try a paid plan free first, and no card is needed to start." },
   { q: "Will my business data be shared with AI providers?", a: "Only the minimum context needed for a request is sent, API keys stay on our servers, and usage is tracked against your plan limit. Details are in the public blueprint." },
 ];
 
@@ -119,6 +121,7 @@ function HeroSection() {
               <span className="inline-flex items-center gap-1.5 rounded-full border border-mint-500/30 bg-mint-500/10 px-3 py-1 text-xs text-mint-300">
                 <Sparkles className="size-3.5" /> Made for Indian small businesses
               </span>
+              <OfferPill />
               <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-700 bg-neutral-800/40 px-3 py-1 font-mono text-[11px] text-neutral-300" data-testid="hero-early-access-badge">Early access · Customers & accounts live</span>
             </div>
             <h1 style={{ animationDelay: "40ms" }} className="rise text-4xl font-bold leading-[1.05] tracking-tight text-neutral-50 sm:text-5xl lg:text-6xl" data-testid="hero-title">
@@ -238,8 +241,26 @@ function FeaturesSection() {
   );
 }
 
+/** "Starter or Professional": the plans in the launch offer, by name. */
+function offerPlanNames(catalog: Catalog, offer: LaunchOffer) {
+  return offer.plans.map((key) => catalog.plans.find((p) => p.key === key)?.name ?? key).join(" or ");
+}
+
+/** Hero pill: links to pricing while the launch offer runs. */
+function OfferPill() {
+  const { data: catalog } = usePlans();
+  const offer = catalog?.launch_offer;
+  if (!catalog || !offer) return null;
+  return (
+    <a href="#pricing" data-testid="hero-offer-pill" className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/40 bg-teal-500/10 px-3 py-1 text-xs font-medium text-teal-200 transition-colors hover:border-teal-300/60 hover:text-teal-100">
+      <Gift className="size-3.5" /> Launch offer: {offerPlanNames(catalog, offer)} free for 1 month
+    </a>
+  );
+}
+
 function PricingSection() {
   const { data: catalog, isError } = usePlans();
+  const offer = catalog?.launch_offer;
   return (
     <section id="pricing" className="border-t border-neutral-800/70 py-20 lg:py-28">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
@@ -247,9 +268,27 @@ function PricingSection() {
             <div>
               <p className="eyebrow mb-3">Pricing</p>
               <h2 className="text-3xl font-semibold tracking-tight text-neutral-50 sm:text-4xl">Fair prices in rupees.</h2>
-              <p className="mt-3 text-neutral-400">See exactly what you get. Start free, or try Starter free for 14 days — no card needed.</p>
+              <p className="mt-3 text-neutral-400">
+                {offer && catalog ? `See exactly what you get. Start free, or try ${offerPlanNames(catalog, offer)} free for 1 month — no card needed.`
+                  : `See exactly what you get. Start free${catalog?.trial_days ? `, or try Starter free for ${catalog.trial_days} days` : ""} — no card needed.`}
+              </p>
             </div>
           </div>
+          {offer && catalog && (
+            <div className="mt-8 flex flex-col gap-3 rounded-2xl border border-teal-400/30 bg-gradient-to-r from-teal-500/[0.10] via-mint-500/[0.06] to-transparent p-5 sm:flex-row sm:items-center sm:justify-between" data-testid="pricing-offer">
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-teal-400/30 bg-canvas text-teal-200"><Gift className="size-5" /></span>
+                <div>
+                  <p className="text-[15px] font-semibold text-neutral-50">Launch offer: {offerPlanNames(catalog, offer)} free for 1 month</p>
+                  <p className="mt-1 text-sm text-neutral-400">
+                    No card needed. After {offer.days} days, keep your plan with autopay or do nothing and move to Free. Business is not part of the offer.
+                    {" "}The free month includes up to {offer.ai_requests.toLocaleString("en-IN")} AI requests.
+                  </p>
+                </div>
+              </div>
+              <p className="shrink-0 font-mono text-xs text-teal-200 sm:text-right" data-testid="pricing-offer-ends">Offer ends<br className="hidden sm:block" /> {formatDate(offer.last_day)}</p>
+            </div>
+          )}
           {!catalog ? (
             <p className="mt-12 text-sm text-neutral-500" data-testid="pricing-loading">{isError ? "Plans couldn't load. Please refresh the page." : "Loading plans…"}</p>
           ) : (
@@ -265,7 +304,7 @@ function PricingSection() {
                           data-testid={`pricing-cta-${p.key}`}
                           className={cn(buttonVariants({ variant: p.trial_days || p.popular ? "default" : "outline" }), "w-full", p.trial_days ? "bg-mint-400 text-canvas hover:bg-mint-300" : p.popular && "bg-mint-400 text-canvas hover:bg-mint-300")}
                         >
-                          {p.price_inr === 0 ? "Start free" : p.trial_days ? `Start ${p.trial_days}-day free trial` : `Choose ${p.name}`}
+                          {p.price_inr === 0 ? "Start free" : p.trial_days === 30 ? "Try free for 1 month" : p.trial_days ? `Start ${p.trial_days}-day free trial` : `Choose ${p.name}`}
                         </Link>
                       }
                     />
@@ -275,7 +314,7 @@ function PricingSection() {
               <PlanComparison catalog={catalog} />
             </>
           )}
-          <p className="mt-6 flex items-center gap-2 text-xs text-neutral-500"><Lock className="size-3.5" /> Prices exclude 18% GST. Paid plans renew monthly by autopay and can be cancelled any time.</p>
+          <p className="mt-6 flex items-center gap-2 text-xs text-neutral-500"><Lock className="size-3.5" /> {catalog && catalog.gst_rate_pct > 0 ? `Prices exclude ${catalog.gst_rate_pct}% GST.` : "No hidden charges: the price you see is what you pay."} Paid plans renew monthly by autopay and can be cancelled any time.</p>
         </div>
       </section>
   );

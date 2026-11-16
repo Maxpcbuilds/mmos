@@ -17,6 +17,9 @@ const LIMIT_ROWS: { key: keyof PlanLimits; label: string; icon: LucideIcon; mont
   { key: "ai_requests_per_month", label: msg("AI requests"), icon: Bot, monthly: true },
 ];
 
+/** "1 month free" for the launch offer's 30 days, otherwise "14-day free trial". */
+export const trialBadge = (t: Translate, days: number) => (days === 30 ? t("1 month free") : t("{n}-day free trial", { n: days }));
+
 export function PlanCard({ plan, current, footer, compact }: { plan: PlanOut; current?: boolean; footer?: ReactNode; compact?: boolean }) {
   const { t } = useT();
   return (
@@ -30,7 +33,7 @@ export function PlanCard({ plan, current, footer, compact }: { plan: PlanOut; cu
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-lg font-semibold text-neutral-100">{plan.name}</h3>
         {current && <span className="rounded-full bg-mint-500/15 px-2 py-0.5 text-[10.5px] font-medium text-mint-200" data-testid={`plan-current-${plan.key}`}>{t("Current plan")}</span>}
-        {!current && plan.trial_days > 0 && <span className="rounded-full bg-teal-500/20 px-2 py-0.5 text-[10.5px] font-medium text-teal-200" data-testid={`plan-trial-badge-${plan.key}`}>{t("{n}-day free trial", { n: plan.trial_days })}</span>}
+        {!current && plan.trial_days > 0 && <span className="rounded-full bg-teal-500/20 px-2 py-0.5 text-[10.5px] font-medium text-teal-200" data-testid={`plan-trial-badge-${plan.key}`}>{trialBadge(t, plan.trial_days)}</span>}
         {!current && plan.popular && <span className="rounded-full bg-mint-500/15 px-2 py-0.5 text-[10.5px] font-medium text-mint-200">{t("Most popular")}</span>}
       </div>
       <p className="mt-0.5 text-sm text-neutral-500">{t(plan.tagline)}</p>
@@ -40,7 +43,9 @@ export function PlanCard({ plan, current, footer, compact }: { plan: PlanOut; cu
           <span className="text-sm text-neutral-500">{t("/month")}</span>
         </p>
         <p className="mt-0.5 text-[11px] text-neutral-500" data-testid={`plan-price-gst-${plan.key}`}>
-          {plan.price_inr === 0 ? t("Free forever · no card needed") : t("{price} incl. 18% GST · cancel any time", { price: formatINR(plan.price_with_gst_paise) })}
+          {plan.price_inr === 0 ? t("Free forever · no card needed")
+            : plan.price_with_gst_paise > plan.price_paise ? t("{price} incl. 18% GST · cancel any time", { price: formatINR(plan.price_with_gst_paise) })
+            : t("Billed monthly · cancel any time")}
         </p>
       </div>
 
@@ -126,7 +131,7 @@ export function PlanComparison({ catalog, current }: { catalog: Catalog; current
               ))}
             </tbody>
           </table>
-          <p className="border-t border-neutral-800 px-4 py-2.5 text-[11px] text-neutral-500">{t("Prices are per month and exclude {rate}% GST, which is added at checkout.", { rate: catalog.gst_rate_pct })}{catalog.features.some((row) => Object.values(row.values).includes("soon")) && ` ${t("Features marked Soon switch on automatically when they launch, at no extra cost.")}`}</p>
+          <p className="border-t border-neutral-800 px-4 py-2.5 text-[11px] text-neutral-500">{catalog.gst_rate_pct > 0 ? t("Prices are per month and exclude {rate}% GST, which is added at checkout.", { rate: catalog.gst_rate_pct }) : t("Prices are per month, and the price you see is what you pay.")}{catalog.features.some((row) => Object.values(row.values).includes("soon")) && ` ${t("Features marked Soon switch on automatically when they launch, at no extra cost.")}`}</p>
         </div>
       )}
     </div>

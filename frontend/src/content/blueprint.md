@@ -185,7 +185,7 @@ invoice {
 | Professional | ₹599 | 5 users · unlimited customers · all agents · 1,000 AI requests · analytics & automations |
 | Business | ₹1,199 | 15 users · roles & audit log · 3,000 AI requests · priority support |
 
-*Limits are indicative and will be finalised before launch. Prices exclude GST.*
+*Limits are indicative and will be finalised before launch. No GST is charged while MAXIMUMOS is not GST-registered.*
 
 **`subscriptions` document:** `org_id`, `plan`, `status` (trialing/active/past_due/cancelled/expired), `current_period_start/end`, `cancel_at_period_end`, `gateway` ("razorpay"), `gateway_subscription_id`, `grace_until`, `history[]`.
 

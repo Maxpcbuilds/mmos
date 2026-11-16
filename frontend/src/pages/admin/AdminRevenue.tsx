@@ -38,7 +38,7 @@ export default function AdminRevenue() {
         <Box title="Payment overdue" sub="In the 7-day grace period — worth a call" testId="rev-past-due"><OrgList rows={data.past_due} empty="No failed payments." label="grace until" /></Box>
         <Box title="Trials ending in 3 days without autopay" testId="rev-trials-ending"><OrgList rows={data.trials_ending} empty="None right now." label="ends" /></Box>
       </div>
-      <Box title="Money collected by month" sub="Bills minus refunds, incl. GST (last 12 months)" className="mt-6" testId="rev-months">
+      <Box title="Money collected by month" sub="Bills minus refunds (last 12 months)" className="mt-6" testId="rev-months">
         <Table head={["Month", "Collected", "Refunded", "Net"]} minWidth={420}>
           {data.revenue.map((r) => (
             <tr key={r.month}><td className="px-3 py-1.5 text-neutral-300">{r.label}</td><td className="px-3 py-1.5 font-mono">{formatINR(r.collected_paise)}</td>

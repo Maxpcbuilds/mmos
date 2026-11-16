@@ -6,10 +6,13 @@ import hmac
 from datetime import datetime, timedelta, timezone
 
 from lib.billing import resolve, trial_blocker, trial_document, webhook_update
-from lib.plans import AI_REQUESTS, FEATURES, PLANS, TRIAL_DAYS, TRIAL_PLAN, catalog, price_with_gst_paise
+from lib.plans import AI_REQUESTS, FEATURES, PLANS, TRIAL_DAYS, TRIAL_PLAN, catalog, gst_rate_pct, price_with_gst_paise
 from lib.razorpay import RazorpayGateway
 
 NOW = datetime(2026, 11, 12, 10, 0, tzinfo=timezone.utc)
+NO_GSTIN: dict = {}
+GSTIN = {'PLATFORM_GSTIN': '33ABCDE1234F1Z5'}
+NO_OFFER = {'LAUNCH_OFFER_ENDS': 'off'}  # the normal trial; the launch offer has its own tests
 iso = lambda dt: dt.isoformat()  # noqa: E731
 
 
@@ -24,12 +27,19 @@ def _trial(started_days_ago=0, autopay=None, status='trialing'):
 
 def test_catalog_prices_limits_and_features():
     assert [p['key'] for p in PLANS] == ['free', 'starter', 'professional', 'business']
-    assert price_with_gst_paise(299) == 35_282 and price_with_gst_paise(599) == 70_682 and price_with_gst_paise(1199) == 141_482 and price_with_gst_paise(0) == 0
+    # No GSTIN (today): no GST is charged, so the price is what a subscriber pays.
+    assert gst_rate_pct(NO_GSTIN) == 0 and gst_rate_pct({'PLATFORM_GSTIN': '  '}) == 0
+    assert [price_with_gst_paise(p, NO_GSTIN) for p in (0, 299, 599, 1199)] == [0, 29_900, 59_900, 119_900]
+    # Once registered, 18% GST is added.
+    assert gst_rate_pct(GSTIN) == 18
+    assert [price_with_gst_paise(p, GSTIN) for p in (0, 299, 599, 1199)] == [0, 35_282, 70_682, 141_482]
     assert AI_REQUESTS == {'free': 25, 'starter': 300, 'professional': 1000, 'business': 3000}
     assert TRIAL_PLAN == 'starter' and TRIAL_DAYS == 14
-    data = catalog()
+    data = catalog(env={**NO_GSTIN, **NO_OFFER})
     starter = next(p for p in data['plans'] if p['key'] == 'starter')
-    assert starter['trial_days'] == 14 and starter['price_with_gst_paise'] == 35_282
+    assert starter['trial_days'] == 14 and starter['price_with_gst_paise'] == 29_900 and data['gst_rate_pct'] == 0
+    registered = catalog(env={**GSTIN, **NO_OFFER})
+    assert registered['gst_rate_pct'] == 18 and next(p for p in registered['plans'] if p['key'] == 'starter')['price_with_gst_paise'] == 35_282
     assert 'AI Finance & Customer Managers' in starter['included'] and 'Sales analytics, forecasts & at-risk customers' not in starter['included']
     # Phase 8 shipped email reminders (Starter+) and the weekly summary (Professional+).
     assert 'Automatic payment reminder & thank-you emails' in starter['included'] and starter['coming_soon'] == []

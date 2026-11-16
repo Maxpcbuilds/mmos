@@ -46,7 +46,9 @@ export const PLAY_TOUR_EVENT = "maximumos:play-tour";
 /** The end card (logo and "Start free") starts here; the player shows its real buttons from this point. */
 export const FILM_END_CARD = 160.6;
 
-export function filmChapters({ whatsapp, trialDays }: Pick<FilmOptions, "whatsapp" | "trialDays">): FilmChapter[] {
+export function filmChapters({ whatsapp, trialDays, plans }: Pick<FilmOptions, "whatsapp" | "trialDays" | "plans">): FilmChapter[] {
+  const trialNames = plans.filter((p) => p.trialDays > 0).map((p) => p.name).join(" or ") || "Starter";
+  const trialLength = trialDays === 30 ? "1 month" : `${trialDays} days`;
   return [
     {
       id: "opening", at: 0, len: 15, label: "Opening",
@@ -135,7 +137,7 @@ export function filmChapters({ whatsapp, trialDays }: Pick<FilmOptions, "whatsap
     {
       id: "plans", at: 152, len: FILM_LENGTH - 152, label: "Plans",
       eyebrow: "Pricing", title: "Free to start. Fair prices in rupees.",
-      sub: `Try Starter free for ${trialDays} days, no card needed. Prices exclude 18% GST.`,
+      sub: `Try ${trialNames} free for ${trialLength}, no card needed. Cancel any time.`,
       facts: [],
     },
   ];

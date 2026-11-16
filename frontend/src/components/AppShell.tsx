@@ -5,7 +5,7 @@ import { prefetchPages } from "@/lib/pages";
 import { MotionConfig } from "motion/react";
 import type { MessageOut } from "@/lib/auth";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { PHASE_LABEL, useSubscription } from "@/lib/billing";
+import { PHASE_LABEL, trialPlansOf, usePlans, useSubscription } from "@/lib/billing";
 import {
   LayoutDashboard, Bot, Users, Wallet, BarChart3, Workflow, FileText, Settings, Search,
   PanelLeftClose, PanelLeftOpen, Menu, BookOpen, LogOut, MoreHorizontal, Loader2, MailWarning, Sparkles, LifeBuoy, Megaphone, ShieldAlert,
@@ -107,10 +107,12 @@ function SidebarFooter({ collapsed, prefix, onNavigate }: { collapsed: boolean; 
 function SidebarPlanCard({ onNavigate, prefix }: { onNavigate?: () => void; prefix: string }) {
   const { t } = useT();
   const sub = useSubscription().data;
+  const catalog = usePlans().data;
   if (!sub) return null;
+  const firstTrial = trialPlansOf(catalog)[0];
   const line = sub.phase === "trial"
     ? t("{days} left", { days: daysText(t, sub.trial_days_left ?? 0) }) + (sub.autopay_status === "authorized" ? ` · ${t("autopay on")}` : "")
-    : sub.phase === "free" ? (sub.can_start_trial ? t("Try Starter free for 14 days") : t("Upgrade any time"))
+    : sub.phase === "free" ? (!sub.can_start_trial ? t("Upgrade any time") : catalog?.launch_offer ? t("Launch offer: 1 month free") : firstTrial ? t("Try {plan} free for {n} days", { plan: firstTrial.name, n: firstTrial.trial_days }) : t("Upgrade any time"))
     : sub.phase === "active" && sub.next_charge_at ? t("Renews {date}", { date: formatDate(sub.next_charge_at) })
     : sub.phase === "complimentary" && sub.comp_until ? t("Free until {date}", { date: formatDate(sub.comp_until) })
     : t(PHASE_LABEL[sub.phase]);
