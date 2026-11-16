@@ -16,7 +16,7 @@ import { IntroFilm } from "@/components/intro/IntroFilm";
 import { FILM_LENGTH, PLAY_TOUR_EVENT, formatClock } from "@/components/intro/chapters";
 
 const navLinks = [
-  { href: "#tour", label: "Tour", id: "tour" },
+  { href: "#about", label: "About", id: "about" },
   { href: "#agents", label: "AI Workforce", id: "agents" },
   { href: "#features", label: "Features", id: "features" },
   { href: "#pricing", label: "Pricing", id: "pricing" },
@@ -136,13 +136,13 @@ function HeroSection() {
                 Log in
               </Link>
               <a
-                href="#tour"
+                href="#about"
                 onClick={() => window.dispatchEvent(new Event(PLAY_TOUR_EVENT))}
                 data-testid="hero-cta-tour"
                 className="inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-neutral-300 transition-colors hover:text-white"
               >
                 <span className="grid size-7 place-items-center rounded-full border border-mint-500/40 text-mint-300"><Play className="size-3 fill-current" /></span>
-                Watch the tour <span className="font-mono text-xs text-neutral-500">{formatClock(FILM_LENGTH)}</span>
+                About MAXIMUMOS <span className="font-mono text-xs text-neutral-500">{formatClock(FILM_LENGTH)}</span>
               </a>
             </div>
             <div style={{ animationDelay: "160ms" }} className="rise mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-neutral-800 pt-6">

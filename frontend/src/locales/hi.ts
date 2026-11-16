@@ -484,6 +484,11 @@ const dict: Dict = {
 
   // pages/app/Customers.tsx
   "Couldn't load customers.": "ग्राहक लोड नहीं हो सके।",
+  "All": "सभी",
+  "Lead": "लीड",
+  "Active Account": "सक्रिय अकाउंट",
+  "One-time Client": "एक-बार का ग्राहक",
+  "Inactive": "निष्क्रिय",
 
   // pages/app/Reports.tsx
   "Couldn't download the report. Please try again.": "रिपोर्ट डाउनलोड नहीं हो सकी। फिर से कोशिश करें।",

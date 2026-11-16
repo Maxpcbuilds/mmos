@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { Brain, IndianRupee, Users, LineChart, Workflow, FlaskConical, Clock } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
+import { SEGMENT_LABELS } from "@/lib/customers";
 import type { AgentKey, InvoiceStatus, Segment } from "@/lib/demo-data";
 
 /** The MAXIMUMOS mark: an M whose right side climbs, with a dot just past the high point (the latest point
@@ -93,8 +95,9 @@ const segStyles: Record<Segment, string> = {
   inactive: "bg-neutral-500/10 text-neutral-400 border-neutral-500/30",
 };
 export function SegmentBadge({ segment }: { segment: Segment }) {
+  const { t } = useT();
   return (
-    <span className={cn("inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize", segStyles[segment])}>{segment}</span>
+    <span className={cn("inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap", segStyles[segment])}>{t(SEGMENT_LABELS[segment])}</span>
   );
 }
 

@@ -406,7 +406,7 @@ function sales(s) {
 function risk(s) {
   const W = 1000, H = 600, { c, x } = mk(W, H, s); cardBody(x, W, H);
   head(x, W, { icon: "!", title: "Customers going quiet", sub: "AI Sales Analyst" });
-  const rows = [["Kavitha Stores", "Project", "₹18,000 overdue, oldest by 41 days", "High"], ["Anitha Raman", "Retainer", "No invoice in 64 days", "Medium"], ["Deepa Menon", "Lead", "Follow-up 12 days late", "Medium"]];
+  const rows = [["Kavitha Stores", "One-time Client", "₹18,000 overdue, oldest by 41 days", "High"], ["Anitha Raman", "Active Account", "No invoice in 64 days", "Medium"], ["Deepa Menon", "Lead", "Follow-up 12 days late", "Medium"]];
   rows.forEach(([name, type, why, level], i) => {
     const y = 168 + i * 108;
     well(x, 56, y, W - 112, 92, 20);

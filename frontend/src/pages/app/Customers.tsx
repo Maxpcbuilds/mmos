@@ -12,20 +12,20 @@ import { PageHeader, Panel, SegmentBadge } from "@/components/common";
 import { Field, SimpleSelect, indianStates, inputCls, stateName } from "@/components/fields";
 import { apiDelete, apiPost, apiPut } from "@/lib/api";
 import { errorMessage, useMe } from "@/lib/auth";
-import { CUSTOMERS_KEY, useCustomers } from "@/lib/customers";
+import { CUSTOMERS_KEY, SEGMENT_LABELS, useCustomers } from "@/lib/customers";
+import { msg, useT } from "@/lib/i18n";
 import type { CustomerIn, CustomerOut, NoteType, Segment } from "@/lib/customers";
 import { useInvoices } from "@/lib/finance";
 import { EMAIL_REGEX, GSTIN_REGEX, PHONE_REGEX, formatDate, formatINR, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const segments: { key: Segment | "all"; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "retainer", label: "Retainer" },
-  { key: "project", label: "Project" },
-  { key: "lead", label: "Lead" },
-  { key: "inactive", label: "Inactive" },
+  { key: "all", label: msg("All") },
+  { key: "lead", label: SEGMENT_LABELS.lead },
+  { key: "retainer", label: SEGMENT_LABELS.retainer },
+  { key: "project", label: SEGMENT_LABELS.project },
+  { key: "inactive", label: SEGMENT_LABELS.inactive },
 ];
-const segmentOptions = segments.slice(1).map((s) => ({ value: s.key, label: s.label }));
 const noteTypes: { value: NoteType; label: string }[] = [
   { value: "note", label: "Note" },
   { value: "call", label: "Call" },
@@ -61,6 +61,8 @@ const toBody = (f: FormState, whatsappOk: boolean): CustomerIn => ({
 
 function CustomerFormDialog({ open, onOpenChange, editing, onSaved }: { open: boolean; onOpenChange: (v: boolean) => void; editing: CustomerOut | null; onSaved: (c: CustomerOut) => void }) {
   const qc = useQueryClient();
+  const { t } = useT();
+  const segmentOptions = segments.slice(1).map((s) => ({ value: s.key, label: t(s.label) }));
   const [f, setF] = useState<FormState>(emptyForm);
   const [whatsappOk, setWhatsappOk] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -319,6 +321,7 @@ export default function Customers() {
   const { data, isPending, isError, error, refetch } = useCustomers();
   const customers = useMemo(() => data ?? [], [data]);
   const [seg, setSeg] = useState<Segment | "all">("all");
+  const { t } = useT();
   // `?customer=<id>` (from Analytics / Overview "needs attention") opens that customer directly;
   // `?q=<text>` comes from the search box in the top bar.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -370,7 +373,7 @@ export default function Customers() {
                 data-active={seg === s.key}
                 className={cn("whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-200", seg === s.key ? "bg-neutral-800 text-mint-300" : "text-neutral-400 hover:text-neutral-100")}
               >
-                {s.label} <span className="ml-1 text-neutral-500">{counts[s.key] ?? 0}</span>
+                {t(s.label)} <span className="ml-1 text-neutral-500">{counts[s.key] ?? 0}</span>
               </button>
             ))}
           </div>

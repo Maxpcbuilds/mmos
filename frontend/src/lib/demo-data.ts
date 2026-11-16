@@ -413,7 +413,7 @@ export { agents } from "./agents";
 
 export const recommendations: Recommendation[] = [
   { id: "rec_1", agent: "finance", title: "Collect ₹2,15,940 overdue from 3 clients", detail: "Pixel Kart D2C accounts for half. A call today has the highest chance of recovery.", impact: "Cash flow" },
-  { id: "rec_2", agent: "sales", title: "Performance marketing grew 18% this quarter", detail: "Consider packaging it as a fixed monthly retainer for the 2 project clients.", impact: "Revenue" },
+  { id: "rec_2", agent: "sales", title: "Performance marketing grew 18% this quarter", detail: "Consider packaging it as a fixed monthly retainer for the 2 one-time clients.", impact: "Revenue" },
   { id: "rec_3", agent: "customer", title: "2 new leads waiting on a proposal", detail: "BrightPath Academy and Nova Fitness last heard from you 1–2 days ago.", impact: "Pipeline" },
 ];
 

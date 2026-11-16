@@ -2,8 +2,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "./api";
 import { useMe } from './auth';
+import { msg } from "./i18n";
 
 export type Segment = "retainer" | "project" | "lead" | "inactive";
+/** What each segment is called on screen. The stored values (retainer, project, lead, inactive) never change. */
+export const SEGMENT_LABELS: Record<Segment, string> = {
+  lead: msg("Lead"),
+  retainer: msg("Active Account"),
+  project: msg("One-time Client"),
+  inactive: msg("Inactive"),
+};
 export type NoteType = "call" | "email" | "meeting" | "note";
 
 export interface CustomerNote {

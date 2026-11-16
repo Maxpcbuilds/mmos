@@ -13,6 +13,9 @@ from zoneinfo import ZoneInfo
 
 from lib.receivables import balance_paise, format_inr, resolved_status
 
+# What each customer segment is called on screen, in reports and to the AI. The stored values never change.
+SEGMENT_LABELS = {'lead': 'Lead', 'retainer': 'Active Account', 'project': 'One-time Client', 'inactive': 'Inactive'}
+
 IST = ZoneInfo('Asia/Kolkata')
 ACTIVE_CUSTOMER_DAYS = 90
 
@@ -309,7 +312,7 @@ def at_risk(customers: list[dict], invoices: list[dict], today: date, limit: int
         age = (today - created).days if created else 0
         if segment == 'retainer':
             if days_since is None and age > 45:
-                reasons.append('Retainer client has never been invoiced')
+                reasons.append('Active account has never been invoiced')
             elif days_since is not None and days_since > 45:
                 reasons.append(f'No invoice in {days_since} days')
                 high = high or days_since > 90

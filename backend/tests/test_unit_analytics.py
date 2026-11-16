@@ -98,7 +98,7 @@ def test_at_risk_rules():
     assert by_name['Acme']['risk'] == 'medium' and by_name['Acme']['reasons'] == ['₹500.00 overdue, oldest by 12 days'] and by_name['Acme']['overdue_paise'] == 50_000
     assert by_name['Chai Co']['reasons'] == ['Follow-up overdue by 11 days']
     assert by_name['Dhruv Lead']['reasons'] == ['Lead going cold — no upcoming follow-up']
-    assert by_name['Ekam Retail']['reasons'] == ['Retainer client has never been invoiced']
+    assert by_name['Ekam Retail']['reasons'] == ['Active account has never been invoiced']
     assert 'Zed Old' not in by_name  # inactive customers are never flagged
 
 

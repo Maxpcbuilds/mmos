@@ -125,7 +125,7 @@ export function IntroFilm() {
         setStatus("error");
         setMessage((error as { code?: string }).code === "webgl"
           ? "This browser couldn't start 3D graphics. Try Chrome or Edge with hardware acceleration on. The chapters list has the same information."
-          : "The tour couldn't load. Check your connection and press play again.");
+          : "The video couldn't load. Check your connection and press play again.");
         return null;
       } finally {
         loadingRef.current = null;
@@ -284,11 +284,11 @@ export function IntroFilm() {
   const playing = status === "playing";
 
   return (
-    <section id="tour" className="border-t border-neutral-800/70 py-20 lg:py-28" data-testid="landing-tour">
+    <section id="about" className="border-t border-neutral-800/70 py-20 lg:py-28" data-testid="landing-tour">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
-            <p className="eyebrow mb-3">The tour</p>
+            <p className="eyebrow mb-3">About MAXIMUMOS</p>
             <h2 className="text-3xl font-semibold tracking-tight text-neutral-50 sm:text-4xl">A day on Market Street</h2>
             <p className="mt-4 text-neutral-400">Walk down a market street at dusk and see what MAXIMUMOS does for each shop on it: leads, GST invoices, UPI payments, reminders, cash, sales, the AI assistant, reports, your team and your phone.</p>
           </div>
@@ -301,7 +301,7 @@ export function IntroFilm() {
             className="mxf-stage overflow-hidden rounded-2xl border border-white/[0.07] bg-[#050606] outline-none focus-visible:ring-2 focus-visible:ring-mint-400/70"
             tabIndex={0}
             role="region"
-            aria-label="MAXIMUMOS tour film. It plays by itself when it comes into view. Space plays or pauses, arrow keys skip five seconds."
+            aria-label="About MAXIMUMOS, a short video. It plays by itself when it comes into view. Space plays or pauses, arrow keys skip five seconds."
             onKeyDown={onStageKey}
             onPointerEnter={prefetchEngine}
             onFocus={prefetchEngine}
@@ -319,7 +319,7 @@ export function IntroFilm() {
 
               {status === "loading" && (
                 <p className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-canvas/75 px-3 py-1.5 text-xs text-neutral-300" role="status" data-testid="tour-loading">
-                  <Loader2 className="size-3.5 animate-spin text-mint-300" /> Loading the tour…
+                  <Loader2 className="size-3.5 animate-spin text-mint-300" /> Loading the video…
                 </p>
               )}
               {status === "error" && (
@@ -358,7 +358,7 @@ export function IntroFilm() {
                 ref={sliderRef}
                 role="slider"
                 tabIndex={0}
-                aria-label="Position in the tour"
+                aria-label="Position in the video"
                 aria-valuemin={0}
                 aria-valuemax={FILM_LENGTH}
                 aria-valuenow={0}
@@ -416,7 +416,7 @@ export function IntroFilm() {
             </div>
           </div>
         </div>
-        {reducedMotion && <p className="mt-4 text-xs text-neutral-500">Your device asks for less motion. The tour moves a lot, so it doesn't play by itself: press play when you're ready, or read the chapter list, which has the same information.</p>}
+        {reducedMotion && <p className="mt-4 text-xs text-neutral-500">Your device asks for less motion. The video moves a lot, so it doesn't play by itself: press play when you're ready, or read the chapter list, which has the same information.</p>}
       </div>
     </section>
   );

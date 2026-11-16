@@ -17,6 +17,7 @@ import io
 from collections import defaultdict
 from datetime import date, timedelta
 
+from lib.analytics import SEGMENT_LABELS
 from lib.receivables import balance_paise, days_overdue, resolved_status
 
 PERIOD_KEYS = ('this_month', 'last_month', 'this_quarter', 'last_quarter', 'this_fy', 'last_fy', 'custom')
@@ -251,7 +252,6 @@ def sales(invoices: list[dict], period: dict, today: date) -> dict:
     ], ['Items are grouped by the description written on invoice lines.'] + (['Showing the top 50 items and customers.'] if max(len(item_rows), len(customer_rows)) > 50 else []))
 
 
-SEGMENT_LABELS = {'lead': 'Leads', 'project': 'Project clients', 'retainer': 'Retainer clients', 'inactive': 'Inactive'}
 
 
 def customers_report(customers: list[dict], invoices: list[dict], period: dict, today: date) -> dict:

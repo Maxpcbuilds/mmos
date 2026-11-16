@@ -13,6 +13,12 @@ from lib.db import db
 from lib.languages import reply_rules
 from lib.receivables import balance_paise, format_date, format_inr, reminder_candidates, resolved_status, summarise, today_ist
 
+
+def _segment(key: str) -> str:
+    """A customer's segment as the owner sees it in the app (Active Account, not 'retainer')."""
+    return analytics.SEGMENT_LABELS.get(key, key).lower()
+
+
 ALL_ROLES = frozenset({'owner', 'admin', 'staff', 'accountant'})
 FINANCE_ROLES = frozenset({'owner', 'admin', 'accountant'})
 CRM_ROLES = frozenset({'owner', 'admin', 'staff'})
@@ -200,7 +206,7 @@ def _at_risk_facts(customers: list[dict], invoices: list[dict], today: date) -> 
     rows = analytics.at_risk(customers, invoices, today, limit=6)
     if not rows:
         return ['No customers match the at-risk rules right now.']
-    return [f'{row["name"]} ({row["segment"]}, {row["risk"]} risk): ' + '; '.join(row['reasons']) for row in rows]
+    return [f'{row["name"]} ({_segment(row["segment"])}, {row["risk"]} risk): ' + '; '.join(row['reasons']) for row in rows]
 
 
 def _customer_facts(customers: list[dict], today: date) -> list[str]:
@@ -211,7 +217,7 @@ def _customer_facts(customers: list[dict], today: date) -> list[str]:
     recent = sum(1 for customer in customers if customer.get('created_at', '')[:10] >= recent_cutoff)
     sources = Counter((customer.get('source') or '').strip() or 'Not recorded' for customer in customers)
     return [
-        f'Total customers: {len(customers)} ({segments["retainer"]} retainer, {segments["project"]} project, {segments["lead"]} lead, {segments["inactive"]} inactive)',
+        f'Total customers: {len(customers)} ({segments["retainer"]} active account, {segments["project"]} one-time client, {segments["lead"]} lead, {segments["inactive"]} inactive)',
         f'Added in the last 30 days: {recent}',
         'Lead sources: ' + '; '.join(f'{name} {count}' for name, count in sources.most_common(5)),
     ]
@@ -229,7 +235,7 @@ def _followup_facts(customers: list[dict], today: date) -> list[str]:
     for customer in due[:8]:
         days = (today - date.fromisoformat(customer['next_follow_up'])).days
         when = 'today' if days == 0 else (f'overdue by {_plural(days, "day")}' if days > 0 else f'in {_plural(-days, "day")}')
-        facts.append(f'{customer["name"]} ({customer["segment"]}) — follow-up {format_date(customer["next_follow_up"])}, {when}')
+        facts.append(f'{customer["name"]} ({_segment(customer["segment"])}) — follow-up {format_date(customer["next_follow_up"])}, {when}')
     if len(due) > 8:
         facts.append(f'…and {_plural(len(due) - 8, "more follow-up")}')
     return facts

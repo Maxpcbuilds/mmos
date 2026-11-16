@@ -65,7 +65,7 @@ export function filmChapters({ whatsapp, trialDays }: Pick<FilmOptions, "whatsap
       shop: { name: "Nova Fitness", sub: "Gym and yoga", side: -1, z: 14 },
       eyebrow: "Nova Fitness · Customers & leads", title: "Never miss a lead.",
       sub: "Every enquiry gets a source, a type and a follow-up date, so nobody is forgotten.",
-      facts: ["Calls, emails, meetings and notes in one history", "Follow-ups due today show up in your bell", "Retainer, project, lead and inactive, kept apart"],
+      facts: ["Calls, emails, meetings and notes in one history", "Follow-ups due today show up in your bell", "Leads, active accounts and one-time clients, kept apart"],
     },
     {
       id: "invoices", at: 40, len: 13, label: "GST invoices", agent: "finance",
