@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Panel, PanelTitle } from "@/components/common";
 import { PlanComparison, trialBadge } from "@/components/billing/Plans";
 import { ChoicePills, SummaryCard, SummaryChips, SummaryList, SummaryRows, SummaryTotal } from "@/components/flow";
-import { trialAiRequests, trialPlansOf } from "@/lib/billing";
 import type { Catalog, PaidPlanKey, PlanKey, PlanLimits, PlanOut, SubscriptionOut } from "@/lib/billing";
 import { formatDate, formatINR } from "@/lib/format";
 import { msg, useT } from "@/lib/i18n";
@@ -28,14 +27,14 @@ type Action = { label: string; run?: () => void; disabled?: boolean; note: strin
 
 export function PlanPicker({ catalog, sub, busy, onStartTrial, onAutopay, onChange }: {
   catalog: Catalog; sub: SubscriptionOut; busy: boolean;
-  onStartTrial: (plan: PaidPlanKey) => void; onAutopay: (plan: PaidPlanKey) => void; onChange: (plan: PaidPlanKey) => void;
+  onStartTrial: () => void; onAutopay: (plan: PaidPlanKey) => void; onChange: (plan: PaidPlanKey) => void;
 }) {
   const { t } = useT();
-  const trials = trialPlansOf(catalog);
-  const trialPlan = trials.find((p) => p.popular) ?? trials[0];
+  const popular = catalog.plans.find((p) => p.popular)?.key ?? catalog.trial_plan;
+  // On Free: the trial plan if the trial can still start, else the plan being paid for, else the popular plan.
   const initial: PlanKey = sub.phase === "trial" && sub.trial_plan ? sub.trial_plan
-    : sub.phase === "free" ? (sub.can_start_trial && trialPlan ? trialPlan.key : catalog.plans.find((p) => p.popular)?.key ?? "starter")
-    : sub.plan;
+    : sub.plan !== "free" ? sub.plan
+    : sub.can_start_trial ? catalog.trial_plan : sub.autopay_plan ?? popular;
   const [selected, setSelected] = useState<PlanKey>(initial);
   const plan = catalog.plans.find((p) => p.key === selected) ?? catalog.plans[0];
   const index = catalog.plans.indexOf(plan);
@@ -54,14 +53,16 @@ export function PlanPicker({ catalog, sub, busy, onStartTrial, onAutopay, onChan
       return { label: t("Your current plan"), disabled: true, note: sub.next_charge_at ? t("Renews on {date} via autopay.", { date: formatDate(sub.next_charge_at) }) : t("This is the plan you're on.") };
     }
     if (p.key === "free") {
-      return { label: t("Free plan"), disabled: true, note: paidNow ? t("To move to Free, cancel your plan in the card above — you keep it until the period ends.") : t("Free forever. Nothing to set up.") };
+      return {
+        label: t("Free plan"), disabled: true,
+        note: paidNow ? t("To move to Free, cancel your plan in the card above — you keep it until the period ends.")
+          : sub.phase === "trial" ? t("Your trial moves to Free on its own when it ends, unless autopay is on.") : t("Free forever. Nothing to set up."),
+      };
     }
     if (p.trial_days > 0 && sub.can_start_trial) {
-      const ai = trialAiRequests(catalog, p);
       return {
-        label: p.trial_days === 30 ? t("Try {plan} free for 1 month", { plan: p.name }) : t("Start {n}-day free trial", { n: p.trial_days }), run: () => onStartTrial(p.key as PaidPlanKey), disabled: busy,
-        note: t("Free for {n} days — no card needed. Afterwards keep it for {price}/month with autopay, or do nothing and stay on Free.", { n: p.trial_days, price: formatINR(p.price_with_gst_paise) })
-          + (ai < p.limits.ai_requests_per_month ? ` ${t("The free trial includes {n} AI requests; {plan} gives {full} a month once you pay.", { n: ai.toLocaleString("en-IN"), plan: p.name, full: p.limits.ai_requests_per_month.toLocaleString("en-IN") })}` : ""),
+        label: t("Start {n}-day free trial", { n: p.trial_days }), run: onStartTrial, disabled: busy,
+        note: t("Free for {n} days — no card needed. Afterwards keep it for {price}/month with autopay, or do nothing and stay on Free.", { n: p.trial_days, price: formatINR(p.price_with_gst_paise) }),
       };
     }
     if (paidNow) {

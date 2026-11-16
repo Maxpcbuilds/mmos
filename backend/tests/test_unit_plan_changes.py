@@ -19,8 +19,13 @@ def test_limits_allow_until_full_and_name_the_next_plan():
     assert limit_block('free', 'customers', 24) is None
     reason = limit_block('free', 'customers', 25)
     assert '25 customers' in reason and 'Upgrade to Starter' in reason
-    assert limit_block('starter', 'customers', 10_000) is not None
-    assert limit_block('professional', 'customers', 10_000) is None  # unlimited
+    assert limit_block('starter', 'customers', 199) is None
+    reason = limit_block('starter', 'customers', 200)
+    assert '200 customers' in reason and 'Upgrade to Professional' in reason
+    assert limit_block('professional', 'customers', 799) is None
+    reason = limit_block('professional', 'customers', 800)
+    assert '800 customers' in reason and 'Upgrade to Business' in reason
+    assert limit_block('business', 'customers', 10_000) is None  # unlimited
     assert 'Upgrade' not in limit_block('business', 'users', 15)  # nothing bigger to offer
     assert limit_block('starter', 'users', 2, adding=0) is None  # re-inviting the same person
     assert next_plan_with_more('free', 'invoices_per_month') == 'starter'

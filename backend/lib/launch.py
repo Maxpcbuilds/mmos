@@ -110,6 +110,11 @@ async def checklist(now: datetime | None = None, env=os.environ) -> dict:
     items.append(_item('mfa_key', 'Security', 'Separate key for admin authenticator secrets (ADMIN_MFA_KEY)', 'done' if env.get('ADMIN_MFA_KEY') else 'recommended',
                        'Set.' if env.get('ADMIN_MFA_KEY') else 'Not set: derived from JWT_SECRET instead.',
                        '' if env.get('ADMIN_MFA_KEY') else 'Set ADMIN_MFA_KEY to a long random string before admins enrol (setting it later means re-enrolling).'))
+    own_keys = [name for name in ('USER_MFA_KEY', 'WHATSAPP_TOKEN_KEY') if not (env.get(name) or '').strip()]
+    items.append(_item('secret_keys', 'Security', "Separate keys for owners' two-step sign-in and WhatsApp tokens", 'recommended' if own_keys else 'done',
+                       ('Not set: ' + ', '.join(own_keys) + ' (derived from JWT_SECRET instead).') if own_keys else 'Both are set.',
+                       ('Set each to its own long random string before launch. Setting them later means owners re-enrol two-step sign-in '
+                        'and reconnect WhatsApp.') if own_keys else ''))
     supers = await db.platform_admins.count_documents({'role': 'super_admin', 'active': True, 'mfa_enabled': True})
     items.append(_item('admins', 'Security', 'A super admin with an authenticator', 'done' if supers else 'todo',
                        f'{supers} super admin(s) with two-step sign-in.' if supers else 'No super admin has finished authenticator setup.',

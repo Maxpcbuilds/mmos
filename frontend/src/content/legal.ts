@@ -106,7 +106,7 @@ const terms: LegalDoc = {
     ]] },
     { heading: "Plans, trial and billing", blocks: [[
       "Plans, prices and limits are shown on our pricing page. Prices are per month. We are not registered for GST, so no GST is added to your bill. If that changes, the new amount is shown before you pay.",
-      "The free trial needs no card: 14 days of the Starter plan, or one month of Starter or Professional while our launch offer runs (its end date is on the pricing page; the Business plan is not included). Each business and each person can have one free trial. During a trial you get up to 300 AI requests a month. If you do not set up a payment before the trial ends, your business moves to the Free plan; nothing is deleted.",
+      "Every new business starts with a 14-day free trial of the Starter plan, and no card is needed. Each business and each person can have one free trial. If you do not set up a payment before the trial ends, your business moves to the Free plan (₹0) with its smaller limits; nothing is charged and nothing is deleted.",
       "Paid plans renew every month through the autopay (UPI AutoPay or card mandate) you approve with Razorpay, until you cancel.",
       "If a renewal payment fails we keep your plan for 7 days while you fix it; after that your business moves to the Free plan.",
       "Going over a plan's limits never deletes anything: adding more pauses until you upgrade or remove items.",
@@ -156,7 +156,7 @@ const refunds: LegalDoc = {
   title: "Refund & Cancellation Policy",
   intro: "How trials, cancellations, plan changes and refunds work for {{brand}} subscriptions sold by {{legal_name}}.",
   sections: [
-    { heading: "Free trial", blocks: ["The free trial (14 days of Starter, or one month of Starter or Professional during our launch offer) needs no card. You are never charged for it."] },
+    { heading: "Free trial", blocks: ["Every new business gets a 14-day free trial of the Starter plan. It needs no card and you are never charged for it. If you do not choose a paid plan when it ends, your business moves to the Free plan; nothing is deleted."] },
     { heading: "Cancelling", blocks: [[
       "Cancel any time in Settings → Plan & billing. Autopay stops at once; no further payments are taken.",
       "You keep your paid plan until the end of the month you have paid for, then move to the Free plan. Your data stays.",

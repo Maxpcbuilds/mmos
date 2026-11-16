@@ -12,7 +12,6 @@ from lib.razorpay import RazorpayGateway
 NOW = datetime(2026, 11, 12, 10, 0, tzinfo=timezone.utc)
 NO_GSTIN: dict = {}
 GSTIN = {'PLATFORM_GSTIN': '33ABCDE1234F1Z5'}
-NO_OFFER = {'LAUNCH_OFFER_ENDS': 'off'}  # the normal trial; the launch offer has its own tests
 iso = lambda dt: dt.isoformat()  # noqa: E731
 
 
@@ -35,10 +34,15 @@ def test_catalog_prices_limits_and_features():
     assert [price_with_gst_paise(p, GSTIN) for p in (0, 299, 599, 1199)] == [0, 35_282, 70_682, 141_482]
     assert AI_REQUESTS == {'free': 25, 'starter': 300, 'professional': 1000, 'business': 3000}
     assert TRIAL_PLAN == 'starter' and TRIAL_DAYS == 14
-    data = catalog(env={**NO_GSTIN, **NO_OFFER})
+    data = catalog(env=NO_GSTIN)
+    assert [p['key'] for p in data['plans']] == ['free', 'starter', 'professional', 'business']
+    assert [p['limits']['customers'] for p in data['plans']] == [25, 200, 800, None]
+    free = data['plans'][0]
+    assert free['price_inr'] == 0 and free['trial_days'] == 0 and free['limits']['invoices_per_month'] == 10
+    assert data['trial_plan'] == 'starter' and data['trial_days'] == 14 and 'launch_offer' not in data
     starter = next(p for p in data['plans'] if p['key'] == 'starter')
     assert starter['trial_days'] == 14 and starter['price_with_gst_paise'] == 29_900 and data['gst_rate_pct'] == 0
-    registered = catalog(env={**GSTIN, **NO_OFFER})
+    registered = catalog(env=GSTIN)
     assert registered['gst_rate_pct'] == 18 and next(p for p in registered['plans'] if p['key'] == 'starter')['price_with_gst_paise'] == 35_282
     assert 'AI Finance & Customer Managers' in starter['included'] and 'Sales analytics, forecasts & at-risk customers' not in starter['included']
     # Phase 8 shipped email reminders (Starter+) and the weekly summary (Professional+).

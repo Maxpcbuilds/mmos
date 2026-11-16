@@ -1,4 +1,4 @@
-"""Plans, the free trial (and launch offer), autopay (Razorpay Subscriptions) and verified payment webhooks.
+"""Plans, the 14-day Starter trial, autopay (Razorpay Subscriptions) and verified payment webhooks.
 
 Only the owner manages billing. Payment state changes only through a verified checkout signature
 (mandate authorised), a signature-verified webhook (charged, failed, cancelled) or Razorpay's own API
@@ -17,11 +17,11 @@ from lib import billing_flow, billing_tasks, entitlements, payments, platform_bi
 from lib.audit import audit
 from lib.billing import SWITCH_OPEN, change_blocker, history_entry, resolve, switch_kind, trial_blocker, trial_document, trial_label, unused_refund_paise
 from lib.db import db, transaction
-from lib.plans import PAID_PLANS, PLANS, catalog, gst_rate_pct, limits_for, plan, price_with_gst_paise, trial_terms
+from lib.plans import PAID_PLANS, PLANS, TRIAL_PLAN, catalog, gst_rate_pct, plan, price_with_gst_paise
 from lib.receivables import format_date, format_inr
 from lib.security import digest, get_current_user
 from lib.tenancy import manage_billing, require_roles
-from models.billing import BillOut, BillSummary, CatalogOut, ChangePreviewOut, CheckoutIn, CheckoutOut, CheckoutVerifyIn, SubscriptionOut, TrialIn
+from models.billing import BillOut, BillSummary, CatalogOut, ChangePreviewOut, CheckoutIn, CheckoutOut, CheckoutVerifyIn, SubscriptionOut
 
 router = APIRouter(prefix='/billing', tags=['billing'])
 HISTORY_LIMIT = 50
@@ -60,8 +60,8 @@ async def subscription_out(user: dict) -> dict:
     current = plan(state['plan'])
     charge_plan = state['autopay_plan'] if state['next_charge_at'] and state['autopay_plan'] else (state['plan'] if state['phase'] == 'active' else None)
     return {
-        **state, 'plan_name': current['name'], 'limits': limits_for(state['plan'], state['phase']), 'can_manage': is_owner,
-        'features': entitlements.features(state['plan']), 'usage': await entitlements.usage_snapshot(user['org_id'], state['plan'], state['phase']),
+        **state, 'plan_name': current['name'], 'limits': current['limits'], 'can_manage': is_owner,
+        'features': entitlements.features(state['plan']), 'usage': await entitlements.usage_snapshot(user['org_id'], state['plan']),
         'can_change_plan': is_owner and state['phase'] in ('active', 'cancelled') and not (state['switch'] and state['switch']['status'] in SWITCH_OPEN),
         'can_start_trial': is_owner and blocker is None, 'trial_blocker': blocker,
         'next_charge_paise': price_with_gst_paise(plan(charge_plan)['price_inr']) if charge_plan and state['next_charge_at'] else None,
@@ -82,18 +82,14 @@ async def get_subscription(user: dict = Depends(get_current_user)):
 
 
 @router.post('/trial', response_model=SubscriptionOut, status_code=201)
-async def start_trial(body: TrialIn | None = None, user: dict = Depends(manage_billing)):
+async def start_trial(user: dict = Depends(manage_billing)):
+    """For a Free business that never had a trial (new businesses start theirs automatically)."""
     now = _now()
-    terms = trial_terms(now=now)
-    plan_key = (body.plan if body else None) or terms['plans'][0]
-    if plan_key not in terms['plans']:
-        offered = ' or '.join(plan(key)['name'] for key in terms['plans'])
-        raise HTTPException(409, f"{plan(plan_key)['name']} has no free trial. You can try {offered} free.")
     sub = await _subscription(user['org_id'])
     blocker = trial_blocker(sub, now, await _user_already_trialled(user['id'], user['org_id']))
     if blocker:
         raise HTTPException(409, blocker)
-    trial = trial_document(user['id'], now, plan_key, terms['days'], offer='launch' if terms['offer'] else None)
+    trial = trial_document(user['id'], now)
 
     async def start(session):
         result = await db.subscriptions.update_one(
@@ -103,7 +99,7 @@ async def start_trial(body: TrialIn | None = None, user: dict = Depends(manage_b
         )
         if not result.modified_count:
             raise HTTPException(409, 'This business has already used its free trial.')
-        await audit(user['org_id'], user['id'], 'billing.trial_started', f'{plan(plan_key)["name"]} until {format_date(trial["ends_at"])}', session=session)
+        await audit(user['org_id'], user['id'], 'billing.trial_started', f'{plan(TRIAL_PLAN)["name"]} until {format_date(trial["ends_at"])}', session=session)
 
     await transaction(start)
     return await subscription_out(user)

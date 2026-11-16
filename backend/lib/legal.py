@@ -20,7 +20,7 @@ version the person agreed to.
 
 import os
 
-LEGAL_VERSION = '2026-11-16'  # no GST on plans; the launch offer's free month
+LEGAL_VERSION = '2026-11-16'  # no GST on plans; 14-day Starter trial at sign-up, then Free (₹0)
 EFFECTIVE_DATE = '16 November 2026'
 
 DEFAULT_LEGAL_NAME = 'MAXIMUMLABS'

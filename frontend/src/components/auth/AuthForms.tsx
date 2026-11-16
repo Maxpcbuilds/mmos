@@ -1,12 +1,11 @@
 import { useState } from "react";
 import type { FormEventHandler } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, AlertCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, AlertCircle, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, businessTypes, inputCls } from "@/components/fields";
 import { ChoicePills, Question, SummaryCard, SummaryChips, SummaryList, SummaryRows, SummaryTotal } from "@/components/flow";
-import { trialAiRequests, trialPlansOf } from "@/lib/billing";
 import type { Catalog, PlanOut } from "@/lib/billing";
 import { trialBadge } from "@/components/billing/Plans";
 import type { MfaCodeIn } from "@/lib/auth";
@@ -23,7 +22,7 @@ export type AuthFormState = {
   password: string;
   confirm: string;
   terms: boolean;
-  /** "free", or the trial plan's key: the only plans that change anything at sign-up. */
+  /** Always the trial plan: every new business starts the 14-day Starter trial. */
   plan: string;
 };
 
@@ -36,7 +35,7 @@ export const EMPTY_AUTH_FORM: AuthFormState = {
   password: "",
   confirm: "",
   terms: false,
-  plan: "free",
+  plan: "starter",
 };
 
 type SetField = (key: keyof AuthFormState) => (value: string | boolean) => void;
@@ -150,16 +149,12 @@ function StrengthMeter({ password }: { password: string }) {
   );
 }
 
-/** Sign-up in two short steps: the business (name, type, plan, GSTIN), then the login. */
+/** Sign-up in two short steps: the business (name, type, GSTIN), then the login. The 14-day trial starts on its own. */
 export function RegisterForm({ form, errors, set, onSubmit, pending, serverError, step, onBack, catalog, interestPlan }: FormProps & {
   step: 1 | 2; onBack: () => void; catalog: Catalog | undefined; interestPlan: PlanOut | undefined;
 }) {
   const { t, tx } = useT();
-  const trials = trialPlansOf(catalog);
-  const planOptions = [
-    { value: "free", label: "Free", hint: `₹0 · ${t("free forever")}` },
-    ...trials.map((p) => ({ value: p.key, label: t("{plan} trial", { plan: p.name }), hint: p.trial_days === 30 ? t("1 month free · no card") : t("{n} days free · no card", { n: p.trial_days }) })),
-  ];
+  const trial = catalog?.plans.find((p) => p.key === catalog.trial_plan);
   const typeOptions = businessTypes.map((o) => ({ ...o, label: t(o.label) }));
   return (
     <form onSubmit={onSubmit} noValidate className="mt-8 flex flex-col gap-7" data-testid="register-form">
@@ -171,12 +166,18 @@ export function RegisterForm({ form, errors, set, onSubmit, pending, serverError
           <Question title={t("What kind of business is it?")} error={errors.type}>
             <ChoicePills value={form.type} onChange={(value) => set("type")(value)} options={typeOptions} testId="register-type-select" label={t("Business type")} invalid={!!errors.type} />
           </Question>
-          <Question title={t("How do you want to start?")} hint={t("You can change plan any time from Settings → Plan & billing.")}>
-            <ChoicePills value={form.plan} onChange={(value) => set("plan")(value)} options={planOptions} testId="register-plan" label={t("Plan")} />
-            {interestPlan && interestPlan.key !== "free" && !interestPlan.trial_days && (
-              <p className="text-xs text-neutral-400" data-testid="registration-free-plan-note">{t("You picked {plan} on the pricing page: start here, then upgrade from Settings → Plan & billing.", { plan: interestPlan.name })}</p>
+          <div className="rounded-xl border border-mint-500/25 bg-mint-500/[0.06] px-4 py-3" data-testid="register-trial">
+            <p className="flex items-center gap-2 text-sm font-medium text-neutral-100"><Gift className="size-4 text-mint-300" />
+              {t("Your {n}-day free trial of {plan} starts today", { n: catalog?.trial_days ?? 14, plan: trial?.name ?? "Starter" })}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-neutral-400">{t("No card needed. When it ends you move to the Free plan (₹0) unless you choose a paid plan.")}</p>
+            {interestPlan?.key === "free" && (
+              <p className="mt-1 text-xs leading-relaxed text-neutral-300" data-testid="registration-interest-note">{t("You picked Free. You get the {plan} trial first, then move to Free on its own.", { plan: trial?.name ?? "Starter" })}</p>
             )}
-          </Question>
+            {interestPlan && interestPlan.key !== "free" && interestPlan.key !== catalog?.trial_plan && (
+              <p className="mt-1 text-xs leading-relaxed text-neutral-300" data-testid="registration-interest-note">{t("You picked {plan} on the pricing page. Start with the free trial, then switch to {plan} from Settings → Plan & billing.", { plan: interestPlan.name })}</p>
+            )}
+          </div>
           <Field label={t("GSTIN (optional)")} htmlFor="gstin" error={errors.gstin} hint={t("Add it to put GST on your invoices. You can add it later in Settings.")}>
             <input id="gstin" value={form.gstin} onChange={(e) => set("gstin")(e.target.value.toUpperCase())} maxLength={15} aria-invalid={!!errors.gstin} data-testid="register-gstin-input" className={cn(inputCls, "font-mono tracking-wider")} placeholder="29ABCPN1234F1Z5" />
           </Field>
@@ -227,18 +228,16 @@ const typeLabel = (value: string) => businessTypes.find((type) => type.value ===
 /** The light card beside sign-up: the plan they're starting on, what it includes, and what it costs today (₹0). */
 export function SignupSummary({ form, catalog }: { form: AuthFormState; catalog: Catalog | undefined }) {
   const { t } = useT();
-  const plan = catalog?.plans.find((p) => p.key === form.plan) ?? catalog?.plans.find((p) => p.key === "free");
+  const plan = catalog?.plans.find((p) => p.key === catalog.trial_plan);
   if (!plan) return <SummaryCard title="MAXIMUMOS" testId="signup-summary"><p className="mt-3 text-sm text-neutral-600">{t("Loading plans…")}</p></SummaryCard>;
-  const trial = plan.trial_days > 0;
-  const ai = trial ? trialAiRequests(catalog, plan) : plan.limits.ai_requests_per_month;
   const limit = (value: number | null, perMonth = false) => (value == null ? t("Unlimited") : perMonth ? t("{n} / month", { n: value.toLocaleString("en-IN") }) : value.toLocaleString("en-IN"));
   const type = typeLabel(form.type);
   return (
     <SummaryCard
       testId="signup-summary"
-      eyebrow={<span className="inline-flex rounded-full bg-mint-600/10 px-2.5 py-1 text-[11px] font-semibold text-mint-800">{trial ? trialBadge(t, plan.trial_days) : t("Free forever")}</span>}
+      eyebrow={<span className="inline-flex rounded-full bg-mint-600/10 px-2.5 py-1 text-[11px] font-semibold text-mint-800">{trialBadge(t, plan.trial_days)}</span>}
       title="MAXIMUMOS"
-      accent={trial ? t("{plan} trial", { plan: plan.name }) : plan.name}
+      accent={t("{plan} trial", { plan: plan.name })}
     >
       <p className="mt-1 text-sm text-neutral-600">{t(plan.tagline)}</p>
       <SummaryList items={plan.included.slice(0, 5).map((item) => t(item))} testId="signup-summary-included" />
@@ -247,16 +246,13 @@ export function SignupSummary({ form, catalog }: { form: AuthFormState; catalog:
         { label: t("Team members"), value: limit(plan.limits.users) },
         { label: t("Customers"), value: limit(plan.limits.customers) },
         { label: t("Invoices"), value: limit(plan.limits.invoices_per_month, true) },
-        { label: t("AI requests"), value: limit(ai, true) },
+        { label: t("AI requests"), value: limit(plan.limits.ai_requests_per_month, true) },
       ]} />
       <SummaryTotal
         label={t("To pay today")}
         value="₹0"
         testId="signup-summary-total"
-        note={trial
-          ? t("No card needed. After {n} days, keep {plan} for {price}/month with autopay — or do nothing and move to Free.", { n: plan.trial_days, plan: plan.name, price: formatINR(plan.price_with_gst_paise) })
-            + (ai < plan.limits.ai_requests_per_month ? ` ${t("The free trial includes {n} AI requests; {plan} gives {full} a month once you pay.", { n: ai.toLocaleString("en-IN"), plan: plan.name, full: plan.limits.ai_requests_per_month.toLocaleString("en-IN") })}` : "")
-          : t("Free forever. Upgrade whenever you need more.")}
+        note={t("No card needed. After {n} days, keep {plan} for {price}/month with autopay — or do nothing and move to Free.", { n: plan.trial_days, plan: plan.name, price: formatINR(plan.price_with_gst_paise) })}
       />
     </SummaryCard>
   );

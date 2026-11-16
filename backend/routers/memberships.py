@@ -7,6 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from pymongo.errors import DuplicateKeyError
 from lib import entitlements
 from lib.audit import audit
+from lib.billing import history_entry, trial_document, trial_label
 from lib.db import db, transaction
 from lib.plans import limit_of, plan as plan_info
 from lib.email import send_email, EMAIL_FROM_NAME
@@ -38,10 +39,17 @@ async def create_org(body: OrgCreate, response: Response, user=Depends(get_curre
     org_id = str(uuid.uuid4())
     org = {**body.model_dump(), 'id': org_id, 'owner_user_id': user['id'], 'created_at': now().isoformat(), 'currency': 'INR', 'timezone': 'Asia/Kolkata', 'plan': 'free'}
     context = {**user, 'org_id': org_id, 'role': 'owner'}
+    subscription = {'id': str(uuid.uuid4()), 'org_id': org_id, 'plan': 'free', 'status': 'active', 'currency': 'INR', 'gateway': None, 'current_period_end': None, 'cancel_at_period_end': False}
+    if not await db.subscriptions.find_one({'trial.started_by': user['id']}, {'_id': 1}):  # one free trial per person
+        started = now()
+        trial = trial_document(user['id'], started)
+        subscription.update({'status': 'trialing', 'trial': trial, 'history': [history_entry('trial.started', trial_label(trial), at=started)]})
+    # otherwise the new business starts on Free until its owner chooses a plan
+
     async def create(session):
         await db.organizations.insert_one(dict(org), session=session)
         await db.memberships.insert_one({'id': str(uuid.uuid4()), 'org_id': org_id, 'user_id': user['id'], 'role': 'owner', 'created_at': now().isoformat()}, session=session)
-        await db.subscriptions.insert_one({'id': str(uuid.uuid4()), 'org_id': org_id, 'plan': 'free', 'status': 'active', 'currency': 'INR', 'gateway': None, 'current_period_end': None, 'cancel_at_period_end': False}, session=session)
+        await db.subscriptions.insert_one(subscription, session=session)
         await db.sessions.update_one({'token_hash': user['_session_hash']}, {'$set': {'org_id': org_id}}, session=session)
         await audit(org_id, user['id'], 'organization.created', org['name'], session=session)
     await transaction(create)

@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { usePlans } from "@/lib/billing";
 import { canPrefetch } from "@/lib/pages";
 import { cn } from "@/lib/utils";
-import { DEFAULT_PLANS, FILM_END_CARD, FILM_LENGTH, PLAY_TOUR_EVENT, chapterAt, filmChapters, formatClock, type FilmOptions } from "./chapters";
+import { DEFAULT_PLANS, FILM_END_CARD, FILM_LENGTH, FILM_SPEED, PLAY_TOUR_EVENT, chapterAt, filmChapters, filmClock, type FilmOptions } from "./chapters";
 import type { Film, FilmState } from "./engine.js";
 import "./intro-film.css";
 
@@ -18,6 +18,8 @@ const whenIdle = (fn: () => void) => {
   else setTimeout(fn, 200);
 };
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+/** Arrow keys skip five seconds of what the viewer sees, which is more film time at play speed. */
+const SKIP = 5 * FILM_SPEED;
 // For tests and poster renders: ?filmdebug exposes the player as window.__mxFilm; ?filmcapture also fixes the
 // quality and keeps each frame readable for screenshots.
 const urlFlag = (name: string) => typeof window !== "undefined" && new URLSearchParams(window.location.search).has(name);
@@ -80,15 +82,15 @@ export function IntroFilm() {
     else fill(index, clamp01((t - list[index].at) / list[index].len));
     lastTimeRef.current = t;
     const second = Math.floor(t);
-    if (timeRef.current && second !== shownSecondRef.current) { shownSecondRef.current = second; timeRef.current.textContent = `${formatClock(t)} / ${formatClock(FILM_LENGTH)}`; }
+    if (timeRef.current && second !== shownSecondRef.current) { shownSecondRef.current = second; timeRef.current.textContent = `${filmClock(t)} / ${filmClock(FILM_LENGTH)}`; }
     if (index !== activeRef.current) { activeRef.current = index; setActive(index); }
     const end = t >= FILM_END_CARD + 0.9;
     if (end !== endRef.current) { endRef.current = end; setShowEnd(end); }
     const now = performance.now();
     if (sliderRef.current && (now - ariaAtRef.current > 300 || !filmRef.current?.playing)) {
       ariaAtRef.current = now;
-      sliderRef.current.setAttribute("aria-valuenow", String(Math.round(t)));
-      sliderRef.current.setAttribute("aria-valuetext", `${formatClock(t)}, ${list[index].label}`);
+      sliderRef.current.setAttribute("aria-valuenow", String(Math.round(t / FILM_SPEED)));
+      sliderRef.current.setAttribute("aria-valuetext", `${filmClock(t)}, ${list[index].label}`);
     }
   }, []);
 
@@ -116,7 +118,9 @@ export function IntroFilm() {
     const job = (async () => {
       try {
         const { createFilm } = await loadEngine();
-        const film = await createFilm({ frame, canvas, overlay, options: optionsRef.current, onFrame, onState, capture: urlFlag("filmcapture"), debug: urlFlag("filmdebug") });
+        // ?filmdebug&filmtier=N pins a quality rung, for measuring each one (tests only)
+        const tier = urlFlag("filmdebug") ? Number(new URLSearchParams(window.location.search).get("filmtier") ?? NaN) : NaN;
+        const film = await createFilm({ frame, canvas, overlay, options: optionsRef.current, onFrame, onState, capture: urlFlag("filmcapture"), debug: urlFlag("filmdebug"), tier: Number.isInteger(tier) ? tier : undefined });
         filmRef.current = film;
         if (urlFlag("filmdebug")) (window as Window & { __mxFilm?: Film }).__mxFilm = film;
         setStatus("paused");
@@ -266,7 +270,7 @@ export function IntroFilm() {
   const onSliderUp = () => { draggingRef.current = false; };
   const onSliderKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const keys: Record<string, () => void> = {
-      ArrowRight: () => void (filmRef.current ? seekBy(5) : seekTo(5)), ArrowLeft: () => seekBy(-5),
+      ArrowRight: () => void (filmRef.current ? seekBy(SKIP) : seekTo(SKIP)), ArrowLeft: () => seekBy(-SKIP),
       PageDown: () => jumpChapter(1), PageUp: () => jumpChapter(-1),
       Home: () => void seekTo(0), End: () => void seekTo(FILM_LENGTH - 0.01),
     };
@@ -275,8 +279,8 @@ export function IntroFilm() {
   const onStageKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button, a, [role='slider']") && e.target !== e.currentTarget) return;
     if (e.key === " " || e.key === "k") { e.preventDefault(); toggle(); }
-    else if (e.key === "ArrowRight") { e.preventDefault(); seekBy(5); }
-    else if (e.key === "ArrowLeft") { e.preventDefault(); seekBy(-5); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); seekBy(SKIP); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); seekBy(-SKIP); }
     else if (e.key === "f" && canFullscreen) { e.preventDefault(); toggleFullscreen(); }
   };
 
@@ -292,7 +296,7 @@ export function IntroFilm() {
             <h2 className="text-3xl font-semibold tracking-tight text-neutral-50 sm:text-4xl">A day on Market Street</h2>
             <p className="mt-4 text-neutral-400">Walk down a market street at dusk and see what MAXIMUMOS does for each shop on it: leads, GST invoices, UPI payments, reminders, cash, sales, the AI assistant, reports, your team and your phone.</p>
           </div>
-          <p className="font-mono text-xs text-neutral-500">{formatClock(FILM_LENGTH)} · {chapters.length} chapters · silent, with captions</p>
+          <p className="font-mono text-xs text-neutral-500">{filmClock(FILM_LENGTH)} · {chapters.length} chapters · silent, with captions</p>
         </div>
 
         <div className="mt-10 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -360,7 +364,7 @@ export function IntroFilm() {
                 tabIndex={0}
                 aria-label="Position in the video"
                 aria-valuemin={0}
-                aria-valuemax={FILM_LENGTH}
+                aria-valuemax={Math.round(FILM_LENGTH / FILM_SPEED)}
                 aria-valuenow={0}
                 aria-valuetext={`0:00, ${chapters[0].label}`}
                 onPointerDown={onSliderDown}
@@ -372,12 +376,12 @@ export function IntroFilm() {
                 className="group flex h-8 min-w-0 flex-1 cursor-pointer touch-none items-center gap-[3px] rounded outline-none focus-visible:ring-2 focus-visible:ring-mint-400/70"
               >
                 {chapters.map((c, i) => (
-                  <span key={c.id} ref={(el) => { segmentRefs.current[i] = el; }} style={{ flexGrow: c.len }} className="relative h-1.5 basis-0 overflow-hidden rounded-full bg-white/[0.12] transition-[height] group-hover:h-2" title={`${formatClock(c.at)} ${c.label}`}>
+                  <span key={c.id} ref={(el) => { segmentRefs.current[i] = el; }} style={{ flexGrow: c.len }} className="relative h-1.5 basis-0 overflow-hidden rounded-full bg-white/[0.12] transition-[height] group-hover:h-2" title={`${filmClock(c.at)} ${c.label}`}>
                     <span ref={(el) => { fillRefs.current[i] = el; }} className="absolute inset-0 origin-left scale-x-0 rounded-full bg-mint-400" />
                   </span>
                 ))}
               </div>
-              <span ref={timeRef} className="shrink-0 font-mono text-xs tabular-nums text-neutral-400" data-testid="tour-time">0:00 / {formatClock(FILM_LENGTH)}</span>
+              <span ref={timeRef} className="shrink-0 font-mono text-xs tabular-nums text-neutral-400" data-testid="tour-time">0:00 / {filmClock(FILM_LENGTH)}</span>
               <span className="hidden max-w-[11rem] shrink-0 truncate text-xs text-neutral-300 md:block" data-testid="tour-chapter-now">{chapters[active].label}</span>
               {canFullscreen && (
                 <button type="button" onClick={toggleFullscreen} aria-label={fullscreen ? "Exit full screen" : "Full screen"} className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-300 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-mint-300" data-testid="tour-fullscreen">
@@ -403,7 +407,7 @@ export function IntroFilm() {
                         data-testid={`tour-chapter-${c.id}`}
                         className={cn("grid w-full grid-cols-[3rem_minmax(0,1fr)] gap-x-2 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-mint-300", current && "bg-raised")}
                       >
-                        <span className={cn("pt-px font-mono text-xs tabular-nums", current ? "text-mint-300" : "text-neutral-500")}>{formatClock(c.at)}</span>
+                        <span className={cn("pt-px font-mono text-xs tabular-nums", current ? "text-mint-300" : "text-neutral-500")}>{filmClock(c.at)}</span>
                         <span className="min-w-0">
                           <span className="block text-sm font-medium text-neutral-100">{c.label}</span>
                           <span className="block text-[13px] leading-snug text-neutral-400">{c.title}</span>

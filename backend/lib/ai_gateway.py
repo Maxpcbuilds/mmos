@@ -15,7 +15,7 @@ from pymongo.errors import DuplicateKeyError
 
 from lib.ai_provider import AIConfig, AIError, AINotConfigured, AIResult, Tier, estimate_cost_micros_inr, generate
 from lib.billing import resolve
-from lib.plans import AI_REQUESTS, limits_for
+from lib.plans import AI_REQUESTS
 from lib.dates import today_iso
 from lib.db import db
 from lib import platform_config
@@ -57,12 +57,12 @@ def period_resets_on(period: str) -> str:
 
 
 async def allowance_for(org_id: str) -> tuple[str, int]:
-    """The effective plan right now (trial, paid, grace or Free) from the subscription record, and its
-    AI requests a month (lower during a free trial); organization.plan is display-only."""
+    """The effective plan right now (trial, paid, grace or Free) from the subscription record,
+    and its AI requests a month; organization.plan is display-only."""
     subscription = await db.subscriptions.find_one({'org_id': org_id}, {'_id': 0})
     state = resolve(subscription, datetime.now(timezone.utc))
     plan = state['plan'] if state['plan'] in PLAN_AI_REQUESTS else 'free'
-    return plan, limits_for(plan, state['phase'])['ai_requests_per_month']
+    return plan, PLAN_AI_REQUESTS[plan]
 
 
 async def plan_for(org_id: str) -> str:

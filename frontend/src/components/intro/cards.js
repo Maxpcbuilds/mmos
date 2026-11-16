@@ -569,7 +569,7 @@ function plan(s, p) {
   const pw = txt(x, `₹${p.price.toLocaleString("en-IN")}`, 36, 164, { f: FD, w: 700, s: 66 });
   txt(x, p.price === 0 ? "forever" : "/month", 36 + pw + 10, 164, { s: 22, c: INK3 });
   para(x, p.tagline, 36, 218, W - 72, 32, { s: 22, c: INK2 });
-  if (p.trialDays) txt(x, p.trialDays === 30 ? "1 month free, no card" : `${p.trialDays} days free, no card`, 36, 296, { w: 600, s: 22, c: MINT_300 });
+  if (p.trialDays) txt(x, `${p.trialDays} days free, no card`, 36, 296, { w: 600, s: 22, c: MINT_300 });
   else txt(x, p.price === 0 ? "No card needed" : "Cancel any time", 36, 296, { s: 21, c: INK3 });
   return c;
 }
@@ -640,6 +640,27 @@ export function roadCanvas() {
   return c;
 }
 /** One row of awning stripes per shop, so every awning shares one texture. */
+/**
+ * The far-off city that rings the street: dark silhouettes in the fog colour (so the fogged ground meets them
+ * without a line), with water tanks, a few antennas and scattered lit windows. Wraps round horizontally.
+ */
+export function skylineCanvas(r) {
+  const W = 2048, H = 128, { c, x } = mk(W, H), ink = "#071214";
+  let px = 0;
+  while (px < W) {
+    const w = Math.min(W - px, 18 + r() * 70), h = 16 + Math.pow(r(), 1.7) * 92;
+    x.fillStyle = ink; x.fillRect(px, H - h, w + 0.5, h);
+    if (r() < 0.3) x.fillRect(px + w * (0.2 + r() * 0.5), H - h - 7, 9, 7); // water tank
+    if (r() < 0.15) x.fillRect(px + w * 0.7, H - h - 14, 2, 14); // antenna
+    for (let wy = H - h + 6; wy < H - 5; wy += 7) {
+      for (let wx = px + 4; wx < px + w - 5; wx += 6) {
+        if (r() < 0.075) { x.fillStyle = r() < 0.72 ? "rgba(255,198,130,0.6)" : "rgba(196,228,255,0.45)"; x.fillRect(wx, wy, 3, 2); }
+      }
+    }
+    px += w + (r() < 0.25 ? 3 + r() * 12 : 0);
+  }
+  return c;
+}
 export function awningAtlas(rows) {
   const { c, x } = mk(256, rows.length * 16);
   rows.forEach(([a, b], k) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? b : a; x.fillRect(i * 32, k * 16, 32, 16); } });

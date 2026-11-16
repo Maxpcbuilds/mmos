@@ -5,8 +5,8 @@ from verified webhooks). `resolve()` turns those facts plus the current time int
 business is entitled to right now, so expiry needs no background job and is never off by a day.
 
 Phases:
-  free              — on the Free plan (never trialled, trial ended, or a paid plan lapsed)
-  trial             — inside the free trial (14 days of Starter, or a launch-offer month of Starter or Professional)
+  free              — on the Free plan (trial ended without a paid plan, a paid plan lapsed, or no trial)
+  trial             — inside the 14-day Starter trial
   trial_converting  — trial over, autopay authorised, first charge not confirmed yet (≤ 3 days)
   activating        — autopay authorised for an immediate paid plan, waiting for the charge webhook
   active            — paid and current
@@ -145,17 +145,14 @@ def webhook_update(sub: dict, event: str, entity: dict, now: datetime) -> Option
     return None
 
 
-def trial_document(user_id: str, now: datetime, plan: str = TRIAL_PLAN, days: int = TRIAL_DAYS, *, offer: str | None = None) -> dict:
-    doc = {'plan': plan, 'started_at': now.isoformat(), 'ends_at': (now + timedelta(days=days)).isoformat(), 'started_by': user_id}
-    if offer:
-        doc['offer'] = offer  # e.g. 'launch': the free month from the launch offer
-    return doc
+def trial_document(user_id: str, now: datetime) -> dict:
+    return {'plan': TRIAL_PLAN, 'started_at': now.isoformat(), 'ends_at': (now + timedelta(days=TRIAL_DAYS)).isoformat(), 'started_by': user_id}
 
 
 def trial_label(trial: dict) -> str:
-    """How the history and audit log describe a trial, e.g. '30-day Professional trial (launch offer)'."""
+    """How the history and audit log describe a trial, e.g. '14-day Starter trial'."""
     days = _days_until(_dt(trial['ends_at']), _dt(trial['started_at']))
-    return f"{days}-day {plan_info(trial['plan'])['name']} trial" + (' (launch offer)' if trial.get('offer') == 'launch' else '')
+    return f"{days}-day {plan_info(trial['plan'])['name']} trial"
 
 
 def history_entry(event: str, detail: str = '', *, at: Optional[datetime] = None) -> dict:

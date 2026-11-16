@@ -29,4 +29,6 @@ export function createFilm(opts: {
   capture?: boolean;
   /** Records the slowest frames and what they spent time on (tests only). */
   debug?: boolean;
+  /** Tests only: start on this rung of the quality ladder and stay there. */
+  tier?: number;
 }): Promise<Film>;

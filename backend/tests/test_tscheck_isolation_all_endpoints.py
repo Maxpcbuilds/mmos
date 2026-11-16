@@ -60,6 +60,7 @@ def test_every_id_endpoint_is_closed_to_other_businesses():
             ('PATCH', '/finance/invoices/{invoice_id}/reminder-dates'): {'dates': [_days(3)]},
             ('POST', '/finance/invoices/{invoice_id}/reminder-draft'): {'tone': 'friendly'},
             ('POST', '/finance/invoices/{invoice_id}/reminders'): {'channel': 'phone', 'note': ''},
+            ('POST', '/finance/invoices/{invoice_id}/reminders/email'): {'text': 'Hello, this is a payment reminder from an intruder.'},
             ('PATCH', '/finance/invoices/{invoice_id}/status'): {'status': 'sent'},
             ('POST', '/finance/payment-claims/{claim_id}/confirm'): {},
             ('POST', '/finance/payment-claims/{claim_id}/reject'): {'reason': 'intruder'},

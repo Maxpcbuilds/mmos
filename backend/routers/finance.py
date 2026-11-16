@@ -9,7 +9,7 @@ from pymongo import ReturnDocument
 from lib.audit import audit
 from lib import entitlements, payments
 from lib.db import LIST_LIMIT, db, transaction
-from lib.receivables import resolved_status, summarise, today_ist
+from lib.receivables import WALK_IN_ID, WALK_IN_NAME, resolved_status, summarise, today_ist
 from lib.tenancy import manage_finance
 from lib.payment_rules import clean_reminder_dates
 from models.finance import ExpenseIn, ExpenseOut, FinanceSummary, InvoiceCreateIn, InvoiceOut, InvoiceStatusIn, PaymentIn
@@ -78,7 +78,10 @@ async def list_invoices(user: dict = Depends(manage_finance)):
 @router.post('/invoices', response_model=InvoiceOut, status_code=201)
 async def create_invoice(body: InvoiceCreateIn, user: dict = Depends(manage_finance)):
     org = await db.organizations.find_one({'id': user['org_id']}, {'_id': 0})
-    customer = await db.customers.find_one({'id': body.customer_id, 'org_id': user['org_id']}, {'_id': 0})
+    if body.customer_id == WALK_IN_ID:  # a counter sale: billed in the shop's own state, no saved customer
+        customer = {'id': WALK_IN_ID, 'name': WALK_IN_NAME, 'gstin': None, 'state_code': (org or {}).get('state_code') or '', 'segment': 'active'}
+    else:
+        customer = await db.customers.find_one({'id': body.customer_id, 'org_id': user['org_id']}, {'_id': 0})
     if not customer:
         raise HTTPException(404, 'Customer not found')
     if customer['segment'] == 'inactive':

@@ -1,6 +1,7 @@
-"""Criterion: plans show what's included; a one-click no-card trial (14 days of Starter, or during the launch offer
-a month of Starter or Professional, never Business); owner-only billing;
-expiry falls back to Free; payment webhooks are signature-verified and CSRF stays enforced elsewhere.
+"""Criterion: plans show what's included; every new business gets the 14-day Starter trial with no card;
+owner-only billing; when the trial ends without a paid plan the business moves to Free (₹0) and keeps everything;
+counter sales go to "Walk-in customer", which is not counted; payment webhooks are signature-verified and CSRF
+stays enforced elsewhere.
 
 Works whether or not Razorpay keys are configured on the server (no real charges are attempted).
 """
@@ -21,32 +22,51 @@ def test_plan_catalog_is_public_and_complete():
     assert [p["key"] for p in body["plans"]] == ["free", "starter", "professional", "business"]
     starter = body["plans"][1]
     assert starter["price_with_gst_paise"] == 29900 * (100 + body["gst_rate_pct"]) // 100 and starter["included"]
-    assert body["trial_plan"] == "starter" and body["gst_rate_pct"] in (0, 18)  # 0 until PLATFORM_GSTIN is set
-    offer = body["launch_offer"]
-    assert body["trial_plans"] == (["starter", "professional"] if offer else ["starter"]) and body["trial_days"] == (30 if offer else 14)
-    assert [p["trial_days"] for p in body["plans"]] == [0, body["trial_days"], body["trial_days"] if offer else 0, 0]  # never Business
-    assert body["trial_ai_requests"] == 300
+    assert body["trial_plan"] == "starter" and body["trial_days"] == 14 and body["gst_rate_pct"] in (0, 18)  # 0 until PLATFORM_GSTIN is set
+    assert [p["trial_days"] for p in body["plans"]] == [0, 14, 0, 0]
+    assert [p["price_inr"] for p in body["plans"]] == [0, 299, 599, 1199]
+    assert [p["limits"]["customers"] for p in body["plans"]] == [25, 200, 800, None]
 
 
-def test_owner_starts_trial_once_and_ai_allowance_follows():
+def _customer(client, name):
+    return client.post("/customers", json={"name": name, "contact_person": "Ravi", "email": f"{uuid.uuid4().hex[:8]}@example.com",
+                                           "phone": "9845012345", "state_code": "29", "segment": "retainer"})
+
+
+def test_trial_starts_at_signup_and_ends_on_free():
     with https_client() as client:
         _, _, resp = register_account(client, "billing-trial")
         org_id = resp.json()["organization"]["id"]
-        days = client.get("/billing/plans").json()["trial_days"]
-        before = client.get("/billing/subscription").json()
-        assert before["phase"] == "free" and before["can_start_trial"] is True
-        started = client.post("/billing/trial")
-        assert started.status_code == 201, started.text
-        assert started.json()["phase"] == "trial" and started.json()["plan"] == "starter" and started.json()["trial_days_left"] == days
-        assert started.json()["trial_days_total"] == days
+        sub = client.get("/billing/subscription").json()
+        assert sub["phase"] == "trial" and sub["plan"] == "starter" and sub["trial_days_left"] == 14 and sub["trial_days_total"] == 14
+        assert sub["can_start_trial"] is False and sub["history"][0]["detail"] == "14-day Starter trial at sign-up"
+        assert sub["usage"]["customers"] == {"used": 0, "limit": 200}
         assert client.get("/assistant/usage").json()["requests_limit"] == 300
         assert client.post("/billing/trial").status_code == 409
+        kept = _customer(client, "Kept Customer")
+        assert kept.status_code == 201, kept.text
 
         db = get_mongo_db_sync()
         db.subscriptions.update_one({"org_id": org_id}, {"$set": {"trial.ends_at": "2020-01-01T00:00:00+00:00"}})
         ended = client.get("/billing/subscription").json()
-        assert ended["phase"] == "free" and ended["plan"] == "free" and ended["can_start_trial"] is False
+        assert ended["phase"] == "free" and ended["plan"] == "free" and ended["plan_name"] == "Free" and ended["can_start_trial"] is False
+        assert ended["usage"]["customers"] == {"used": 1, "limit": 25}
         assert client.get("/assistant/usage").json()["requests_limit"] == 25
+        assert _customer(client, "Free Customer").status_code == 201  # Free keeps working within its limits
+        assert {c["name"] for c in client.get("/customers").json()} == {"Kept Customer", "Free Customer"}
+
+
+def test_walk_in_customer_is_not_counted():
+    with https_client() as client:
+        register_account(client, "billing-walkin")
+        invoice = client.post("/finance/invoices", json={"customer_id": "walk-in", "issue_date": "2026-11-16", "due_date": "2026-11-16",
+                                                         "lines": [{"description": "Counter sale", "qty": 1, "rate_paise": 25000, "gst_rate": 0}]})
+        assert invoice.status_code == 201, invoice.text
+        assert invoice.json()["customer_name"] == "Walk-in customer" and invoice.json()["customer_id"] == "walk-in"
+        assert client.get("/customers").json() == []
+        assert client.get("/billing/subscription").json()["usage"]["customers"]["used"] == 0
+        assert client.patch(f"/finance/invoices/{invoice.json()['id']}/status", json={"status": "sent"}).status_code == 200
+        assert all(item["customer_id"] != "walk-in" for item in client.get("/finance/reminders").json()["items"])  # nobody to remind
 
 
 def test_trial_from_signup_and_owner_only():
@@ -69,31 +89,6 @@ def test_trial_from_signup_and_owner_only():
             for path in ("/billing/trial", "/billing/cancel"):
                 assert staff.post(path).status_code == 403
             assert staff.post("/billing/checkout", json={"plan": "starter"}).status_code == 403
-
-
-def test_launch_offer_month_of_professional_never_business():
-    with https_client() as client:
-        offer = client.get("/billing/plans").json()["launch_offer"]
-        register_account(client, "billing-offer")
-        refused = client.post("/billing/trial", json={"plan": "business"})
-        assert refused.status_code == 409 and "Business has no free trial" in refused.json()["detail"]
-        started = client.post("/billing/trial", json={"plan": "professional"})
-        if not offer:  # outside the offer only Starter has a trial
-            assert started.status_code == 409
-            return
-        assert started.status_code == 201, started.text
-        sub = started.json()
-        assert sub["phase"] == "trial" and sub["plan"] == "professional" and sub["trial_days_left"] == 30 and sub["features"]["analytics"] is True
-        assert sub["limits"]["ai_requests_per_month"] == 300 and sub["usage"]["ai_requests_per_month"]["limit"] == 300  # capped during the free month
-        assert client.get("/assistant/usage").json()["requests_limit"] == 300
-        assert sub["history"][0]["detail"] == "30-day Professional trial (launch offer)"
-
-    with https_client() as client:  # the same offer straight from the pricing page's sign-up
-        resp = client.post("/auth/register", json={"business_name": "TsCheck Offer Signup", "owner_name": "Offer Owner", "business_type": "services",
-                                                   "email": unique_email("billing-offer-signup"), "password": STRONG_PASSWORD, "plan": "professional", "accept_terms": True})
-        assert resp.status_code == 201, resp.text
-        sub = client.get("/billing/subscription").json()
-        assert sub["phase"] == "trial" and sub["plan"] == "professional" and sub["trial_days_left"] == 30
 
 
 def test_webhook_requires_signature_and_csrf_stays_on_elsewhere():

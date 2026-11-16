@@ -66,6 +66,7 @@ export const SERVER_TEXT = [
   msg("This account has been disabled. Contact MAXIMUMOS support."),
   msg("No business membership is available. Contact your business owner."),
   msg("Use 8+ characters with upper & lower case and a number"),
+  msg("This password is one of the first ones attackers try. Pick something less common, such as three unrelated words and a number"),
   msg("GSTIN format looks wrong"),
   msg("Please accept the Terms of Service and Privacy Policy to create an account"),
   msg("Your email is already verified."),

@@ -15,7 +15,6 @@ from lib import data_export, legal, platform_config, user_mfa
 from lib.audit import audit
 from lib.billing import history_entry, trial_document, trial_label
 from lib.dates import today_iso
-from lib.plans import trial_terms
 from lib.db import db, transaction
 from lib.http_security import client_ip, public_origin
 from lib.tenancy import manage_business
@@ -29,7 +28,10 @@ from models.auth import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 logger = logging.getLogger(__name__)
 
-MAX_FAILED_LOGINS = 5
+MAX_FAILED_LOGINS = 5  # wrong passwords for one email from one address, per LOCK_MINUTES
+# ...and from all addresses together: stops slow guessing spread over many networks. Someone could use this to pause
+# an owner's sign-in for 15 minutes, but "Forgot password" always works and clears it (reset_password below).
+MAX_ACCOUNT_FAILURES = 30
 LOCK_MINUTES = 15
 TOKEN_MINUTES = {"reset": 30, "verify": 24 * 60}
 MAX_EMAILS_PER_HOUR = 3
@@ -157,11 +159,9 @@ async def register(body: RegisterIn, request: Request, response: Response, backg
         await db.organizations.insert_one(dict(org), session=session)
         await db.memberships.insert_one({'id': str(uuid.uuid4()), 'user_id': user_id, 'org_id': org_id, 'role': 'owner', 'created_at': now}, session=session)
         subscription = {'id': str(uuid.uuid4()), 'org_id': org_id, 'plan': 'free', 'status': 'active', 'currency': 'INR', 'gateway': None, 'current_period_end': None, 'cancel_at_period_end': False}
-        started = _now()
-        terms = trial_terms(now=started)
-        if body.plan in terms['plans']:  # "Start free trial" on the pricing page: no card needed
-            trial = trial_document(user_id, started, body.plan, terms['days'], offer='launch' if terms['offer'] else None)
-            subscription.update({'status': 'trialing', 'trial': trial, 'history': [history_entry('trial.started', f'{trial_label(trial)} at sign-up', at=started)]})
+        started = _now()  # every new business starts the 14-day Starter trial (no card), then moves to Free unless it picks a plan
+        trial = trial_document(user_id, started)
+        subscription.update({'status': 'trialing', 'trial': trial, 'history': [history_entry('trial.started', f'{trial_label(trial)} at sign-up', at=started)]})
         await db.subscriptions.insert_one(subscription, session=session)
         await audit(org_id, user_id, 'account.created', f"Business '{org['name']}' created", session=session)
         await set_session_cookie(response, user, session=session)
@@ -180,16 +180,19 @@ async def login(body: LoginIn, request: Request, response: Response):
     await rate_limit(f'login-ip:{client_ip}', 150, 900)
     email = body.email.lower()
     since = _now() - timedelta(minutes=LOCK_MINUTES)
-    # A malicious visitor cannot lock an owner's account from a different network:
-    # lockouts are scoped to the credential identifier and the connecting IP.
+    # Two caps: a few tries per email from one address, and a higher cap per email from all addresses together.
     failures = await db.login_attempts.count_documents({"email": email, "client_ip": client_ip, "at": {"$gte": since}})
-    if failures >= MAX_FAILED_LOGINS:
+    account_failures = await db.login_attempts.count_documents({"email": email, "at": {"$gte": since}})
+    if failures >= MAX_FAILED_LOGINS or account_failures >= MAX_ACCOUNT_FAILURES:
         raise HTTPException(status_code=429, detail=f"Too many attempts. Please wait {LOCK_MINUTES} minutes or reset your password.")
     user = await db.users.find_one({"email": email}, {"_id": 0})
     if not user or not await asyncio.to_thread(verify_password, body.password, user['password_hash']):
         await db.login_attempts.insert_one({"email": email, "client_ip": client_ip, "at": _now()})
         if user:
             await audit(user["org_id"], user["id"], "login.failed", "Wrong password")
+            if account_failures + 1 == MAX_ACCOUNT_FAILURES:
+                await audit(user["org_id"], user["id"], "login.locked",
+                            f"{MAX_ACCOUNT_FAILURES} wrong passwords in {LOCK_MINUTES} minutes from different places; sign-in paused for {LOCK_MINUTES} minutes")
         raise HTTPException(status_code=401, detail="Email or password is incorrect")
     await db.login_attempts.delete_many({"email": email, "client_ip": client_ip})
     if user.get("disabled"):

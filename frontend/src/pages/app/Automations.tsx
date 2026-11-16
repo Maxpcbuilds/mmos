@@ -23,7 +23,7 @@ import {
 import type { AutomationKey, AutomationOut, AutomationUpdate, DeliveryOut, DeliveryStatus, UpcomingReminder } from "@/lib/automations";
 import { useWhatsApp } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
-import { trialPlansOf, usePlans } from "@/lib/billing";
+import { usePlans } from "@/lib/billing";
 
 const icons: Record<string, LucideIcon> = { payment_reminders: BellRing, payment_receipts: HeartHandshake, weekly_summary: CalendarClock };
 const deliveryStyle: Record<DeliveryStatus, { icon: LucideIcon; tone: string; label: string }> = {
@@ -192,8 +192,8 @@ function AutomationCard({ item, canManage, canStartTrial, onPreview }: { item: A
   const Icon = icons[item.key] ?? BellRing;
   const update = useUpdateAutomation();
   const catalog = usePlans().data;
-  // The plan this automation needs, when it has a free trial the owner can still start (Starter, or Professional during the launch offer).
-  const trial = canStartTrial ? trialPlansOf(catalog).find((p) => p.name === item.required_plan) : undefined;
+  // The plan this automation needs, when it has a free trial the owner can still start (Starter).
+  const trial = canStartTrial ? catalog?.plans.find((p) => p.trial_days > 0 && p.name === item.required_plan) : undefined;
   const [confirming, setConfirming] = useState(false);
   const on = item.state === "on";
   const toggle = (value: boolean) => {
@@ -226,7 +226,7 @@ function AutomationCard({ item, canManage, canStartTrial, onPreview }: { item: A
           {!item.entitled && (
             <div className="mt-4 rounded-lg border border-teal-500/30 bg-teal-500/[0.07] p-3 text-xs text-teal-100" data-testid={`automation-upgrade-${item.key}`}>
               {item.enabled ? `Paused: your plan no longer includes this. It restarts automatically on ${item.required_plan} or higher.` : `Included in ${item.required_plan} and higher plans.`}
-              {canManage && <Link to="/app/settings?tab=billing" className="ml-1 font-medium text-teal-200 underline-offset-2 hover:underline">{trial ? (trial.trial_days === 30 ? `Try ${trial.name} free for 1 month` : `Try ${trial.name} free for ${trial.trial_days} days`) : "See plans"}</Link>}
+              {canManage && <Link to="/app/settings?tab=billing" className="ml-1 font-medium text-teal-200 underline-offset-2 hover:underline">{trial ? `Try ${trial.name} free for ${trial.trial_days} days` : "See plans"}</Link>}
             </div>
           )}
           {item.key === "payment_reminders" && item.entitled && <ReminderChannels item={item} canManage={canManage} />}

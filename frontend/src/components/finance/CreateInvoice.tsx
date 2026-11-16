@@ -13,7 +13,7 @@ import { ReminderDatesInput } from "@/components/finance/ReminderDates";
 import { apiPost } from "@/lib/api";
 import { errorMessage, useMe } from "@/lib/auth";
 import { useCustomers } from "@/lib/customers";
-import { FINANCE_KEY } from "@/lib/finance";
+import { FINANCE_KEY, WALK_IN_ID } from "@/lib/finance";
 import type { InvoiceCreateIn, InvoiceOut } from "@/lib/finance";
 import { formatDate, formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -65,11 +65,18 @@ export function CreateInvoiceDialog({ open, onOpenChange, today }: { open: boole
   const [showReminders, setShowReminders] = useState(false);
   const [error, setError] = useState("");
   const activeCustomers = useMemo(() => customers.filter((c) => c.segment !== "inactive"), [customers]);
-  const customerOptions = useMemo(() => activeCustomers.map((c) => ({ value: c.id, label: c.name })), [activeCustomers]);
-  const customer = activeCustomers.find((c) => c.id === customerId);
+  const customerOptions = useMemo(() => [
+    { value: WALK_IN_ID, label: t("Walk-in customer (counter sale)") },
+    ...activeCustomers.map((c) => ({ value: c.id, label: c.name })),
+  ], [activeCustomers, t]);
+  const walkIn = customerId === WALK_IN_ID;
+  // A walk-in sale is billed in the shop's own state, to nobody in particular.
+  const customer = walkIn
+    ? { name: t("Walk-in customer"), state_code: org?.state_code ?? "", contact_person: "", gstin: null as string | null }
+    : activeCustomers.find((c) => c.id === customerId);
 
   const gstEnabled = !!org?.gstin;
-  const intraState = !gstEnabled || !customer || customer.state_code === org?.state_code;
+  const intraState = !gstEnabled || !customer || walkIn || customer.state_code === org?.state_code;
   const parsed = lines.map((l) => ({ description: l.description, sac: l.sac, qty: Number(l.qty) || 0, rate_paise: rupeesToPaise(l.rate) || 0, gst_rate: Number(l.gst) || 0 }));
   const totals = invoiceTotals(parsed, gstEnabled, intraState);
   const termDays = daysBetween(today, dueDate);
@@ -90,7 +97,7 @@ export function CreateInvoiceDialog({ open, onOpenChange, today }: { open: boole
     if (parsed.some((l) => !l.description.trim() || l.rate_paise <= 0)) return setError(t("Each line needs a description and a rate"));
     if (parsed.some((l) => !Number.isInteger(l.qty) || l.qty < 1)) return setError(t("Quantity must be a whole number (1 or more)"));
     setError("");
-    save.mutate({ customer_id: customerId, issue_date: today, due_date: dueDate, lines: parsed, reminder_dates: [...new Set(reminderDates.filter(Boolean))].sort() });
+    save.mutate({ customer_id: customerId, issue_date: today, due_date: dueDate, lines: parsed, reminder_dates: walkIn ? [] : [...new Set(reminderDates.filter(Boolean))].sort() });
   };
 
   const filledLines = parsed.map((l, i) => ({ ...l, amount: totals.amounts[i] })).filter((l) => l.description.trim() || l.amount > 0);
@@ -106,8 +113,10 @@ export function CreateInvoiceDialog({ open, onOpenChange, today }: { open: boole
             </div>
 
             <Question n={1} title={t("Who is it for?")}>
-              <SimpleSelect id="inv-customer" value={customerId} onChange={(v) => { setError(""); setCustomerId(v); }} options={customerOptions} placeholder={customerOptions.length ? t("Choose customer") : t("Add a customer first")} testId="invoice-customer-select" />
-              {customer && (
+              <SimpleSelect id="inv-customer" value={customerId} onChange={(v) => { setError(""); setCustomerId(v); if (v === WALK_IN_ID) { setDueDate(today); setReminderDates([]); setShowReminders(false); } }} options={customerOptions} placeholder={t("Choose customer")} testId="invoice-customer-select" />
+              {walkIn ? (
+                <p className="text-xs text-neutral-500" data-testid="invoice-walk-in-note">{t("For counter sales to people you don't need to save. It doesn't count toward your plan's customers and never gets payment reminders.")}</p>
+              ) : customer && (
                 <p className="text-xs text-neutral-500" data-testid="invoice-customer-meta">{[customer.contact_person, stateName(customer.state_code), customer.gstin ? `GSTIN ${customer.gstin}` : t("No GSTIN")].filter(Boolean).join(" · ")}</p>
               )}
             </Question>
@@ -162,10 +171,10 @@ export function CreateInvoiceDialog({ open, onOpenChange, today }: { open: boole
               <Field label={t("Due date")} htmlFor="inv-due">
                 <input id="inv-due" type="date" min={today} value={dueDate} onChange={(event) => setDueDate(event.target.value)} className={cn(inputCls, "[color-scheme:dark] sm:max-w-56")} data-testid="invoice-due-date-input" />
               </Field>
-              <button type="button" onClick={() => setShowReminders((v) => !v)} aria-expanded={showReminders || reminderDates.length > 0} className="inline-flex items-center gap-1.5 self-start text-xs text-mint-300 hover:text-mint-200" data-testid="invoice-reminders-toggle">
+              {!walkIn && <button type="button" onClick={() => setShowReminders((v) => !v)} aria-expanded={showReminders || reminderDates.length > 0} className="inline-flex items-center gap-1.5 self-start text-xs text-mint-300 hover:text-mint-200" data-testid="invoice-reminders-toggle">
                 <ChevronDown className={cn("size-3.5 transition-transform", (showReminders || reminderDates.length > 0) && "rotate-180")} /> {t("Pick reminder dates (optional)")}
-              </button>
-              {(showReminders || reminderDates.length > 0) && (
+              </button>}
+              {!walkIn && (showReminders || reminderDates.length > 0) && (
                 <Field label={t("Remind the customer on")} htmlFor="reminder-dates-0" hint={t("Up to 5 dates. Reminder emails go out at 9:00 AM IST on these days instead of the standard schedule, each with a link to pay.")}>
                   <ReminderDatesInput dates={reminderDates} onChange={setReminderDates} min={today} testId="invoice-reminder-dates" />
                 </Field>

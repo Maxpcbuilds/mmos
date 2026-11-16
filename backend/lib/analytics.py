@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 from typing import Callable, Optional
 from zoneinfo import ZoneInfo
 
-from lib.receivables import balance_paise, format_inr, resolved_status
+from lib.receivables import WALK_IN_ID, balance_paise, format_inr, resolved_status
 
 # What each customer segment is called on screen, in reports and to the AI. The stored values never change.
 SEGMENT_LABELS = {'lead': 'Lead', 'retainer': 'Active Account', 'project': 'One-time Client', 'inactive': 'Inactive'}
@@ -132,7 +132,7 @@ def kpis(invoices: list[dict], customers: list[dict], series: list[dict], today:
         'window_collected_paise': sum(i['paid_paise'] for i in window_invoices),
         'collection_rate_pct': _pct(sum(i['paid_paise'] for i in window_invoices), window_total),
         'avg_invoice_paise': round(window_total / len(window_invoices)) if window_invoices else None,
-        'active_customers': len({i['customer_id'] for i in billed if i['issue_date'] >= active_cutoff}),
+        'active_customers': len({i['customer_id'] for i in billed if i['issue_date'] >= active_cutoff and i['customer_id'] != WALK_IN_ID}),
         'leads': sum(1 for customer in customers if customer.get('segment') == 'lead'),
         'avg_days_to_pay': round(sum(paid_days) / len(paid_days), 1) if paid_days else None,
         'paid_invoices': len(paid_days),
@@ -142,7 +142,7 @@ def kpis(invoices: list[dict], customers: list[dict], series: list[dict], today:
 def top_customers(invoices: list[dict], today: date, since_month: str, limit: int = 5) -> list[dict]:
     rows: dict[str, dict] = {}
     for invoice in _billed(invoices, today):
-        if invoice['issue_date'][:7] < since_month:
+        if invoice['issue_date'][:7] < since_month or invoice['customer_id'] == WALK_IN_ID:  # counter sales aren't one customer
             continue
         row = rows.setdefault(invoice['customer_id'], {
             'customer_id': invoice['customer_id'], 'name': invoice['customer_name'], 'billed_paise': 0,

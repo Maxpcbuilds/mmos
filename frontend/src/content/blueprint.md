@@ -181,11 +181,11 @@ invoice {
 | Plan | Price / month | Indicative limits |
 |---|---|---|
 | Free | ₹0 | 1 user · 25 customers · 10 invoices/month · 25 AI requests/month |
-| Starter | ₹299 | 2 users · 500 customers · unlimited invoices · 300 AI requests |
-| Professional | ₹599 | 5 users · unlimited customers · all agents · 1,000 AI requests · analytics & automations |
+| Starter | ₹299 | 2 users · 200 customers · unlimited invoices · 300 AI requests · 14-day free trial, no card |
+| Professional | ₹599 | 5 users · 800 customers · all agents · 1,000 AI requests · analytics & automations |
 | Business | ₹1,199 | 15 users · roles & audit log · 3,000 AI requests · priority support |
 
-*Limits are indicative and will be finalised before launch. No GST is charged while MAXIMUMOS is not GST-registered.*
+*Every new business starts with the 14-day Starter trial (no card); afterwards it stays on Free unless it picks a paid plan. Counter sales billed to "Walk-in customer" don't count toward the customer limit. No GST is charged while MAXIMUMOS is not GST-registered.*
 
 **`subscriptions` document:** `org_id`, `plan`, `status` (trialing/active/past_due/cancelled/expired), `current_period_start/end`, `cancel_at_period_end`, `gateway` ("razorpay"), `gateway_subscription_id`, `grace_until`, `history[]`.
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight, ShieldCheck, Receipt, Languages, Smartphone, BellRing, Sparkles, Menu, X, IndianRupee, Lock, BookOpen, Play, Gift,
+  ArrowRight, ShieldCheck, Receipt, Languages, Smartphone, BellRing, Sparkles, Menu, X, IndianRupee, Lock, BookOpen, Play,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -9,13 +9,11 @@ import { AgentIcon, BrandMark, Logo, PhaseTag } from "@/components/common";
 import { agents } from "@/lib/agents";
 import { PlanCard, PlanComparison } from "@/components/billing/Plans";
 import { usePlans } from "@/lib/billing";
-import type { Catalog, LaunchOffer } from "@/lib/billing";
 import { prefetchPages } from "@/lib/pages";
 import { cn } from "@/lib/utils";
-import { formatDate } from "@/lib/format";
 import { EnglishOnly } from "@/lib/i18n";
 import { IntroFilm } from "@/components/intro/IntroFilm";
-import { FILM_LENGTH, PLAY_TOUR_EVENT, formatClock } from "@/components/intro/chapters";
+import { FILM_LENGTH, PLAY_TOUR_EVENT, filmClock } from "@/components/intro/chapters";
 
 const navLinks = [
   { href: "#about", label: "About", id: "about" },
@@ -38,7 +36,7 @@ const faqs = [
   { q: "Is it working software or a demo?", a: "It's working software. Accounts, customers, GST invoices, payment pages, reminder emails, reports and the AI assistant all run on your own data. The screens on this page show a fictional sample business, Nimbus Pixel Studio." },
   { q: "Do I need accounting knowledge?", a: "No. MAXIMUMOS is designed for owners, not accountants. The AI Finance Manager explains numbers in plain language, while totals and taxes are always calculated by regular, auditable server code — never guessed by AI." },
   { q: "Which businesses is it for?", a: "Small retail shops, coaching centres, freelancers, digital agencies and service companies first. Restaurants, clinics and manufacturers are planned for later." },
-  { q: "How will payments work?", a: "Paid plans are billed monthly through Razorpay autopay (UPI Autopay, cards or e-mandate). You can try a paid plan free first, and no card is needed to start." },
+  { q: "How will payments work?", a: "Paid plans are billed monthly through Razorpay autopay (UPI Autopay, cards or e-mandate). Every business starts with a 14-day free trial of Starter, and no card is needed. If you don't choose a paid plan, you move to the Free plan (₹0, forever) and nothing is charged." },
   { q: "Will my business data be shared with AI providers?", a: "Only the minimum context needed for a request is sent, API keys stay on our servers, and usage is tracked against your plan limit. Details are in the public blueprint." },
 ];
 
@@ -121,7 +119,6 @@ function HeroSection() {
               <span className="inline-flex items-center gap-1.5 rounded-full border border-mint-500/30 bg-mint-500/10 px-3 py-1 text-xs text-mint-300">
                 <Sparkles className="size-3.5" /> Made for Indian small businesses
               </span>
-              <OfferPill />
               <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-700 bg-neutral-800/40 px-3 py-1 font-mono text-[11px] text-neutral-300" data-testid="hero-early-access-badge">Early access · Customers & accounts live</span>
             </div>
             <h1 style={{ animationDelay: "40ms" }} className="rise text-4xl font-bold leading-[1.05] tracking-tight text-neutral-50 sm:text-5xl lg:text-6xl" data-testid="hero-title">
@@ -145,7 +142,7 @@ function HeroSection() {
                 className="inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-neutral-300 transition-colors hover:text-white"
               >
                 <span className="grid size-7 place-items-center rounded-full border border-mint-500/40 text-mint-300"><Play className="size-3 fill-current" /></span>
-                About MAXIMUMOS <span className="font-mono text-xs text-neutral-500">{formatClock(FILM_LENGTH)}</span>
+                About MAXIMUMOS <span className="font-mono text-xs text-neutral-500">{filmClock(FILM_LENGTH)}</span>
               </a>
             </div>
             <div style={{ animationDelay: "160ms" }} className="rise mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-neutral-800 pt-6">
@@ -241,26 +238,9 @@ function FeaturesSection() {
   );
 }
 
-/** "Starter or Professional": the plans in the launch offer, by name. */
-function offerPlanNames(catalog: Catalog, offer: LaunchOffer) {
-  return offer.plans.map((key) => catalog.plans.find((p) => p.key === key)?.name ?? key).join(" or ");
-}
-
-/** Hero pill: links to pricing while the launch offer runs. */
-function OfferPill() {
-  const { data: catalog } = usePlans();
-  const offer = catalog?.launch_offer;
-  if (!catalog || !offer) return null;
-  return (
-    <a href="#pricing" data-testid="hero-offer-pill" className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/40 bg-teal-500/10 px-3 py-1 text-xs font-medium text-teal-200 transition-colors hover:border-teal-300/60 hover:text-teal-100">
-      <Gift className="size-3.5" /> Launch offer: {offerPlanNames(catalog, offer)} free for 1 month
-    </a>
-  );
-}
-
 function PricingSection() {
   const { data: catalog, isError } = usePlans();
-  const offer = catalog?.launch_offer;
+  const trialName = catalog?.plans.find((p) => p.key === catalog.trial_plan)?.name ?? "Starter";
   return (
     <section id="pricing" className="border-t border-neutral-800/70 py-20 lg:py-28">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
@@ -269,26 +249,11 @@ function PricingSection() {
               <p className="eyebrow mb-3">Pricing</p>
               <h2 className="text-3xl font-semibold tracking-tight text-neutral-50 sm:text-4xl">Fair prices in rupees.</h2>
               <p className="mt-3 text-neutral-400">
-                {offer && catalog ? `See exactly what you get. Start free, or try ${offerPlanNames(catalog, offer)} free for 1 month — no card needed.`
-                  : `See exactly what you get. Start free${catalog?.trial_days ? `, or try Starter free for ${catalog.trial_days} days` : ""} — no card needed.`}
+                See exactly what you get. Every business starts with {catalog?.trial_days ?? 14} days of {trialName} free, no card needed.
+                {" "}Afterwards stay on Free for ₹0 or pick the plan that fits: you're never charged without saying yes.
               </p>
             </div>
           </div>
-          {offer && catalog && (
-            <div className="mt-8 flex flex-col gap-3 rounded-2xl border border-teal-400/30 bg-gradient-to-r from-teal-500/[0.10] via-mint-500/[0.06] to-transparent p-5 sm:flex-row sm:items-center sm:justify-between" data-testid="pricing-offer">
-              <div className="flex items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-teal-400/30 bg-canvas text-teal-200"><Gift className="size-5" /></span>
-                <div>
-                  <p className="text-[15px] font-semibold text-neutral-50">Launch offer: {offerPlanNames(catalog, offer)} free for 1 month</p>
-                  <p className="mt-1 text-sm text-neutral-400">
-                    No card needed. After {offer.days} days, keep your plan with autopay or do nothing and move to Free. Business is not part of the offer.
-                    {" "}The free month includes up to {offer.ai_requests.toLocaleString("en-IN")} AI requests.
-                  </p>
-                </div>
-              </div>
-              <p className="shrink-0 font-mono text-xs text-teal-200 sm:text-right" data-testid="pricing-offer-ends">Offer ends<br className="hidden sm:block" /> {formatDate(offer.last_day)}</p>
-            </div>
-          )}
           {!catalog ? (
             <p className="mt-12 text-sm text-neutral-500" data-testid="pricing-loading">{isError ? "Plans couldn't load. Please refresh the page." : "Loading plans…"}</p>
           ) : (
@@ -304,7 +269,7 @@ function PricingSection() {
                           data-testid={`pricing-cta-${p.key}`}
                           className={cn(buttonVariants({ variant: p.trial_days || p.popular ? "default" : "outline" }), "w-full", p.trial_days ? "bg-mint-400 text-canvas hover:bg-mint-300" : p.popular && "bg-mint-400 text-canvas hover:bg-mint-300")}
                         >
-                          {p.price_inr === 0 ? "Start free" : p.trial_days === 30 ? "Try free for 1 month" : p.trial_days ? `Start ${p.trial_days}-day free trial` : `Choose ${p.name}`}
+                          {p.price_inr === 0 ? "Start free" : p.trial_days ? `Start ${p.trial_days}-day free trial` : `Choose ${p.name}`}
                         </Link>
                       }
                     />

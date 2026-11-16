@@ -32,16 +32,14 @@ def _customer(client: httpx.Client, name: str, segment: str = "retainer") -> dic
 
 def test_automations_follow_the_plan():
     with https_client() as owner:
-        register_account(owner, "auto-plan")
+        _, _, resp = register_account(owner, "auto-plan")  # on the Starter trial from sign-up
+        org_id = resp.json()["organization"]["id"]
         listing = owner.get("/automations")
         assert listing.status_code == 200, listing.text
         items = {i["key"]: i for i in listing.json()["items"]}
-        assert items["payment_reminders"]["required_plan"] == "Starter" and items["payment_reminders"]["entitled"] is False
-        assert items["weekly_summary"]["required_plan"] == "Professional"
+        assert items["payment_reminders"]["required_plan"] == "Starter" and items["payment_reminders"]["entitled"] is True
+        assert items["weekly_summary"]["required_plan"] == "Professional" and items["weekly_summary"]["entitled"] is False
         assert set(items) == {"payment_reminders", "payment_receipts", "weekly_summary"}  # nothing "not available yet"
-        assert owner.put("/automations/payment_reminders", json={"enabled": True}).status_code == 403
-
-        assert owner.post("/billing/trial").status_code == 201
         try:
             resp = owner.put("/automations/payment_reminders", json={"enabled": True, "contact_email": "Accounts@Example.com"})
             assert resp.status_code == 200, resp.text
@@ -55,6 +53,9 @@ def test_automations_follow_the_plan():
         finally:
             off = owner.put("/automations/payment_reminders", json={"enabled": False})
             assert off.status_code == 200 and off.json()["state"] == "off"
+
+        get_mongo_db_sync().subscriptions.update_one({"org_id": org_id}, {"$set": {"trial.ends_at": "2020-01-01T00:00:00+00:00"}})
+        assert owner.put("/automations/payment_reminders", json={"enabled": True}).status_code == 403  # Free has no automatic reminders
 
 
 def test_roles_for_automations_and_preferences():

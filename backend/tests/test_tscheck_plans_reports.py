@@ -14,31 +14,35 @@ def _customer(client, name: str):
                                            "phone": "9845012345", "state_code": "29", "segment": "retainer"})
 
 
-def test_free_plan_limits_and_features():
+def test_starter_plan_limits_and_features():
     with https_client() as owner:
-        _, _, resp = register_account(owner, "plans-free")
+        _, _, resp = register_account(owner, "plans-starter")  # the 14-day Starter trial starts at sign-up
         org_id = resp.json()["organization"]["id"]
         sub = owner.get("/billing/subscription").json()
-        assert sub["plan"] == "free" and sub["features"]["analytics"] is False
-        assert sub["usage"]["customers"] == {"used": 0, "limit": 25}
+        assert sub["plan"] == "starter" and sub["features"]["analytics"] is False
+        assert sub["usage"]["customers"] == {"used": 0, "limit": 200}
 
         now = date.today().isoformat() + "T00:00:00+00:00"
         get_mongo_db_sync().customers.insert_many([{"id": str(uuid.uuid4()), "org_id": org_id, "name": f"Seed {n}", "contact_person": "Ravi",
                                                     "email": f"s{n}@example.com", "phone": "9845012345", "city": "", "source": "", "segment": "retainer",
-                                                    "state_code": "29", "notes": [], "created_at": now, "updated_at": now} for n in range(25)])
-        refused = _customer(owner, "Customer 26")
-        assert refused.status_code == 402 and "25 customers" in refused.json()["detail"]
-        assert len(owner.get("/customers").json()) == 25  # nothing hidden or removed
+                                                    "state_code": "29", "notes": [], "created_at": now, "updated_at": now} for n in range(200)])
+        refused = _customer(owner, "Customer 201")
+        assert refused.status_code == 402 and "200 customers" in refused.json()["detail"] and "Professional" in refused.json()["detail"]
+        assert len(owner.get("/customers").json()) == 200  # nothing hidden or removed
 
         assert owner.get("/analytics/summary?months=6").json()["full"] is False
-        assert owner.get("/analytics/forecast").status_code == 402
+        assert owner.get("/analytics/forecast").status_code == 402  # Professional feature
+        assert owner.get("/assistant/context?agent=finance").status_code == 200
+
+        # The trial ends without a paid plan: Free keeps all 200 customers but can't add more past 25.
+        get_mongo_db_sync().subscriptions.update_one({"org_id": org_id}, {"$set": {"trial.ends_at": "2020-01-01T00:00:00+00:00"}})
+        sub = owner.get("/billing/subscription").json()
+        assert sub["plan"] == "free" and sub["usage"]["customers"] == {"used": 200, "limit": 25}
+        refused = _customer(owner, "Customer 201")
+        assert refused.status_code == 402 and "25 customers" in refused.json()["detail"]
+        assert len(owner.get("/customers").json()) == 200  # nothing hidden or removed
         assert owner.get("/assistant/context?agent=finance").status_code == 402
         assert owner.get("/assistant/context?agent=business").status_code == 200
-
-        assert owner.post("/billing/trial").status_code == 201
-        assert _customer(owner, "Customer 26").status_code == 201
-        assert owner.get("/assistant/context?agent=finance").status_code == 200
-        assert owner.get("/analytics/forecast").status_code == 402  # Professional feature
 
 
 def test_reports_and_bills_are_role_and_tenant_scoped():

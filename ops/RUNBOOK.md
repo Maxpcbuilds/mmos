@@ -17,7 +17,7 @@ Contents: [1 Going live](#1-going-live) · [2 Settings reference](#2-settings-re
 Do these in order. Each one appears on the Launch checklist.
 
 1. **Your own domain.** Connect it in Emergent (e.g. `app.maximumos.in`), then set `PUBLIC_APP_URL=https://app.maximumos.in`.
-2. **Strong secrets.** `JWT_SECRET` (at least 32 random characters) and `ADMIN_MFA_KEY` (another long random string). Generate each with a password manager. Set `ADMIN_MFA_KEY` *before* admins enrol their authenticator.
+2. **Strong secrets.** `JWT_SECRET` (at least 32 random characters), plus `ADMIN_MFA_KEY`, `USER_MFA_KEY` and `WHATSAPP_TOKEN_KEY` (each its own long random string). Generate each with a password manager. Set the last three *before* anyone enrols an authenticator or connects WhatsApp; setting them later means everyone sets those up again.
 3. **First admin.** Set `PLATFORM_ADMIN_BOOTSTRAP_EMAIL` to your verified account's email, open `/admin/login`, scan the QR code with an authenticator app, and **store the 8 recovery codes offline**. Then delete the setting.
 4. **Your details** for the legal pages and bills. MAXIMUMLABS, the contact email `maximumlabs.in@gmail.com`, the Grievance Officer (Sarish Kumar) and their email `maximumlabs.support@gmail.com`, the support hours (every day, 9 am to 11 pm IST) and the city (Chennai, Tamil Nadu) are built in (`backend/lib/legal.py`), so nothing has to be set. Override `PLATFORM_LEGAL_NAME`, `PLATFORM_CONTACT_EMAIL`, `GRIEVANCE_OFFICER_NAME`, `GRIEVANCE_OFFICER_EMAIL`, `PLATFORM_SUPPORT_HOURS` or `PLATFORM_CITY` (city and state only, never a street address) only if they change (for example after registering a company). `PLATFORM_ADDRESS` is optional and printed only on bills. Check `/privacy`, `/terms`, `/refunds` and `/contact`: no amber “to be added” markers should be left.
 5. **A lawyer reads** `/privacy`, `/terms` and `/refunds` (DPDP Act knowledge). No GST is charged while you have no GSTIN; ask your CA when you must register (services: above ₹20 lakh turnover a year).
@@ -54,11 +54,15 @@ Set these in **Emergent → your app → Environment variables**, never in code 
 | `BACKUP_KEY` 🔒, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID` 🔒, `BACKUP_S3_SECRET_ACCESS_KEY` 🔒, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_PREFIX` | Backups (section 5). |
 | `PLATFORM_PHONE` (optional); overrides `PLATFORM_LEGAL_NAME`, `PLATFORM_CONTACT_EMAIL`, `GRIEVANCE_OFFICER_NAME`, `GRIEVANCE_OFFICER_EMAIL`, `PLATFORM_SUPPORT_HOURS`, `PLATFORM_CITY`; `PLATFORM_ADDRESS` (bills only) | Shown on legal pages and bills. |
 | `PLATFORM_GSTIN`, `PLATFORM_STATE_CODE`, `PLATFORM_SAC` (998314) | When registered for GST: bills become tax invoices. |
-| `LAUNCH_OFFER_ENDS` | Optional. Last day (YYYY-MM-DD, India time) of the launch offer: Starter or Professional free for 1 month, no card, never Business, up to 300 AI requests during the free month. Defaults to 2027-01-31; `off` ends it now. Afterwards the 14-day Starter trial returns on its own. |
 | `PLATFORM_DOMAIN` | Optional: the domain to check SPF/DMARC on, if it differs from the app's. |
 | `SCHEDULER_ENABLED` | `false` stops background jobs (only for a read-only copy). |
 | `META_APP_ID`, `META_APP_SECRET` 🔒, `WHATSAPP_SIGNUP_CONFIG_ID`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN` 🔒 | WhatsApp reminders (section 12). Until all four are set, WhatsApp is hidden everywhere. |
 | `WHATSAPP_TOKEN_KEY` 🔒, `META_GRAPH_VERSION` | Encrypts each business's WhatsApp connection (falls back to `JWT_SECRET`). Graph API version, default `v23.0`. |
+| `CORS_ORIGINS` | Optional: extra comma-separated web addresses allowed to call the API (the app's own `PUBLIC_APP_URL` is always allowed). Leave empty in production. |
+| `APP_TZ` | Time zone for "today" where no business is involved. Default `UTC`; business dates always use India time. |
+| `AI_USD_INR` | Rupees per US dollar for the AI cost estimates in the admin console (default 88). |
+| `RAZORPAY_ROUTE_ENABLED` | `true` only after Razorpay has enabled Route on the account (section 3, step 6). |
+| `BACKUP_DIR` | Development and tests only: back up to a local folder instead of S3. Never set in production. |
 
 ---
 
@@ -170,6 +174,7 @@ Reply on the ticket with what was done and what was kept and why. Both actions a
 
 - **Before each deploy:** backend unit tests (`pytest -k unit`), frontend `npm run typecheck`, `npm run lint`, `npm run build`. After deploying to the preview, run the `tscheck` tests against it.
 - **Deploy:** push to GitHub `main`, then deploy from Emergent. Watch System health for 10 minutes.
+- **After the first deploy, check visitor addresses once.** Sign in, then open Settings → Security → recent activity (or the admin audit log) and compare the address shown with your real one (search "what is my IP"). If it shows a private address such as `10.x` or `172.x` for everyone, the sign-in limits are counting all visitors as one; ask Emergent how their proxy fills `X-Forwarded-For`. (Each account also has its own cap of 30 wrong passwords in 15 minutes from all addresses together, so faked addresses can't be used to guess passwords.)
 - **Roll back:** in Emergent redeploy the previous version, or in Git revert the change and deploy again. Database changes are always additive (new fields and collections, never removed), so the previous version keeps working with the new data.
 - Never test on production customers' businesses; use your own test business.
 

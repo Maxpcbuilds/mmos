@@ -23,7 +23,7 @@ from lib.http_security import public_origin
 from lib.plans import has_feature, minimum_plan, plan as plan_info
 from lib.automation_rules import IST, STAGES, due_periods, last_week, slot, stage_for, summarise_week, week_key
 from lib.payment_rules import due_custom_dates
-from lib.receivables import balance_paise, days_overdue, format_date, format_inr, resolved_status
+from lib.receivables import WALK_IN_ID, balance_paise, days_overdue, format_date, format_inr, resolved_status
 from lib.reminder_drafts import reminder_facts, template_reminder
 
 logger = logging.getLogger(__name__)
@@ -127,8 +127,8 @@ async def plan_payment_reminders(org_id: str, run_date: date, *, now: datetime |
     with the email and the WhatsApp message decided separately."""
     email_on, whatsapp_on = reminder_channels((await jobs_for(org_id)).get('payment_reminders'))
     wa = await whatsapp_state(org_id, now) if whatsapp_on else None
-    invoices = await db.invoices.find({'org_id': org_id, 'status': {'$ne': 'draft'}}, {'_id': 0, 'lines': 0}).to_list(None)
-    candidates = []
+    invoices = await db.invoices.find({'org_id': org_id, 'status': {'$ne': 'draft'}, 'customer_id': {'$ne': WALK_IN_ID}}, {'_id': 0, 'lines': 0}).to_list(None)
+    candidates = []  # walk-in sales have no contact details, so they never get reminders
     for invoice in invoices:
         if resolved_status(invoice, run_date) in ('draft', 'paid'):
             continue
@@ -313,7 +313,7 @@ async def _billing_reminders(org: dict, now: datetime) -> int:
             sent += 1 if await notify.enqueue_email(org['id'], kind='trial_ending', category='billing', to=owner['email'], user_id=owner['user_id'],
                                                     subject=subject, html=html, dedupe_key=f'{key}:{owner["user_id"]}', now=now) else 0
         await notify.notify_members(org['id'], 'billing', f'{plan_name} trial ends {"tomorrow" if days == 1 else f"in {days} days"}',
-                                    f'Set up autopay by {ends_on} to keep {plan_name}, or move to Free automatically.', '/app/settings?tab=billing', dedupe=key, now=now)
+                                    f'Set up autopay by {ends_on} to keep {plan_name}, or move to Free automatically. Nothing is charged or deleted.', '/app/settings?tab=billing', dedupe=key, now=now)
     if state['phase'] == 'past_due' and state['grace_until']:
         grace = datetime.fromisoformat(state['grace_until'])
         left = max(0, ((grace if grace.tzinfo else grace.replace(tzinfo=timezone.utc)) - now).days)

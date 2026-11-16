@@ -9,6 +9,11 @@ from datetime import date
 from lib.dates import today_iso
 
 DUE_SOON_DAYS = 7
+# Counter sales: an invoice can be made out to "Walk-in customer" instead of a saved customer. There is no
+# customer record behind it, so it never counts toward the plan's customer limit, and it has no contact
+# details, so it never gets payment reminders.
+WALK_IN_ID = 'walk-in'
+WALK_IN_NAME = 'Walk-in customer'
 
 
 def today_ist() -> date:

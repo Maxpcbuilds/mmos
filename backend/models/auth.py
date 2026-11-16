@@ -3,6 +3,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
+from lib.common_passwords import is_common
+
 Role = Literal['owner', 'admin', 'staff', 'accountant']
 Language = Literal['en', 'ta', 'ml', 'hi']  # lib/languages.py
 
@@ -22,6 +24,8 @@ STATE_CODE_RE = re.compile(r"^[0-9]{2}$")
 def check_password(v: str) -> str:
     if len(v) < 8 or not re.search(r"[a-z]", v) or not re.search(r"[A-Z]", v) or not re.search(r"[0-9]", v):
         raise ValueError("Use 8+ characters with upper & lower case and a number")
+    if is_common(v):
+        raise ValueError("This password is one of the first ones attackers try. Pick something less common, such as three unrelated words and a number")
     return v
 
 

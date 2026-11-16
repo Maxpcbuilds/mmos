@@ -174,6 +174,9 @@ class ReminderItem(BaseModel):
     reminder_count: int
     last_reminder_on: Optional[str] = None
     last_reminder_channel: Optional[ReminderChannel] = None
+    # The newest reminder email MAXIMUMOS has not delivered (yet): waiting in the queue, failed or skipped, with why.
+    email_status: Optional[Literal['queued', 'failed', 'skipped']] = None
+    email_note: Optional[str] = None
 
 
 class ReminderQueue(BaseModel):
@@ -189,6 +192,16 @@ class ReminderQueue(BaseModel):
 class ReminderLogIn(StrictInput):
     channel: ReminderChannel
     note: str = Field(default='', max_length=240)
+
+
+class ReminderEmailIn(StrictInput):
+    text: str = Field(min_length=20, max_length=2000)
+
+
+class ReminderEmailOut(BaseModel):
+    to: str
+    status: Literal['queued']
+    message: str
 
 
 class ReminderDraftIn(StrictInput):

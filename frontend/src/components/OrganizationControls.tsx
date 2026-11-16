@@ -56,7 +56,7 @@ export function OrganizationPanel() {
   const submit = (e: FormEvent) => { e.preventDefault(); create.mutate(); };
   return <>
     <Panel testId="settings-organizations" className="mb-4">
-      <PanelTitle title="Your businesses" sub="Separate workspaces, one login · every new business starts on Free" right={<Button size="sm" variant="outline" disabled={!me?.user.email_verified} onClick={() => { setForm(blank); create.reset(); setOpen(true); }} data-testid="create-business-button"><Plus className="size-3.5" /> New business</Button>} />
+      <PanelTitle title="Your businesses" sub="Separate workspaces, one login · one free trial per person, then a new business starts on Free" right={<Button size="sm" variant="outline" disabled={!me?.user.email_verified} onClick={() => { setForm(blank); create.reset(); setOpen(true); }} data-testid="create-business-button"><Plus className="size-3.5" /> New business</Button>} />
       {!me?.user.email_verified && <p className="mb-3 text-xs text-amber-300" data-testid="create-business-verification-required">Verify your email before creating another business workspace.</p>}
       {businesses.isError ? <Button variant="outline" size="sm" onClick={() => businesses.refetch()} data-testid="businesses-retry">Retry loading businesses</Button> : businesses.data?.map((b) => <div key={b.id} className="flex items-center gap-3 border-t border-neutral-800 py-3" data-testid={`business-card-${b.id}`}>
         <Building2 className="size-4 shrink-0 text-mint-300" /><div className="min-w-0 flex-1"><p className="truncate text-sm text-neutral-100">{b.name}</p><p className="text-xs capitalize text-neutral-500">{b.role} · INR</p></div>

@@ -38,13 +38,13 @@ def _join(client, org_id: str, role: str) -> None:
     db.sessions.update_one({"token_hash": token_hash}, {"$set": {"org_id": org_id}})
 
 
-def test_usage_reports_free_plan_allowance():
+def test_usage_reports_trial_allowance():
     with https_client() as client:
         register_account(client, "ai-usage")
         usage = client.get("/assistant/usage")
         assert usage.status_code == 200, usage.text
         body = usage.json()
-        assert body["plan"] == "free" and body["requests_limit"] == 25 and body["requests_used"] == 0
+        assert body["plan"] == "starter" and body["requests_limit"] == 300 and body["requests_used"] == 0  # the Starter trial
         assert body["provider"] == "gemini"
         assert body["resets_on"][:7] > body["period"]
         assert client.get("/assistant/messages").json() == []

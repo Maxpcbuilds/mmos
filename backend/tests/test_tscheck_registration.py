@@ -35,7 +35,7 @@ async def test_register_creates_exactly_one_of_each_related_record():
     assert await db.organizations.count_documents({"id": org_id}) == 1
     assert await db.memberships.count_documents({"org_id": org_id, "user_id": user_id, "role": "owner"}) == 1
     sub = await db.subscriptions.find_one({"org_id": org_id})
-    assert sub is not None and sub["plan"] == "free" and sub["status"] == "active"
+    assert sub is not None and sub["status"] == "trialing" and sub["trial"]["plan"] == "starter"  # the 14-day trial starts at sign-up
 
 
 def test_register_duplicate_email_rejected():

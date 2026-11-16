@@ -1,0 +1,26 @@
+MAXIMUMOS social post: images and a caption to paste
+
+Carousel (Instagram, LinkedIn, Facebook), 1080 × 1350, in this order:
+01-cover.png, 02-leads.png, 03-gst-invoices.png, 04-upi-payments.png, 05-reminders.png,
+06-cash-and-reports.png, 07-ai-assistant.png, 08-phone-and-languages.png, 09-pricing.png
+
+Story / WhatsApp status, 1080 × 1920: story-1080x1920.png
+
+To change any text: edit source/maximumos-social.html and render the images again.
+The backgrounds are frames from the "About MAXIMUMOS" film on the website.
+
+--- Caption (English) ---
+
+Every small business runs on a hundred small jobs. MAXIMUMOS does them with you.
+
+✅ Leads and follow-ups, never forgotten
+✅ GST invoices in seconds: CGST, SGST and IGST worked out for you
+✅ Get paid on UPI with a QR code on every invoice
+✅ Payment reminders that go out by themselves at 9 AM
+✅ Cash, dues and reports ready for your CA
+✅ Ask the AI about your business, in English, தமிழ், മലയാളം or हिन्दी
+
+Free forever plan. Every new business gets 14 days of Starter free, no card needed.
+Start free: link in bio.
+
+#MAXIMUMOS #SmallBusiness #MSME #GSTInvoice #UPI #Billing #IndianBusiness #Shopkeepers #Startups #MadeInIndia

@@ -4,7 +4,8 @@
 // - The whole film is a pure function of time (update(t)), so play, pause, seek and chapter jumps are exact.
 // - Static scenery is merged into a few meshes; shop light is faked with glow textures instead of real lights.
 // - Chapter screens are painted and uploaded a few seconds before they are needed, then freed again.
-// - A quality ladder lowers resolution, then anti-aliasing, then bloom if frames take too long.
+// - A quality ladder lowers resolution, then anti-aliasing, then bloom if frames take too long. Every rung
+//   smooths edges: MSAA on the street pass alone (the post passes stay single-sampled), FXAA below that.
 // - The player pauses when it scrolls out of view (IntersectionObserver in IntroFilm.tsx).
 // How the screens stay sharp:
 // - Screens are drawn in their own pass after bloom, grain and the lens effects, at the display's full
@@ -15,12 +16,12 @@
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { FullScreenQuad, Pass } from "three/examples/jsm/postprocessing/Pass.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { FXAAShader } from "three/examples/jsm/shaders/FXAAShader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { DEFAULT_PLANS, FILM_END_CARD, FILM_LENGTH, filmChapters } from "./chapters.ts";
+import { DEFAULT_PLANS, FILM_END_CARD, FILM_LENGTH, FILM_SPEED, filmChapters } from "./chapters.ts";
 import * as art from "./cards.js";
 
 const { TAU, MINT, MINT_SOFT } = art;
@@ -48,14 +49,19 @@ const CARD_MARGIN = 0.03;
 const FOG = 0.017;
 const AGENTS = [["business", "AI Business Manager"], ["finance", "AI Finance Manager"], ["customer", "AI Customer Manager"], ["sales", "AI Sales Analyst"], ["automation", "AI Automation Agent"]];
 
-// Quality ladder, best first. Phones start lower; slow frames step down one rung at a time.
+// Quality ladder, best first. Phones start lower; slow frames step down one rung at a time. No rung shows
+// jagged edges: MSAA where the GPU can afford it, then FXAA (one cheap pass on the finished street).
+// Intel HD 520 at 1366x768: rung 3 (FXAA) holds 60 fps; 2x MSAA at the same size fell to 55 fps in the shop
+// scenes (the glow layers blend into every sample), so integrated laptop GPUs stay on FXAA.
+// `ratio` is for a frame of REF_AREA (the player on that 1366x768 screen); smaller frames get more, see resize().
+const REF_AREA = 874 * 492;
 const TIERS = [
   { ratio: 2, samples: 4, bloom: true },
   { ratio: 1.5, samples: 4, bloom: true },
   { ratio: 1.25, samples: 2, bloom: true },
-  { ratio: 1, samples: 0, bloom: true },
-  { ratio: 0.8, samples: 0, bloom: true },
-  { ratio: 0.68, samples: 0, bloom: false },
+  { ratio: 1, samples: 0, fxaa: true, bloom: true },
+  { ratio: 0.8, samples: 0, fxaa: true, bloom: true },
+  { ratio: 0.68, samples: 0, fxaa: true, bloom: false },
 ];
 
 // ---------------------------------------------------------------- shaders
@@ -76,9 +82,14 @@ void main(){
   vec3 col = uA * (0.2 + bands * 1.1) + mix(uA, uB, fr) * fr * 2.2;
   gl_FragColor = vec4(col * uGlow, 1.0);
 }`;
-const RING_VS = "varying float vAng; void main(){ vAng = atan(position.y, position.x); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
-const RING_FS = `uniform float uDraw; uniform float uOpacity; uniform vec3 uColor; varying float vAng;
-void main(){ float a = (vAng + 3.14159265) / 6.28318531; if (a > uDraw) discard; float head = smoothstep(uDraw - 0.06, uDraw, a) * step(uDraw, 0.999); gl_FragColor = vec4(uColor * (1.0 + head * 3.0) * uOpacity, 1.0); }`;
+// Glowing lines (hub rings, beams) fade towards their silhouette, so they read as soft light rather than
+// hard thin tubes, and thin far-away stretches don't break up into dashes.
+const FACE_VS = "varying float vFace; void faceOf(vec4 mv){ vFace = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); }";
+const RING_VS = `varying float vAng; ${FACE_VS}
+void main(){ vAng = atan(position.y, position.x); vec4 mv = modelViewMatrix * vec4(position, 1.0); faceOf(mv); gl_Position = projectionMatrix * mv; }`;
+const RING_FS = `uniform float uDraw; uniform float uOpacity; uniform vec3 uColor; varying float vAng; varying float vFace;
+void main(){ float a = (vAng + 3.14159265) / 6.28318531; if (a > uDraw) discard; float head = smoothstep(uDraw - 0.06, uDraw, a) * step(uDraw, 0.999);
+  gl_FragColor = vec4(uColor * (1.0 + head * 3.0) * uOpacity * smoothstep(0.0, 0.8, vFace) * 1.25, 1.0); }`;
 const HALO_VS = `attribute float aR; attribute float aA; attribute float aY; attribute float aS; attribute float aC;
 uniform float uTime; uniform float uIn; uniform float uSize; uniform float uScale; varying float vS; varying float vC;
 void main(){
@@ -132,18 +143,29 @@ void main(){ vec2 h = uHalf; vec4 s = texture2D(tSrc, vUv + vec2(-h.x * 2.0, 0.0
   s += texture2D(tSrc, vUv + vec2(0.0, h.y * 2.0)) + texture2D(tSrc, vUv + vec2(0.0, -h.y * 2.0));
   s += (texture2D(tSrc, vUv + vec2(-h.x, h.y)) + texture2D(tSrc, vUv + h) + texture2D(tSrc, vUv + vec2(h.x, -h.y)) + texture2D(tSrc, vUv - h)) * 2.0;
   gl_FragColor = s / 12.0; }`;
+const COPY_FS = "uniform sampler2D tSrc; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tSrc, vUv); }";
+// Buildings, pavements and poles: a soft contact shadow where walls meet the ground, a little plaster and
+// concrete texture so walls aren't flat paint, and dark roofs (set per vertex, see Batch) instead of pale slabs.
+// The texture is a mipmapped noise image (two fetches), cheaper than noise maths and free of far-away sparkle.
+const SOLID_VERTEX = ["#include <project_vertex>", "#include <project_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vUp = objectNormal.y;"];
+const SOLID_FRAGMENT = ["#include <color_fragment>", `#include <color_fragment>
+  vec2 nUv = abs(vUp) > 0.5 ? vWorld.xz : vec2(vWorld.x + vWorld.z, vWorld.y);
+  float tex = texture2D(uNoise, nUv * 0.018).r * 0.6 + texture2D(uNoise, nUv * 0.09).r * 0.4;
+  float contact = mix(1.0, mix(0.6, 1.0, smoothstep(0.0, 1.0, vWorld.y)), 1.0 - abs(vUp));
+  diffuseColor.rgb *= contact * (0.86 + 0.28 * tex) * mix(1.0, 0.88, smoothstep(4.5, 10.0, vWorld.y));`];
 // Every shop's beam in one mesh: aShop picks the shop's "focus" boost, aAt is when the beam reaches it.
 const BEAM_VS = `attribute float aShop; attribute float aAt; uniform float uT; uniform float uBoost[${MAX_SHOPS}]; uniform float uFog;
 varying vec2 vUv; varying float vDraw; varying float vBoost; varying float vK;
 ${FOG_VS}
+${FACE_VS}
 void main(){ vUv = uv; float d = clamp((uT - aAt) / 0.8, 0.0, 1.0); vDraw = d * d * (3.0 - 2.0 * d);
   vBoost = uBoost[int(aShop)]; vK = mod(aShop, 2.0);
-  vec4 mv = modelViewMatrix * vec4(position, 1.0); fogOf(mv); gl_Position = projectionMatrix * mv; }`;
-const BEAM_FS = `uniform float uT; uniform float uOpacity; uniform vec3 uA; uniform vec3 uB; varying vec2 vUv; varying float vDraw; varying float vBoost; varying float vK; varying float vFog;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0); fogOf(mv); faceOf(mv); gl_Position = projectionMatrix * mv; }`;
+const BEAM_FS = `uniform float uT; uniform float uOpacity; uniform vec3 uA; uniform vec3 uB; varying vec2 vUv; varying float vDraw; varying float vBoost; varying float vK; varying float vFog; varying float vFace;
 void main(){ if (vUv.x > vDraw || vDraw <= 0.0) discard; float head = exp(-pow((vUv.x - vDraw) * 22.0, 2.0)) * step(vDraw, 0.999);
   float flow = pow(0.5 + 0.5 * sin(vUv.x * 26.0 - uT * 7.0), 8.0);
   vec3 col = mix(uA, uB, vK) * (0.45 + 3.0 * head + 1.3 * flow) * uOpacity * (1.0 + 1.8 * vBoost);
-  gl_FragColor = vec4(col * mix(0.35, 1.0, vFog), 1.0); }`;
+  gl_FragColor = vec4(col * mix(0.35, 1.0, vFog) * smoothstep(0.0, 0.85, vFace) * 0.9, 1.0); }`;
 // Shop glow (light pools on the pavement, warm wash on the facade, LED strips): brightness per shop from uLit.
 const GLOW_VS = `attribute float aShop; attribute vec3 aTint; uniform float uLit[${MAX_SHOPS}]; uniform float uFog; varying vec2 vUv; varying vec3 vTint; varying float vLit;
 ${FOG_VS}
@@ -157,7 +179,7 @@ const SKY_FS = `varying vec3 vP; void main(){ vec3 d = normalize(vP); float h = 
   col += vec3(0.07, 0.03, 0.015) * pow(max(0.0, -d.z), 6.0) * (1.0 - smoothstep(0.0, 0.3, h));
   gl_FragColor = vec4(col, 1.0); }`;
 const FinishShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.62 }, uGrain: { value: 0.032 }, uCA: { value: 0.008 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.62 }, uGrain: { value: 0.018 }, uCA: { value: 0.008 } },
   vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uVig; uniform float uGrain; uniform float uCA; varying vec2 vUv;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -212,9 +234,13 @@ const UP = new THREE.Vector3(0, 1, 0);
 const TALL_HUB_DROP = new THREE.Vector3(0, -3.4, 0);
 const mintBase = new THREE.Color(MINT);
 
-/** Collects many small meshes into one geometry, each part carrying constant extra attributes. */
+/**
+ * Collects many small meshes into one geometry, each part carrying constant extra attributes.
+ * `roof` darkens the colour of every upward face above head height (roofs, ledges), so buildings read as
+ * dusk silhouettes instead of pale slabs lit from above.
+ */
 class Batch {
-  constructor(attrs = {}) { this.attrs = attrs; this.parts = []; }
+  constructor(attrs = {}, { roof = 0 } = {}) { this.attrs = attrs; this.roof = roof; this.parts = []; }
   add(geometry, matrix, values = {}) {
     if (matrix) geometry.applyMatrix4(matrix);
     const n = geometry.attributes.position.count;
@@ -222,6 +248,13 @@ class Batch {
       const raw = values[name], vals = Array.isArray(raw) ? raw : [raw ?? 0], arr = new Float32Array(n * size);
       for (let i = 0; i < n; i++) for (let k = 0; k < size; k++) arr[i * size + k] = vals[k] ?? 0;
       geometry.setAttribute(name, new THREE.BufferAttribute(arr, size));
+    }
+    const color = geometry.attributes.color, normal = geometry.attributes.normal, pos = geometry.attributes.position;
+    if (this.roof && color && normal) {
+      for (let i = 0; i < n; i++) {
+        if (normal.getY(i) < 0.7 || pos.getY(i) < 1.6) continue;
+        color.setXYZ(i, color.getX(i) * this.roof + 0.012, color.getY(i) * this.roof + 0.016, color.getZ(i) * this.roof + 0.02);
+      }
     }
     this.parts.push(geometry);
   }
@@ -267,7 +300,8 @@ export async function createFilm(opts) {
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(0x050606, 1);
-  const startTier = capture ? 1 : pickTier(renderer);
+  const fixedTier = Number.isInteger(opts.tier) ? clamp(opts.tier, 0, TIERS.length - 1) : null;
+  const startTier = capture ? 1 : fixedTier ?? pickTier(renderer);
   // Blurred caption text is costly to composite: only the top two quality rungs (strong GPUs) use it.
   let tierIndex = startTier, lowFx = startTier >= 2;
   const coarse = Boolean(window.matchMedia?.("(pointer: coarse)").matches);
@@ -298,6 +332,15 @@ export async function createFilm(opts) {
     glow: texture(art.glowCanvas()), glowRect: texture(art.glowRectCanvas()), wash: texture(art.washCanvas()), ring: texture(art.ringCanvas()),
     icons: [0, 1, 2, 3, 4].map((k) => texture(art.iconCanvas(k))),
   };
+  // grey noise for the plaster and concrete on buildings and pavements (see SOLID_FRAGMENT)
+  const noiseTex = (() => {
+    const n = 128, data = new Uint8Array(n * n * 4), rr = rng(5);
+    for (let i = 0; i < n * n; i++) { const v = Math.round(rr() * 255); data.set([v, v, v, 255], i * 4); }
+    const t = new THREE.DataTexture(data, n, n);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true; t.anisotropy = anisotropy; t.needsUpdate = true;
+    return t;
+  })();
   function texture(c, repeat) {
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropy;
@@ -322,10 +365,19 @@ export async function createFilm(opts) {
   scene.add(new THREE.HemisphereLight(0x3a6e70, 0x0a0c0c, 1.5));
   const moonLight = new THREE.DirectionalLight(0xa7cdf5, 1.0); moonLight.position.set(-30, 40, -20); scene.add(moonLight);
   const lambert = (o) => new THREE.MeshLambertMaterial(o);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), lambert({ color: 0x0b0e0e })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  // out to the far plane, so high shots meet a fogged horizon instead of the ground's straight edge
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), lambert({ color: 0x0b0e0e })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
   const road = new THREE.Mesh(new THREE.PlaneGeometry(8, 140), lambert({ map: texture(art.roadCanvas(), [1, 5.5]) }));
   road.rotation.x = -Math.PI / 2; road.position.set(0, 0.01, -14); scene.add(road);
   step("part 1");
+  await pause0();
+  stepAt = performance.now();
+  // a far-off city all round, so wide and high shots have a skyline instead of an empty plain
+  const skylineTex = texture(art.skylineCanvas(rng(13)));
+  skylineTex.wrapS = THREE.RepeatWrapping; skylineTex.repeat.set(3, 1);
+  const skyline = new THREE.Mesh(new THREE.CylinderGeometry(190, 190, 16, 96, 1, true), new THREE.MeshBasicMaterial({ map: skylineTex, alphaTest: 0.5, side: THREE.BackSide, fog: false }));
+  skyline.position.y = 7.6; scene.add(skyline);
+  step("skyline");
   await pause0();
   stepAt = performance.now();
 
@@ -335,12 +387,13 @@ export async function createFilm(opts) {
   for (const c of shopChapters) shopDefs.push({ ...c.shop, ...SHOP_STYLES[c.shop.name], chapter: c.id });
   const fillerSpots = [...shopChapters.map((c) => [-c.shop.side, c.shop.z]), [-1, 20], [1, 20], [-1, -46], [1, -46]];
   fillerSpots.forEach(([side, z], i) => shopDefs.push({ ...FILLERS[i % FILLERS.length], side, z }));
-  const solid = new Batch({ color: 3 }), bright = new Batch({ color: 3 }), awnings = new Batch();
+  const solid = new Batch({ color: 3 }, { roof: 0.2 }), bright = new Batch({ color: 3 }), awnings = new Batch();
   const pools = new Batch({ aTint: 3, aShop: 1 }), washes = new Batch({ aTint: 3, aShop: 1 }), leds = new Batch({ aTint: 3, aShop: 1 });
   const windowBatches = [0, 1, 2, 3].map(() => new Batch());
   const windowTex = [0, 1, 2, 3].map(() => texture(art.windowsCanvas(r)));
   const awningTex = new THREE.CanvasTexture(art.awningAtlas(shopDefs.map((d) => d.awn)));
-  awningTex.colorSpace = THREE.SRGBColorSpace; awningTex.wrapS = THREE.RepeatWrapping; awningTex.generateMipmaps = false; awningTex.minFilter = THREE.LinearFilter;
+  // mipmapped, so the stripes don't shimmer into moiré down the street (each shop's row has a margin)
+  awningTex.colorSpace = THREE.SRGBColorSpace; awningTex.wrapS = THREE.RepeatWrapping; awningTex.anisotropy = anisotropy;
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
   const uLit = { value: new Float32Array(MAX_SHOPS) }, uBoost = { value: new Float32Array(MAX_SHOPS) };
   const buildShop = (d, k) => {
@@ -429,7 +482,13 @@ export async function createFilm(opts) {
   });
   const driving = autos[2];
 
-  scene.add(solid.mesh(lambert({ vertexColors: true })));
+  const solidMat = lambert({ vertexColors: true });
+  solidMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uNoise = { value: noiseTex };
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWorld; varying float vUp;").replace(...SOLID_VERTEX);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWorld; varying float vUp; uniform sampler2D uNoise;").replace(...SOLID_FRAGMENT);
+  };
+  scene.add(solid.mesh(solidMat));
   scene.add(bright.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
   scene.add(awnings.mesh(lambert({ map: awningTex })));
   const windowMats = windowTex.map((t) => lambert({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.03, alphaTest: 0.5 }));
@@ -452,7 +511,7 @@ export async function createFilm(opts) {
   const beams = new Batch({ aShop: 1, aAt: 1 });
   for (const s of shops) {
     const end = s.signWorld, mid = HUB.clone().lerp(end, 0.5); mid.y = HUB.y + 1.0;
-    beams.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(HUB.clone(), mid, end), 90, 0.02, 5), null, { aShop: s.k, aAt: s.litAt - 0.55 });
+    beams.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(HUB.clone(), mid, end), 90, 0.032, 6), null, { aShop: s.k, aAt: s.litAt - 0.55 });
   }
   const beamU = { uT: { value: 0 }, uBoost, uFog, uOpacity: { value: 1 }, uA: { value: hdr(MINT, 1.1) }, uB: { value: hdr(MINT_SOFT, 1.1) } };
   const beamMesh = beams.mesh(new THREE.ShaderMaterial({ uniforms: beamU, vertexShader: BEAM_VS, fragmentShader: BEAM_FS, ...additive() }));
@@ -560,21 +619,27 @@ export async function createFilm(opts) {
   const camPos = V(), camLook = V(), tmp = V(), tmp2 = V(), focus = V(), proj = V();
 
   // ---------------- post-processing and quality
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: TIERS[tierIndex].samples });
+  // The street is drawn into its own multisampled target (ScenePass); the passes after it work on plain
+  // single-sampled targets, so MSAA costs one resolve per frame instead of one per pass.
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   const composer = new EffectComposer(renderer, target);
-  composer.addPass(new RenderPass(scene, camera));
+  const street = new ScenePass(scene, camera);
+  composer.addPass(street);
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.5, 0.95);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  // FXAA on the finished picture, before grain and the frosted-glass copy, for rungs without MSAA
+  const fxaa = new ShaderPass(FXAAShader);
+  composer.addPass(fxaa);
   composer.addPass(frost.pass);
   const finish = new ShaderPass(FinishShader);
   composer.addPass(finish);
   let frameW = 1, frameH = 1, tall = false;
   function applyTier(i) {
     tierIndex = i;
-    const tier = TIERS[i], ratio = Math.min(tier.ratio, displayRatio());
-    renderer.setPixelRatio(displayRatio()); composer.setPixelRatio(ratio);
-    for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt.samples !== tier.samples) { rt.samples = tier.samples; rt.dispose(); }
+    const tier = TIERS[i];
+    street.setSamples(tier.samples);
+    fxaa.enabled = Boolean(tier.fxaa);
     bloom.enabled = tier.bloom;
     lowFx = i >= 2;
     resize();
@@ -582,7 +647,12 @@ export async function createFilm(opts) {
   function resize() {
     frameW = Math.max(1, frame.clientWidth); frameH = Math.max(1, frame.clientHeight);
     tall = frameW <= frameH; // same rule as the CSS container query (orientation: portrait)
+    // A frame smaller than the laptop frame the ladder was measured on (a phone) gets the same number of
+    // street pixels, up to the display's own resolution: as sharp as the screen, for the same GPU work.
+    const boost = Math.max(1, Math.sqrt(REF_AREA / (frameW * frameH)));
+    renderer.setPixelRatio(displayRatio()); composer.setPixelRatio(Math.min(displayRatio(), TIERS[tierIndex].ratio * boost));
     renderer.setSize(frameW, frameH, false); composer.setSize(frameW, frameH);
+    fxaa.uniforms.resolution.value.set(1 / street.target.width, 1 / street.target.height);
     renderer.getDrawingBufferSize(viewSize.value);
     camera.aspect = frameW / frameH; camera.fov = tall ? 56 : 42; camera.updateProjectionMatrix();
     // Full screen (or a much larger window) needs larger screens to stay sharp: repaint the ones in use.
@@ -761,12 +831,14 @@ export async function createFilm(opts) {
   }
   function animatePlans(t) {
     const S = 153.4;
-    for (let i = 0; i < 4; i++) {
+    const n = Math.min(4, options.plans.length);
+    for (let i = 0; i < n; i++) {
       const p = live.get(`plan:${i}`);
       if (!p) continue;
       const at = S + i * 0.16, out = E.inOut(seg(t, 159.6 + i * 0.05, 160.4 + i * 0.05));
-      if (tall) p.group.position.set((i % 2 - 0.5) * 1.26, 1.35 - Math.floor(i / 2) * 0.95, -5.4);
-      else p.group.position.set((i - 1.5) * 1.3, 0.3, -5.2);
+      // centred: two per row on a tall screen (an odd last card sits in the middle), one row otherwise
+      if (tall) p.group.position.set(n % 2 && i === n - 1 ? 0 : (i % 2 - 0.5) * 1.26, 1.35 - Math.floor(i / 2) * 0.95, -5.4);
+      else p.group.position.set((i - (n - 1) / 2) * 1.3, 0.3, -5.2);
       p.group.position.y += Math.sin(t * 0.9 + i) * 0.02;
       p.group.scale.setScalar(Math.max(1e-4, lerp(0.6, 1, E.back(seg(t, at, at + 0.6))) * (1 - 0.2 * out)));
       p.set(t < at ? 0 : E.out(seg(t, at, at + 0.4)) * (1 - out), E.inOut(seg(t, at + 0.1, at + 0.8)), lerp(-0.6, 2.2, seg(t, at + 0.8, at + 1.5)));
@@ -778,7 +850,7 @@ export async function createFilm(opts) {
   const perf = { acc: 0, n: 0, since: 0, good: 0, raised: false };
   function render(t) {
     // point sizes are in pixels of the street pass, which may be smaller than the display
-    uScale.value = composer.renderTarget1.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    uScale.value = street.target.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     update(t);
     finish.uniforms.uTime.value = t;
     let screens = false;
@@ -802,7 +874,7 @@ export async function createFilm(opts) {
     raf = 0;
     if (!playing || destroyed) return;
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
-    time = Math.min(FILM_LENGTH, time + dt);
+    time = Math.min(FILM_LENGTH, time + dt * FILM_SPEED);
     if (stats) {
       // a long gap before this frame was caused by the previous frame's work
       if (dt > 0.04 && stats.slow.length < 50) stats.slow.push({ t: Math.round(time * 10) / 10, gap: Math.round(dt * 1000), before: stats.prev });
@@ -817,7 +889,7 @@ export async function createFilm(opts) {
     raf = requestAnimationFrame(loop);
   }
   function adapt(dt) {
-    if (capture) return;
+    if (capture || fixedTier !== null) return;
     perf.acc += dt; perf.n++;
     if (perf.acc < 1) return;
     const avg = perf.acc / perf.n, now = performance.now();
@@ -868,7 +940,7 @@ export async function createFilm(opts) {
     for (const o of objects) {
       const programs = renderer.info.programs.length;
       o.layers.enable(WARM);
-      renderer.setRenderTarget(o.layers.isEnabled(CARD_LAYER) ? null : composer.renderTarget1);
+      renderer.setRenderTarget(o.layers.isEnabled(CARD_LAYER) ? null : street.target);
       renderer.render(scene, camera);
       o.layers.disable(WARM);
       if (renderer.info.programs.length !== programs || ++n % 8 === 0) await pause0();
@@ -876,7 +948,8 @@ export async function createFilm(opts) {
     renderer.setRenderTarget(null);
     step(`warm ${objects.length} objects (${renderer.info.programs.length} programs)`);
     frost.pass.enabled = true;
-    const passes = composer.passes, wasOn = passes.map((p) => p.enabled);
+    // FXAA too, even when this rung doesn't use it, so stepping down later doesn't stall on a new shader
+    const passes = composer.passes, wasOn = passes.map((p) => p.enabled || p === fxaa);
     passes.forEach((p) => { p.enabled = false; });
     for (let i = 0; i < passes.length; i++) {
       if (!wasOn[i]) continue;
@@ -893,6 +966,7 @@ export async function createFilm(opts) {
     renderScreens();
     step("warm screens");
   } catch { camera.layers.set(0); /* older drivers: shaders compile on first draw instead */ }
+  fxaa.enabled = Boolean(TIERS[tierIndex].fxaa);
   for (const o of hiddenNow) o.visible = false;
   for (const o of culledNow) o.frustumCulled = true;
   for (const ring of rings) scene.remove(ring);
@@ -936,10 +1010,10 @@ export async function createFilm(opts) {
           m.dispose();
         }
       });
-      for (const t of [tex.glow, tex.glowRect, tex.wash, tex.ring, ...tex.icons]) t.dispose();
+      for (const t of [tex.glow, tex.glowRect, tex.wash, tex.ring, ...tex.icons, noiseTex]) t.dispose();
       for (const ring of rings) { ring.geometry.dispose(); ring.material.dispose(); }
       autoParts.body.dispose(); autoParts.lights.dispose();
-      frost.pass.dispose(); composer.dispose(); renderer.dispose(); renderer.forceContextLoss();
+      frost.pass.dispose(); street.dispose(); fxaa.material.dispose(); composer.dispose(); renderer.dispose(); renderer.forceContextLoss();
       overlay.replaceChildren();
     },
   };
@@ -951,9 +1025,9 @@ export async function createFilm(opts) {
     group.add(new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.ShaderMaterial({ uniforms: u, vertexShader: ORB_VS, fragmentShader: ORB_FS })));
     const glowMatl = new THREE.SpriteMaterial({ map: tex.glow, color: hdr(MINT, 1.6), ...additive(), fog: false });
     const glow = new THREE.Sprite(glowMatl); glow.scale.setScalar(4.4); group.add(glow);
-    const ringsList = [[1.55, 0.011, 1.12, 0.22, 0.35], [2.05, 0.008, -0.52, 0.86, -0.22], [2.62, 0.007, 0.34, -0.62, 0.16]].map(([rad, tube, tx, tz, speed], i) => {
+    const ringsList = [[1.55, 0.019, 1.12, 0.22, 0.35], [2.05, 0.015, -0.52, 0.86, -0.22], [2.62, 0.013, 0.34, -0.62, 0.16]].map(([rad, tube, tx, tz, speed], i) => {
       const ru = { uDraw: { value: 0 }, uOpacity: { value: 1 }, uColor: { value: hdr(i === 1 ? MINT_SOFT : MINT, 2.2) } };
-      const mesh = new THREE.Mesh(new THREE.TorusGeometry(rad, tube, 6, 240), new THREE.ShaderMaterial({ uniforms: ru, vertexShader: RING_VS, fragmentShader: RING_FS, ...additive() }));
+      const mesh = new THREE.Mesh(new THREE.TorusGeometry(rad, tube, 8, 240), new THREE.ShaderMaterial({ uniforms: ru, vertexShader: RING_VS, fragmentShader: RING_FS, ...additive() }));
       const holder = new THREE.Group(); holder.rotation.set(tx, 0, tz); holder.add(mesh); group.add(holder);
       return { mesh, ru, speed };
     });
@@ -1052,11 +1126,13 @@ function cameraKeys(chapters) {
   key(14.6, [2.0, 9.6, 11], [0, 14.2, -14]);
   key(16.6, [6.6, 13.4, 5.2], [-2.5, 15.1, -14], "holdStart");
   key(24.4, [5.2, 14.0, 2.8], [-2.3, 15.3, -14], "holdEnd");
+  // Moving to the next shop swings the camera across the street; it takes 3 s of film time (2.5 s at play
+  // speed), so the pan stays smooth instead of whipping round.
   for (const c of chapters) {
     if (!c.shop) continue;
     const s = c.shop.side, z = c.shop.z;
-    key(c.at + 1.8, [-s * 0.9, 2.7, z + 5.4], [s * 2.2, 3.6, z + 0.2], "holdStart");
-    key(c.at + c.len - 0.3, [-s * 0.55, 2.85, z + 4.4], [s * 2.35, 3.65, z - 0.3], "holdEnd");
+    key(c.at + 2.1, [-s * 0.9, 2.7, z + 5.4], [s * 2.2, 3.6, z + 0.2], "holdStart");
+    key(c.at + c.len - 0.9, [-s * 0.55, 2.85, z + 4.4], [s * 2.35, 3.65, z - 0.3], "holdEnd");
   }
   key(156.2, [0.4, 7.4, -25], [0, 6.2, -52]);
   key(FILM_LENGTH, [0.4, 21, 44], [0, 2.5, -16], "stop");
@@ -1162,7 +1238,8 @@ function makeOverlay(root, chapters) {
       proj.copy(world).project(camera);
       if (proj.z > 1 || opacity < 0.004) { css(e, "opacity", "0"); return; }
       css(e, "opacity", f3(Math.min(1, opacity)));
-      css(e, "transform", `translate(${Math.round((proj.x * 0.5 + 0.5) * w)}px, ${Math.round((-proj.y * 0.5 + 0.5) * h)}px) translate(-50%, 60%)`);
+      // sub-pixel steps, so a slowly moving label glides instead of jumping a whole pixel at a time
+      css(e, "transform", `translate3d(${((proj.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-proj.y * 0.5 + 0.5) * h).toFixed(1)}px, 0) translate(-50%, 60%)`);
     },
   };
 }
@@ -1208,12 +1285,34 @@ function makeFrost() {
   return { pass: new FrostPass(), uniform };
 }
 
+/**
+ * The street: rendered into its own target, multisampled on the rungs that use MSAA, then copied into the
+ * composer's chain. Only this one target pays for the samples; bloom, colour and grain run single-sampled.
+ */
+class ScenePass extends Pass {
+  constructor(scene, camera) {
+    super();
+    this.scene = scene; this.camera = camera; this.needsSwap = true;
+    this.target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 0 });
+    this.copy = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tSrc: { value: this.target.texture } }, vertexShader: FROST_VS, fragmentShader: COPY_FS, depthTest: false, depthWrite: false }));
+  }
+  setSamples(n) { if (this.target.samples !== n) { this.target.samples = n; this.target.dispose(); } }
+  setSize(w, h) { this.target.setSize(w, h); }
+  render(renderer, writeBuffer) {
+    renderer.setRenderTarget(this.target);
+    renderer.render(this.scene, this.camera);
+    renderer.setRenderTarget(writeBuffer);
+    this.copy.render(renderer);
+  }
+  dispose() { this.target.dispose(); this.copy.material.dispose(); this.copy.dispose(); }
+}
+
 function pickTier(renderer) {
   let gpu = "";
   try { const gl = renderer.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info"); if (ext) gpu = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)); } catch { /* not exposed */ }
   const coarse = window.matchMedia?.("(pointer: coarse)").matches;
   const cores = navigator.hardwareConcurrency || 4, memory = navigator.deviceMemory || 4;
-  // Intel HD 520 at 1366x768: 60 fps on rung 3; on rung 2 (2x anti-aliasing) it drops to 51-57 with stutters.
+  // Weak GPUs (old phones, integrated laptop graphics, software rendering) start on rung 3: FXAA, see TIERS.
   const weak = memory <= 2 || cores <= 4 || /Mali-(4|T[6-8])|Adreno \(TM\) [3-5]\d\d|PowerVR|SwiftShader|llvmpipe|Intel\(R\) (U?HD|Iris)/i.test(gpu);
   if (weak) return 3;
   if (coarse) return 2;

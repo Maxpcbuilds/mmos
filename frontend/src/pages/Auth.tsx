@@ -65,8 +65,8 @@ function sendAuthRequest(mode: "login" | "register", form: AuthFormState, intere
     business_type: form.type,
     gstin: form.gstin.trim() ? form.gstin.trim().toUpperCase() : null,
     password: form.password,
-    // A trial plan starts its free trial; anything else starts on Free (a plan picked on the pricing page is kept as interest).
-    plan: (form.plan !== "free" ? form.plan : interestPlan ?? "free") as RegisterIn["plan"],
+    // Every new business starts the 14-day Starter trial (then Free); a plan picked on the pricing page is sent along for the record.
+    plan: (["free", "starter", "professional", "business"].includes(interestPlan ?? "") ? interestPlan : "starter") as RegisterIn["plan"],
     accept_terms: form.terms,
     language: currentLanguage(), // the language on screen becomes the account's language
   };
@@ -122,11 +122,7 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
   const next = requestedNext.startsWith('/join?token=') ? requestedNext : '/app/overview';
   const copy = authCopy[mode];
 
-  const [f, setF] = useState({ ...EMPTY_AUTH_FORM, plan: planKey === "starter" ? "starter" : "free" });
-  // Professional has a free month only during the launch offer, so pre-select it once the plans have loaded.
-  useEffect(() => {
-    if (plan && plan.trial_days > 0) setF((form) => (form.plan === "free" ? { ...form, plan: plan.key } : form));
-  }, [plan]);
+  const [f, setF] = useState(EMPTY_AUTH_FORM);
   const [step, setStep] = useState<1 | 2>(1);
   // While the visitor types: get the security token and the dashboard's code, so signing in goes straight in.
   useEffect(() => {

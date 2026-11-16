@@ -83,7 +83,7 @@ def trial_conversion_pct(subs: list[dict], now: datetime) -> float | None:
     started = converted = 0
     for sub in subs:
         trial = sub.get('trial') or {}
-        ended = _dt(trial.get('ends_at'))  # trials differ in length (14 days, or a launch-offer month)
+        ended = _dt(trial.get('ends_at'))  # measured from the end, so a trial extended by support still counts
         if not ended or not (now - timedelta(days=90) <= ended <= now):
             continue
         started += 1

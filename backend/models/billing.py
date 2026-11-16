@@ -36,29 +36,14 @@ class FeatureRow(BaseModel):
     values: dict[str, Union[bool, Literal['soon']]]
 
 
-class LaunchOfferOut(BaseModel):
-    plans: list[PaidPlanKey]
-    days: int
-    last_day: str
-    ends_at: str
-    ai_requests: int
-
-
 class CatalogOut(BaseModel):
     plans: list[PlanOut]
     features: list[FeatureRow]
     gst_rate_pct: int
     trial_plan: PlanKey
-    trial_plans: list[PaidPlanKey] = Field(default_factory=list)
     trial_days: int
-    trial_ai_requests: int = 0
-    launch_offer: Optional[LaunchOfferOut] = None
     currency: Literal['INR'] = 'INR'
     whatsapp_available: bool = False
-
-
-class TrialIn(StrictInput):
-    plan: Optional[PaidPlanKey] = None  # None = the default trial plan
 
 
 class GatewayInfo(BaseModel):

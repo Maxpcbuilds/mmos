@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>MAXIMUMOS social images</title>
+<!-- Source for the PNGs in ../ (rendered with Playwright). Edit the text here, then re-render. -->
+<style>
+@font-face { font-family: 'Outfit'; src: url('../../../frontend/node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+@font-face { font-family: 'Jakarta'; src: url('../../../frontend/node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; }
+@font-face { font-family: 'JBMono'; src: url('../../../frontend/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 100 800; }
+/* Layout: full-bleed film frame; the film's own glass screen sits in the upper half; the story sits in a dark band below. */
+:root { --canvas: #0D0F0F; --mint: #3DDBAA; --mint-300: #6BEBC1; --mint-200: #A2F5D7; --ink: #F4F7F6; --soft: #C6D0CD; --muted: #8C9894;
+  --display: 'Outfit', 'Nirmala UI', sans-serif; --body: 'Jakarta', 'Nirmala UI', sans-serif; --mono: 'JBMono', ui-monospace, monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 40px; background: #050606; display: flex; flex-wrap: wrap; gap: 40px; font-family: var(--body); color: var(--ink); }
+.slide, .story { position: relative; overflow: hidden; background: var(--canvas); flex: none; }
+.slide { width: 1080px; height: 1350px; }
+.story { width: 1080px; height: 1920px; }
+.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,15,15,.80) 0, rgba(13,15,15,0) 220px, rgba(13,15,15,0) 520px, rgba(13,15,15,.80) 700px, #0D0F0F 860px); }
+.shade.strong { background: linear-gradient(180deg, rgba(13,15,15,.80) 0, rgba(13,15,15,0) 220px, rgba(13,15,15,.15) 380px, rgba(13,15,15,.88) 560px, #0D0F0F 700px); }
+.top { position: absolute; top: 58px; left: 64px; right: 64px; display: flex; justify-content: space-between; align-items: center; z-index: 2; }
+.brand { display: flex; align-items: center; gap: 16px; font-family: var(--display); font-weight: 600; font-size: 31px; letter-spacing: .14em; color: #fff; }
+.brand b { color: var(--mint); font-weight: 600; }
+.count { font-family: var(--mono); font-size: 22px; letter-spacing: .1em; color: rgba(244,247,246,.62); }
+.body { position: absolute; left: 64px; right: 64px; bottom: 64px; display: flex; flex-direction: column; z-index: 2; }
+.eyebrow { margin: 0 0 20px; display: flex; align-items: center; gap: 16px; font-family: var(--mono); font-size: 22px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--mint-300); }
+.plan { padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(107,235,193,.4); font-size: 17px; letter-spacing: .1em; color: var(--mint-200); }
+h1 { margin: 0 0 22px; font-family: var(--display); font-weight: 600; font-size: 84px; line-height: 1.03; letter-spacing: -.012em; color: #fff; text-wrap: balance; }
+.sub { margin: 0 0 34px; max-width: 920px; font-size: 31px; line-height: 1.42; color: var(--soft); text-wrap: pretty; }
+.sub strong { color: #fff; font-weight: 600; }
+.mono { font-family: var(--mono); font-size: .92em; color: var(--mint-200); }
+.indic { font-family: 'Nirmala UI', var(--body); }
+.facts { list-style: none; margin: 0; padding: 30px 34px; display: flex; flex-direction: column; gap: 20px; border-radius: 30px;
+  background: rgba(17,22,21,.66); border: 1px solid rgba(61,219,170,.24); backdrop-filter: blur(22px); box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.facts li { display: flex; gap: 18px; align-items: flex-start; font-size: 28px; line-height: 1.36; color: #E6EDEB; }
+.tick { flex: none; width: 38px; height: 38px; margin-top: -1px; border-radius: 50%; display: grid; place-items: center; background: rgba(61,219,170,.16); color: var(--mint); }
+
+.cover h1 { font-size: 92px; }
+.cover .bg { top: -110px; height: calc(100% + 110px); }
+.cover .shade { background: linear-gradient(180deg, rgba(13,15,15,.80) 0, rgba(13,15,15,0) 220px, rgba(13,15,15,0) 400px, rgba(13,15,15,.86) 560px, #0D0F0F 700px); }
+.chips { list-style: none; margin: 0 0 40px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.chips li { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-radius: 20px; font-size: 25px; font-weight: 500; color: #E6EDEB;
+  background: rgba(17,22,21,.66); border: 1px solid rgba(61,219,170,.22); backdrop-filter: blur(18px); }
+.chips svg { color: var(--mint); flex: none; }
+.swipe { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 600; color: var(--mint-300); }
+
+.plans { list-style: none; margin: 0 0 36px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.plans li { display: flex; flex-direction: column; gap: 4px; padding: 20px 20px 22px; border-radius: 24px; background: rgba(17,22,21,.74); border: 1px solid rgba(255,255,255,.10); backdrop-filter: blur(18px); }
+.tag { height: 30px; margin-bottom: 6px; }
+.plans li.popular { border-color: rgba(61,219,170,.6); background: rgba(20,46,39,.72); }
+.tag em { display: inline-block; font-style: normal; padding: 4px 12px; border-radius: 999px; background: var(--mint); color: var(--canvas); font-size: 16px; font-weight: 700; letter-spacing: .02em; }
+.tag em.trial { background: rgba(61,219,170,.16); color: var(--mint-200); }
+.pname { font-size: 24px; font-weight: 600; color: #fff; }
+.price { margin-top: 6px; font-family: var(--display); font-size: 52px; font-weight: 600; line-height: 1.05; color: #fff; font-variant-numeric: tabular-nums; }
+.per { font-size: 20px; font-weight: 500; color: var(--muted); }
+.pnote { margin-top: 10px; font-size: 19px; line-height: 1.35; color: var(--soft); }
+.cta { margin: 0; display: flex; align-items: center; gap: 24px; font-size: 26px; color: var(--soft); }
+.btn { padding: 20px 40px; border-radius: 999px; background: var(--mint); color: var(--canvas); font-weight: 700; font-size: 28px; }
+
+/* Stories: Instagram draws its own bars over roughly the top and bottom 250 px, so everything readable stays between them. */
+.story .top { top: 250px; }
+.story .body { bottom: 250px; }
+.story .bg { top: -140px; height: calc(100% + 140px); }
+.story .shade { background: linear-gradient(180deg, #0D0F0F 0, rgba(13,15,15,.55) 200px, rgba(13,15,15,0) 420px, rgba(13,15,15,0) 520px, rgba(13,15,15,.86) 700px, #0D0F0F 860px); }
+.story h1 { font-size: 96px; margin-bottom: 32px; }
+.rows { list-style: none; margin: 0 0 30px; padding: 28px 34px; display: flex; flex-direction: column; gap: 18px; border-radius: 34px;
+  background: rgba(17,22,21,.68); border: 1px solid rgba(61,219,170,.24); backdrop-filter: blur(22px); }
+.rows li { display: flex; align-items: center; gap: 22px; font-size: 33px; font-weight: 500; color: #EEF3F1; }
+.ic { flex: none; width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center; background: rgba(61,219,170,.14); color: var(--mint); }
+.langs { margin: 0 0 14px; font-size: 30px; color: var(--mint-200); }
+.price-line { margin: 0 0 40px; font-size: 28px; line-height: 1.4; color: var(--soft); }
+.price-line strong { color: #fff; }
+</style></head>
+<body>
+
+<section class="slide cover" id="slide-01" aria-label="Cover">
+  <img class="bg" src="frames/post-20.png" alt="">
+  <div class="shade"></div>
+  <header class="top"><div class="brand"><svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="#3DDBAA" stroke-width="5.6" stroke-linejoin="round"/><circle cx="34.25" cy="6.77" r="2.4" fill="#A2F5D7"/></svg><span>MAXIMUM<b>OS</b></span></div><span class="count">01 / 09</span></header>
+  <div class="body">
+    <p class="eyebrow">AI business manager · made for India</p>
+    <h1>Every small business runs on a hundred small jobs.</h1>
+    <p class="sub">MAXIMUMOS does them with you: customers, GST invoices, UPI payments, reminders and reports, in one app.</p>
+    <ul class="chips"><li><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg><span>Customers</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"></path><path d="M8 11h8"></path><path d="M8 7h8"></path><path d="M9 7a4 4 0 0 1 0 8H8l3 2"></path></svg><span>GST invoices</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path></svg><span>UPI payments</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M22 8c0-2.3-.8-4.3-2-6"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path><path d="M4 2C2.8 3.7 2 5.7 2 8"></path></svg><span>Reminders</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg><span>Reports</span></li><li><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg><span>AI answers</span></li></ul>
+    <p class="swipe">Swipe to see how <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></p>
+  </div>
+</section>
+
+<section class="slide feature" id="slide-02" aria-label="Never miss a lead.">
+  <img class="bg" src="frames/post-31.png" alt="">
+  <div class="shade"></div>
+  <header class="top"><div class="brand"><svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="#3DDBAA" stroke-width="5.6" stroke-linejoin="round"/><circle cx="34.25" cy="6.77" r="2.4" fill="#A2F5D7"/></svg><span>MAXIMUM<b>OS</b></span></div><span class="count">02 / 09</span></header>
+  <div class="body">
+    <p class="eyebrow">Customers & leads</p>
+    <h1>Never miss a lead.</h1>
+    <p class="sub">Every enquiry gets a source and a follow-up date, so nobody is forgotten.</p>
+    <ul class="facts"><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Calls, emails, meetings and notes in one history</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Follow-ups due today show up in your bell</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Leads, regular customers and one-time clients, kept apart</span></li></ul>
+  </div>
+</section>
+
+<section class="slide feature" id="slide-03" aria-label="GST invoices in seconds.">
+  <img class="bg" src="frames/post-47_5.png" alt="">
+  <div class="shade"></div>
+  <header class="top"><div class="brand"><svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="#3DDBAA" stroke-width="5.6" stroke-linejoin="round"/><circle cx="34.25" cy="6.77" r="2.4" fill="#A2F5D7"/></svg><span>MAXIMUM<b>OS</b></span></div><span class="count">03 / 09</span></header>
+  <div class="body">
+    <p class="eyebrow">GST invoices</p>
+    <h1>GST invoices in seconds.</h1>
+    <p class="sub">CGST and SGST inside your state, IGST across states. Worked out for you.</p>
+    <ul class="facts"><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>HSN and SAC codes, with round-off</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Numbered per financial year: <span class="mono">INV/2026-27/0042</span></span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Every invoice carries its own payment link</span></li></ul>
+  </div>
+</section>
+
+<section class="slide feature" id="slide-04" aria-label="Get paid on UPI.">
+  <img class="bg" src="frames/post-60.png" alt="">
+  <div class="shade"></div>
+  <header class="top"><div class="brand"><svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="#3DDBAA" stroke-width="5.6" stroke-linejoin="round"/><circle cx="34.25" cy="6.77" r="2.4" fill="#A2F5D7"/></svg><span>MAXIMUM<b>OS</b></span></div><span class="count">04 / 09</span></header>
+  <div class="body">
+    <p class="eyebrow">Getting paid</p>
+    <h1>Get paid on UPI.</h1>
+    <p class="sub">Every invoice has a payment page with a UPI QR code, your bank details and an “I’ve paid” button.</p>
+    <ul class="facts"><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>You confirm the payment, then it’s marked paid</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Part payments and balances tracked for you</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>A thank-you email goes out by itself</span></li></ul>
+  </div>
+</section>
+
+<section class="slide feature" id="slide-05" aria-label="Reminders that send themselves.">
+  <img class="bg" src="frames/email-71.png" alt="">
+  <div class="shade"></div>
+  <header class="top"><div class="brand"><svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="#3DDBAA" stroke-width="5.6" stroke-linejoin="round"/><circle cx="34.25" cy="6.77" r="2.4" fill="#A2F5D7"/></svg><span>MAXIMUM<b>OS</b></span></div><span class="count">05 / 09</span></header>
+  <div class="body">
+    <p class="eyebrow">Payment reminders<span class="plan">Starter and up</span></p>
+    <h1>Reminders that send themselves.</h1>
+    <p class="sub">Every morning at 9:00 AM by email. Friendly at first, firmer later.</p>
+    <ul class="facts"><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>3 days before the due date, then 1, 7, 15 and 30 days late</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Or press “Email it now” on any unpaid invoice</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>They stop the moment the invoice is paid</span></li></ul>
+  </div>
+</section>
+
+<section class="slide feature" id="slide-06" aria-label="Know your cash. Hand your CA the reports.">
+  <img class="bg" src="frames/rep-126_5.png" alt="">
+  <div class="shade"></div>
+  <header class="top"><div class="brand"><svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="#3DDBAA" stroke-width="5.6" stroke-linejoin="round"/><circle cx="34.25" cy="6.77" r="2.4" fill="#A2F5D7"/></svg><span>MAXIMUM<b>OS</b></span></div><span class="count">06 / 09</span></header>
+  <div class="body">
+    <p class="eyebrow">Cash & reports</p>
+    <h1>Know your cash. Hand your CA the reports.</h1>
+    <p class="sub">See who owes you and for how long, what you spent, and what’s left.</p>
+    <ul class="facts"><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Dues by age: 1–30, 31–60, 61–90 and 90+ days</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Profit & loss, GST summary, sales and dues reports</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Download for Excel or print to PDF, April to March</span></li></ul>
+  </div>
+</section>
+
+<section class="slide feature" id="slide-07" aria-label="Ask your business anything.">
+  <img class="bg" src="frames/post-12_5.png" alt="">
+  <div class="shade"></div>
+  <header class="top"><div class="brand"><svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="#3DDBAA" stroke-width="5.6" stroke-linejoin="round"/><circle cx="34.25" cy="6.77" r="2.4" fill="#A2F5D7"/></svg><span>MAXIMUM<b>OS</b></span></div><span class="count">07 / 09</span></header>
+  <div class="body">
+    <p class="eyebrow">AI assistant</p>
+    <h1>Ask your business anything.</h1>
+    <p class="sub">Plain-language answers from your own records, in seconds.</p>
+    <ul class="facts"><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Five AI specialists: business, finance, customers, sales and automation</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Totals are calculated from your records, never guessed</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Only the data a question needs is sent to the AI</span></li></ul>
+  </div>
+</section>
+
+<section class="slide feature" id="slide-08" aria-label="Run your business from your pocket.">
+  <img class="bg" src="frames/post-146.png" alt="">
+  <div class="shade"></div>
+  <header class="top"><div class="brand"><svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="#3DDBAA" stroke-width="5.6" stroke-linejoin="round"/><circle cx="34.25" cy="6.77" r="2.4" fill="#A2F5D7"/></svg><span>MAXIMUM<b>OS</b></span></div><span class="count">08 / 09</span></header>
+  <div class="body">
+    <p class="eyebrow">On your phone</p>
+    <h1>Run your business from your pocket.</h1>
+    <p class="sub">Every screen works on a phone first, in English, <span class="indic">தமிழ், മലയാളം</span> or <span class="indic">हिन्दी</span>.</p>
+    <ul class="facts"><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>₹ with lakh and crore grouping</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>DD/MM/YYYY dates and April–March financial years</span></li><li><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>The AI replies in your language too</span></li></ul>
+  </div>
+</section>
+
+<section class="slide pricing" id="slide-09" aria-label="Pricing">
+  <img class="bg" src="frames/alt-165.png" alt="">
+  <div class="shade strong"></div>
+  <header class="top"><div class="brand"><svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="#3DDBAA" stroke-width="5.6" stroke-linejoin="round"/><circle cx="34.25" cy="6.77" r="2.4" fill="#A2F5D7"/></svg><span>MAXIMUM<b>OS</b></span></div><span class="count">09 / 09</span></header>
+  <div class="body">
+    <p class="eyebrow">Pricing</p>
+    <h1>Free to start. Fair prices in rupees.</h1>
+    <p class="sub">Every new business gets <strong>14 days of Starter free</strong>. No card needed. The price you see is what you pay.</p>
+    <ol class="plans"><li class="">
+      <span class="tag"></span>
+      <span class="pname">Free</span>
+      <span class="price">₹0</span><span class="per">forever</span>
+      <span class="pnote">1 user · 25 customers</span></li><li class="">
+      <span class="tag"><em class="trial">14 days free</em></span>
+      <span class="pname">Starter</span>
+      <span class="price">₹299</span><span class="per">/month</span>
+      <span class="pnote">2 users · 200 customers</span></li><li class="popular">
+      <span class="tag"><em>Popular</em></span>
+      <span class="pname">Professional</span>
+      <span class="price">₹599</span><span class="per">/month</span>
+      <span class="pnote">5 users · 800 customers</span></li><li class="">
+      <span class="tag"></span>
+      <span class="pname">Business</span>
+      <span class="price">₹1,199</span><span class="per">/month</span>
+      <span class="pnote">15 users · unlimited customers</span></li></ol>
+    <p class="cta"><span class="btn">Start free</span><span>Link in bio</span></p>
+  </div>
+</section>
+
+<section class="story" id="story" aria-label="Story">
+  <img class="bg" src="frames/story-20.png" alt="">
+  <div class="shade"></div>
+  <header class="top"><div class="brand"><svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="#3DDBAA" stroke-width="5.6" stroke-linejoin="round"/><circle cx="34.25" cy="6.77" r="2.4" fill="#A2F5D7"/></svg><span>MAXIMUM<b>OS</b></span></div></header>
+  <div class="body">
+    <p class="eyebrow">For shops, studios, clinics and coaching centres</p>
+    <h1>One app for your whole business.</h1>
+    <ul class="rows"><li><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg></span><span>Leads and follow-ups, never forgotten</span></li><li><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"></path><path d="M8 11h8"></path><path d="M8 7h8"></path><path d="M9 7a4 4 0 0 1 0 8H8l3 2"></path></svg></span><span>GST invoices in seconds</span></li><li><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path></svg></span><span>Get paid on UPI with a QR code</span></li><li><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M22 8c0-2.3-.8-4.3-2-6"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path><path d="M4 2C2.8 3.7 2 5.7 2 8"></path></svg></span><span>Payment reminders that send themselves</span></li><li><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg></span><span>Cash, dues and reports for your CA</span></li><li><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg></span><span>Ask the AI about your business</span></li></ul>
+    <p class="langs">English · <span class="indic">தமிழ் · മലയാളം · हिन्दी</span></p>
+    <p class="price-line"><strong>Free forever</strong> · Starter ₹299/month · 14 days of Starter free, no card</p>
+    <p class="cta"><span class="btn">Start free today</span></p>
+  </div>
+</section>
+</body></html>

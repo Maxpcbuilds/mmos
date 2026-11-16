@@ -97,8 +97,8 @@ def test_online_payments_refused_cleanly_until_available():
                   "phone": "9845012345", "street": "12 MG Road", "city": "Bengaluru", "state_code": "29", "postal_code": "560001",
                   "account_number": "123456789012", "ifsc": "HDFC0001234", "beneficiary_name": "TsCheck Biz", "accept_terms": True}
         resp = owner.post("/payments/online", json=signup)
-        # 503 while Razorpay Route isn't switched on for MAXIMUMOS; 403 on the Free plan once it is.
-        assert resp.status_code in (503, 403), resp.text
+        # 503 while Razorpay Route isn't switched on for MAXIMUMOS; once it is, the Starter trial may sign up.
+        assert resp.status_code in (503, 201), resp.text
         invoice = _sent_invoice(owner)
         token = invoice["pay_url"].rsplit("/", 1)[1]
         with https_client() as visitor:

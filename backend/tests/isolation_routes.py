@@ -15,6 +15,7 @@ ID_ROUTES = frozenset({
     ('PATCH', '/finance/invoices/{invoice_id}/reminder-dates'),
     ('POST', '/finance/invoices/{invoice_id}/reminder-draft'),
     ('POST', '/finance/invoices/{invoice_id}/reminders'),
+    ('POST', '/finance/invoices/{invoice_id}/reminders/email'),
     ('PATCH', '/finance/invoices/{invoice_id}/status'),
     ('POST', '/finance/payment-claims/{claim_id}/confirm'),
     ('POST', '/finance/payment-claims/{claim_id}/reject'),

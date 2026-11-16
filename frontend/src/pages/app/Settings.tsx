@@ -21,13 +21,6 @@ import { OrganizationPanel } from '@/components/OrganizationControls';
 import { PrivacyPanel } from '@/components/PrivacyPanel';
 import { TwoStepSignIn } from '@/components/TwoStepSignIn';
 
-const roleDesc: Record<string, string> = {
-  Owner: "Everything, including billing and deleting the business",
-  Admin: "Manage team, customers, finance and automations",
-  Accountant: "Finance and reports only",
-  Staff: "Customers and follow-ups; no finance totals",
-};
-
 function BusinessProfile() {
   const me = useMe();
   const org = me.data?.organization;

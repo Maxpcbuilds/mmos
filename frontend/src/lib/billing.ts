@@ -12,19 +12,13 @@ export interface PlanOut {
   limits: PlanLimits; included: string[]; coming_soon: string[]; trial_days: number;
 }
 export interface FeatureRow { key: string; label: string; values: Record<PlanKey, boolean | "soon">; }
-/** The launch offer while it runs: a free month of these plans (never Business), until the end of `last_day` in India. */
-export interface LaunchOffer { plans: PaidPlanKey[]; days: number; last_day: string; ends_at: string; ai_requests: number; }
+/** Every new business starts the 14-day `trial_plan` trial, then moves to Free (₹0) unless it picks a paid plan. */
 export interface Catalog {
-  plans: PlanOut[]; features: FeatureRow[]; gst_rate_pct: number; trial_plan: PlanKey; trial_days: number; currency: "INR"; whatsapp_available?: boolean;
-  /** Plans that can start a free trial right now; their `trial_days` is above 0. */
-  trial_plans?: PaidPlanKey[];
-  /** AI requests a month during any free trial (a paid plan gets its full allowance). */
-  trial_ai_requests?: number;
-  launch_offer?: LaunchOffer | null;
+  plans: PlanOut[]; features: FeatureRow[]; gst_rate_pct: number; trial_plan: PaidPlanKey; trial_days: number; currency: "INR"; whatsapp_available?: boolean;
 }
 export type Phase = "free" | "trial" | "trial_converting" | "activating" | "active" | "past_due" | "cancelled" | "complimentary";
 export interface SubscriptionOut {
-  plan: PlanKey; plan_name: string; phase: Phase; limits: PlanLimits; trial_plan: PlanKey | null; trial_ends_at: string | null;
+  plan: PlanKey; plan_name: string; phase: Phase; limits: PlanLimits; trial_plan: PaidPlanKey | null; trial_ends_at: string | null;
   trial_days_left: number | null; trial_days_total?: number | null; trial_used: boolean; autopay_status: "pending" | "authorized" | "cancelled" | "failed" | null;
   autopay_plan: PaidPlanKey | null; next_charge_at: string | null; next_charge_paise: number | null; access_until: string | null;
   grace_until: string | null; cancel_at_period_end: boolean; can_manage: boolean; can_start_trial: boolean; trial_blocker: string | null;
@@ -134,10 +128,3 @@ export const PHASE_LABEL: Record<Phase, string> = {
   free: msg("Free plan"), trial: msg("Free trial"), trial_converting: msg("Trial ended · first charge pending"), activating: msg("Activating"),
   active: msg("Active"), past_due: msg("Payment overdue"), cancelled: msg("Cancelled"), complimentary: msg("Complimentary"),
 };
-
-/** Plans with a free trial right now (Starter, or Starter and Professional during the launch offer). */
-export const trialPlansOf = (catalog: Catalog | undefined): PlanOut[] => catalog?.plans.filter((p) => p.trial_days > 0) ?? [];
-
-/** A trial plan's AI allowance during the free trial (lower than the paid plan's on Professional). */
-export const trialAiRequests = (catalog: Catalog | undefined, plan: PlanOut): number =>
-  Math.min(plan.limits.ai_requests_per_month, catalog?.trial_ai_requests || plan.limits.ai_requests_per_month);

@@ -17,8 +17,8 @@ const LIMIT_ROWS: { key: keyof PlanLimits; label: string; icon: LucideIcon; mont
   { key: "ai_requests_per_month", label: msg("AI requests"), icon: Bot, monthly: true },
 ];
 
-/** "1 month free" for the launch offer's 30 days, otherwise "14-day free trial". */
-export const trialBadge = (t: Translate, days: number) => (days === 30 ? t("1 month free") : t("{n}-day free trial", { n: days }));
+/** "14-day free trial" on the trial plan's card. */
+export const trialBadge = (t: Translate, days: number) => t("{n}-day free trial", { n: days });
 
 export function PlanCard({ plan, current, footer, compact }: { plan: PlanOut; current?: boolean; footer?: ReactNode; compact?: boolean }) {
   const { t } = useT();

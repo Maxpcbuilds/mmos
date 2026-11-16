@@ -41,14 +41,20 @@ export const DEFAULT_PLANS: FilmPlan[] = [
 ];
 
 export const FILM_LENGTH = 168;
+/**
+ * The timeline above is in film seconds; the film plays 1.2x faster than that (the founder asked for it a
+ * little quicker, 2026-11-16), so 2:48 of timeline takes 2:20. Everything a viewer reads uses real seconds.
+ */
+export const FILM_SPEED = 1.2;
+/** Film seconds → the clock a viewer sees (real seconds). */
+export const filmClock = (filmSeconds: number) => formatClock(filmSeconds / FILM_SPEED);
 /** Fired by "Watch the tour" links elsewhere on the landing page; the player scrolls into view and starts. */
 export const PLAY_TOUR_EVENT = "maximumos:play-tour";
 /** The end card (logo and "Start free") starts here; the player shows its real buttons from this point. */
 export const FILM_END_CARD = 160.6;
 
 export function filmChapters({ whatsapp, trialDays, plans }: Pick<FilmOptions, "whatsapp" | "trialDays" | "plans">): FilmChapter[] {
-  const trialNames = plans.filter((p) => p.trialDays > 0).map((p) => p.name).join(" or ") || "Starter";
-  const trialLength = trialDays === 30 ? "1 month" : `${trialDays} days`;
+  const trialName = plans.find((p) => p.trialDays > 0)?.name ?? "Starter";
   return [
     {
       id: "opening", at: 0, len: 15, label: "Opening",
@@ -137,7 +143,7 @@ export function filmChapters({ whatsapp, trialDays, plans }: Pick<FilmOptions, "
     {
       id: "plans", at: 152, len: FILM_LENGTH - 152, label: "Plans",
       eyebrow: "Pricing", title: "Free to start. Fair prices in rupees.",
-      sub: `Try ${trialNames} free for ${trialLength}, no card needed. Cancel any time.`,
+      sub: `Every business starts with ${trialDays} days of ${trialName} free, then Free for ₹0. No card needed.`,
       facts: [],
     },
   ];

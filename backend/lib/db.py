@@ -46,6 +46,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     ],
     "login_attempts": [
         IndexModel([("email", ASCENDING), ("client_ip", ASCENDING), ("at", DESCENDING)], name="email_client_ip_at"),
+        IndexModel([("email", ASCENDING), ("at", DESCENDING)], name="email_at"),  # the per-account cap across addresses
         IndexModel([("at", ASCENDING)], name="at_ttl", expireAfterSeconds=86400),
     ],
     "audit_logs": [IndexModel([("org_id", ASCENDING), ("at", DESCENDING)], name="org_at")],

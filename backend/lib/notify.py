@@ -204,8 +204,12 @@ async def _after_sent(row: dict, now: datetime) -> None:
     if row['kind'] == 'payment_reminder' and meta.get('invoice_id'):
         on_whatsapp = row.get('channel') == 'whatsapp'
         # A WhatsApp reminder's history entry shares the message's id, so a later "failed" receipt can remove it.
+        if meta.get('by_user_id'):  # "Email it now" from the Payment reminders page
+            note, by = f'Emailed from MAXIMUMOS by {meta.get("by_name") or "a team member"}'[:240], meta['by_user_id']
+        else:
+            note, by = f'Automatic {"WhatsApp" if on_whatsapp else "email"} ({meta.get("stage_label", "reminder")})', 'automation'
         reminder = {'id': row['id'] if on_whatsapp else str(uuid.uuid4()), 'sent_on': today_ist().isoformat(), 'channel': 'whatsapp' if on_whatsapp else 'email',
-                    'note': f'Automatic {"WhatsApp" if on_whatsapp else "email"} ({meta.get("stage_label", "reminder")})', 'by_user_id': 'automation', 'at': now.isoformat()}
+                    'note': note, 'by_user_id': by, 'at': now.isoformat()}
         await db.invoices.update_one({'id': meta['invoice_id'], 'org_id': row['org_id']}, {'$push': {'reminders': reminder}})
 
 
