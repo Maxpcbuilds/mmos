@@ -1,0 +1,50 @@
+// MAXIMUMOS on Cloudflare: the website, the backend container and the every-minute wake-up (src/index.ts).
+// Deploy from GitHub → Actions → "Cloudflare deploy" (it runs `wrangler deploy` here). Setup: ops/RUNBOOK.md → Cloudflare.
+//
+// Settings: the fixed, non-secret ones are in "vars" below. Add everything else in Cloudflare → Workers & Pages →
+// maximumos → Settings → Variables and secrets, as a Secret for keys and passwords. All of them reach the backend
+// as environment variables. keep_vars stops a deploy from removing the ones added in the dashboard.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "maximumos",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "maximumos.site", "custom_domain": true }],
+  "observability": { "enabled": true },
+  "keep_vars": true,
+
+  "assets": {
+    "directory": "../frontend/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*"]
+  },
+
+  "containers": [
+    {
+      "class_name": "Backend",
+      "image": "../backend/Dockerfile",
+      "image_build_context": "../backend",
+      // 1 GiB memory, 1/4 vCPU. Memory is billed while it runs (about $7 a month all day); CPU only when busy.
+      "instance_type": "basic",
+      // One runs; the second slot lets a new version start before the old one stops.
+      "max_instances": 2
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "BACKEND", "class_name": "Backend" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Backend"] }],
+
+  // Wakes the backend every minute (src/index.ts → scheduled).
+  "triggers": { "crons": ["* * * * *"] },
+
+  "vars": {
+    "PUBLIC_APP_URL": "https://maximumos.site",
+    "DB_NAME": "maximumos",
+    "EMAIL_FROM_NAME": "MAXIMUMOS",
+    "EMAIL_FROM_ADDRESS": "no-reply@maximumos.site",
+    // Requests reach the backend only through src/index.ts, which sets X-Forwarded-For to the visitor's address.
+    "TRUST_FORWARDED_FOR": "1"
+  }
+}

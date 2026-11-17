@@ -1,0 +1,83 @@
+# Checks every push to main and every pull request: backend unit tests, website type check, lint and build,
+# and the Cloudflare program's type check.
+#
+# Deploying is manual: GitHub → Actions → "Checks and Cloudflare deploy" → Run workflow (branch: main).
+# It runs the checks again, then `wrangler deploy` builds the backend image (Docker is on GitHub's machines)
+# and publishes the website, backend and timer to Cloudflare. Needs two repository secrets
+# (Settings → Secrets and variables → Actions): CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# See ops/RUNBOOK.md → Cloudflare.
+name: Checks and Cloudflare deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      MONGO_URL: mongodb://localhost:1
+      DB_NAME: ci
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Backend unit tests
+        working-directory: backend
+        run: |
+          # emergentintegrations comes from Emergent's private index and nothing imports it.
+          grep -v '^emergentintegrations' requirements.txt > "$RUNNER_TEMP/requirements-ci.txt"
+          pip install -r "$RUNNER_TEMP/requirements-ci.txt" mongomock-motor==0.0.36
+          python -m pytest tests/test_unit_*.py -q
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Website type check, lint and build
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm run lint
+          npm run build
+      - name: Cloudflare program type check
+        working-directory: cloudflare
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+
+  deploy:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Build the website
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Deploy to Cloudflare
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm ci --no-audit --no-fund
+          npx wrangler deploy

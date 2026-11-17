@@ -1,0 +1,6 @@
+# wrangler's local state, and local settings and keys for `wrangler dev`: never commit these.
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*

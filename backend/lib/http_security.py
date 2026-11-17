@@ -37,12 +37,18 @@ SECURITY_RESPONSE_HEADERS = {
 
 
 def client_ip(request: Request) -> str:
-    """Return a stable address while accepting forwarding headers only from an internal proxy."""
+    """Return a stable address while accepting forwarding headers only from an internal proxy.
+
+    TRUST_FORWARDED_FOR=1 trusts X-Forwarded-For from any peer. Set it only where every request reaches the
+    server through our own proxy, which replaces the header with the visitor's address (the Cloudflare
+    Worker in cloudflare/src/index.ts does this; a Cloudflare Container has no public address of its own).
+    """
     peer = request.client.host if request.client else "unknown"
     try:
         trusted_proxy = ipaddress.ip_address(peer).is_private or ipaddress.ip_address(peer).is_loopback
     except ValueError:
         trusted_proxy = False
+    trusted_proxy = trusted_proxy or os.environ.get("TRUST_FORWARDED_FOR") == "1"
     forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
     if trusted_proxy and forwarded:
         try:

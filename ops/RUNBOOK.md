@@ -8,7 +8,7 @@ Contents: [1 Going live](#1-going-live) · [2 Settings reference](#2-settings-re
 [4 Email and DNS](#4-email-and-dns) · [5 Backups](#5-backups) · [6 Monitoring](#6-monitoring-and-alerts) ·
 [7 Incidents and data breaches](#7-incidents-and-data-breaches) · [8 Privacy requests](#8-privacy-requests) ·
 [9 Deploy and roll back](#9-deploy-and-roll-back) · [10 Rotating keys](#10-rotating-keys) · [11 Load testing](#11-load-testing) ·
-[12 WhatsApp reminders](#12-whatsapp-reminders-meta)
+[12 WhatsApp reminders](#12-whatsapp-reminders-meta) · [13 Cloudflare](#13-cloudflare)
 
 ---
 
@@ -16,7 +16,7 @@ Contents: [1 Going live](#1-going-live) · [2 Settings reference](#2-settings-re
 
 Do these in order. Each one appears on the Launch checklist.
 
-1. **Your own domain.** Connect it in Emergent (e.g. `app.maximumos.in`), then set `PUBLIC_APP_URL=https://app.maximumos.in`.
+1. **Your own domain and hosting.** `maximumos.site` (bought at Hostinger) runs on Cloudflare: set it up with section 13. `PUBLIC_APP_URL=https://maximumos.site` is already in `cloudflare/wrangler.jsonc`.
 2. **Strong secrets.** `JWT_SECRET` (at least 32 random characters), plus `ADMIN_MFA_KEY`, `USER_MFA_KEY` and `WHATSAPP_TOKEN_KEY` (each its own long random string). Generate each with a password manager. Set the last three *before* anyone enrols an authenticator or connects WhatsApp; setting them later means everyone sets those up again.
 3. **First admin.** Set `PLATFORM_ADMIN_BOOTSTRAP_EMAIL` to your verified account's email, open `/admin/login`, scan the QR code with an authenticator app, and **store the 8 recovery codes offline**. Then delete the setting.
 4. **Your details** for the legal pages and bills. MAXIMUMLABS, the contact email `maximumlabs.in@gmail.com`, the Grievance Officer (Sarish Kumar) and their email `maximumlabs.support@gmail.com`, the support hours (every day, 9 am to 11 pm IST) and the city (Chennai, Tamil Nadu) are built in (`backend/lib/legal.py`), so nothing has to be set. Override `PLATFORM_LEGAL_NAME`, `PLATFORM_CONTACT_EMAIL`, `GRIEVANCE_OFFICER_NAME`, `GRIEVANCE_OFFICER_EMAIL`, `PLATFORM_SUPPORT_HOURS` or `PLATFORM_CITY` (city and state only, never a street address) only if they change (for example after registering a company). `PLATFORM_ADDRESS` is optional and printed only on bills. Check `/privacy`, `/terms`, `/refunds` and `/contact`: no amber “to be added” markers should be left.
@@ -33,12 +33,12 @@ Do these in order. Each one appears on the Launch checklist.
 
 ## 2. Settings reference
 
-Set these in **Emergent → your app → Environment variables**, never in code or chat. 🔒 = secret.
+Set these in **Cloudflare → Workers & Pages → maximumos → Settings → Variables and secrets** (choose *Secret* for 🔒), never in code or chat, then run the deploy (section 9) so the backend restarts with them. `PUBLIC_APP_URL`, `DB_NAME`, `EMAIL_FROM_NAME`, `EMAIL_FROM_ADDRESS` and `TRUST_FORWARDED_FOR` are already set in `cloudflare/wrangler.jsonc`; change those there. 🔒 = secret.
 
 | Setting | What it is |
 |---|---|
 | `PUBLIC_APP_URL` | `https://` address of the app. |
-| `MONGO_URL` 🔒, `DB_NAME` | Database connection (set up by Emergent; must be a replica set). |
+| `MONGO_URL` 🔒, `DB_NAME` | Database connection: the `mongodb+srv://…` address from MongoDB Atlas (section 13), and the database name (`maximumos`). |
 | `JWT_SECRET` 🔒 | Signs security tokens. ≥ 32 characters. Changing it signs everyone out. |
 | `ADMIN_MFA_KEY` 🔒 | Encrypts admins' authenticator secrets. Changing it means admins re-enrol. |
 | `USER_MFA_KEY` 🔒 | Encrypts business accounts' authenticator secrets (two-step sign-in). Changing it means they set it up again. |
@@ -46,7 +46,8 @@ Set these in **Emergent → your app → Environment variables**, never in code 
 | `ADMIN_IP_ALLOWLIST` | Optional: comma-separated IPs/CIDRs allowed into `/admin`. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` 🔒, `RAZORPAY_WEBHOOK_SECRET` 🔒 | Payments (section 3). |
 | `RAZORPAY_PLAN_STARTER`, `_PROFESSIONAL`, `_BUSINESS` | Razorpay plan ids (`plan_…`). |
-| `EMERGENT_EMAIL_KEY` 🔒, `EMAIL_FROM_NAME`, `EMAIL_REPLY_TO` | Sending email through Emergent. Reply-to: where customer replies go. |
+| `RESEND_API_KEY` 🔒, `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME`, `EMAIL_REPLY_TO` | Sending email through Resend from `no-reply@maximumos.site` (section 4). Reply-to: where customer replies go. (`EMERGENT_EMAIL_KEY` is used instead only when hosted on Emergent.) |
+| `TRUST_FORWARDED_FOR` | `1` on Cloudflare: take the visitor's address from the header the Cloudflare program sets. Never set it on a server the public can reach directly. |
 | `SUPPORT_INBOX_EMAIL` | Gets every new support ticket and reply. |
 | `ALERT_EMAILS` | Comma-separated: who is emailed when something breaks (default: super admins). |
 | `GEMINI_API_KEY` 🔒, `GEMINI_BILLING` (`free`/`paid`), `GEMINI_MODEL_SMALL`, `GEMINI_MODEL_LARGE` | AI assistant. |
@@ -79,17 +80,25 @@ Set these in **Emergent → your app → Environment variables**, never in code 
 
 ## 4. Email and DNS
 
-**How email is sent today:** through Emergent's email service, from Emergent's sending domain, with `EMAIL_FROM_NAME` (MAXIMUMOS) as the name and `EMAIL_REPLY_TO` for replies. So there are no sending records (DKIM) for your own domain to set up unless Emergent offers custom sending domains. Ask them; if they do, add the records they give you.
+**How email is sent:** through Resend, from `no-reply@maximumos.site` (`EMAIL_FROM_ADDRESS`), with `EMAIL_FROM_NAME` (MAXIMUMOS) as the name, or "<business> via MAXIMUMOS" for reminders, and `EMAIL_REPLY_TO` for replies. If a send fails, the email waits in the queue and is retried.
 
-**Protect your own domain from spoofing.** Even if your domain sends no email, add these TXT records at your domain registrar so nobody can send mail pretending to be `…@maximumos.in`:
+**Set up Resend (once):**
+1. resend.com → sign up → *Domains* → *Add domain* → `maximumos.site`.
+2. Resend shows a few DNS records (DKIM, plus MX and SPF for its `send` subdomain). Add each one in Cloudflare → `maximumos.site` → *DNS* → *Records*, exactly as shown. If Resend offers to add them through Cloudflare for you, that works too.
+3. Wait until Resend says *Verified*, then *API Keys* → *Create API key* with *Sending access* for `maximumos.site`. Put it in `RESEND_API_KEY` as a Secret (section 2).
+4. Register a test account on the live site and check the verification email arrives, and is not in spam.
 
-| Name | Value | When |
+Resend's free plan has a daily limit (100 emails a day when this was written). Once reminders go to many customers, move to a paid plan before the limit starts holding emails back until the next day.
+
+**Protect your domain from spoofing.** Add these in Cloudflare → *DNS* → *Records*, so nobody can send mail pretending to be `…@maximumos.site`. They work together with Resend's records: Resend signs every email for `maximumos.site`, so DMARC passes.
+
+| Type and name | Value | When |
 |---|---|---|
-| `@` | `v=spf1 -all` | You send **no** email from the domain. |
-| `@` | `v=spf1 include:zoho.in ~all` (Zoho) or `v=spf1 include:_spf.google.com ~all` (Google Workspace) | You use a mailbox provider for hello@ / support@. Use only one SPF record. |
-| `_dmarc` | `v=DMARC1; p=quarantine; adkim=s; aspf=s; rua=mailto:dmarc@<your domain>` | Always. Start with `p=none` for two weeks if you use a mailbox provider, then `quarantine`. |
+| TXT `@` | `v=spf1 -all` | Nothing sends email from the bare domain itself (Resend uses its own `send` subdomain). |
+| TXT `@` | `v=spf1 include:zoho.in ~all` (Zoho) or `v=spf1 include:_spf.google.com ~all` (Google Workspace) | Instead of the line above, if you add mailboxes such as hello@maximumos.site. Use only one SPF record. |
+| TXT `_dmarc` | `v=DMARC1; p=quarantine; adkim=s; aspf=s; rua=mailto:maximumlabs.support@gmail.com` | Always. Start with `p=none` for two weeks, check that real emails still arrive, then `quarantine`. |
 
-The Launch checklist looks these records up and turns green when it finds them.
+The Launch checklist looks these records up and turns green when it finds them. `.site` addresses are more often treated as spam than `.com` or `.in`, so these records matter more than usual.
 
 ---
 
@@ -106,7 +115,7 @@ The Launch checklist looks these records up and turns green when it finds them.
 
 AWS S3 instead: a private bucket in `ap-south-1` (Mumbai), an IAM user limited to that bucket, `BACKUP_S3_REGION=ap-south-1`, and leave `BACKUP_S3_ENDPOINT` empty.
 
-Also ask Emergent whether the production database has its own automatic backups: a second, independent copy.
+Also turn on MongoDB Atlas's own backups for the production database: a second, independent copy. The free M0 tier has none, so move to a tier with backups before real customers.
 
 **Restoring** (from a computer with the repository and the backend settings in `backend/.env`):
 
@@ -116,7 +125,7 @@ python ops/restore_backup.py --latest --verify-only     # decrypt and count, tou
 python ops/restore_backup.py --latest                   # restore into a NEW database <DB_NAME>_restore_<time>
 ```
 
-Restoring never writes into a database that already has data unless you add `--target-db <name> --replace`. To switch the live app to a restored copy: point `DB_NAME` at the restored database in Emergent and redeploy. Everyone signs in again, because sessions are not in backups. Once a quarter, restore the latest backup into a new database and open it with a test copy of the app: a real end-to-end drill.
+Restoring never writes into a database that already has data unless you add `--target-db <name> --replace`. To switch the live app to a restored copy: change `DB_NAME` in `cloudflare/wrangler.jsonc` to the restored database and deploy (section 9). Everyone signs in again, because sessions are not in backups. Once a quarter, restore the latest backup into a new database and open it with a test copy of the app: a real end-to-end drill.
 
 ---
 
@@ -133,8 +142,8 @@ What a red check means:
 
 | Check | Usual cause → what to do |
 |---|---|
-| Background jobs | Server restarting or crashed → check Emergent logs; redeploy. |
-| Email delivery | Emergent email credits or limit → check the Emergent dashboard. |
+| Background jobs | Server restarting or crashed, or the every-minute wake-up stopped → Cloudflare → Workers & Pages → maximumos → *Logs* and *Containers*; deploy again. |
+| Email delivery | Resend's daily or monthly limit, or the domain is no longer verified → check the Resend dashboard. |
 | Billing follow-ups gave up | Razorpay refused a cancel or refund → open Revenue → failed tasks; do it by hand in Razorpay. |
 | Online payment transfers | Route transfer failed → check Razorpay Route; contact Razorpay. |
 | API errors ≥ 5% | A bug or the database → Recent server errors; roll back (section 9). |
@@ -149,7 +158,7 @@ What a red check means:
 3. **Tell the Data Protection Board of India and the people affected.** Under the DPDP Act and Rules a personal data breach must be reported to the Board without delay, with a detailed report within 72 hours, and each affected person must be told, in plain words, what happened, the likely consequences, what you are doing and what they should do. Check the current Rules and your lawyer's advice; the obligations are being phased in.
 4. **Fix and review:** fix the cause, add a test for it, and write down what to do differently.
 
-Contacts to keep handy: Emergent support, Razorpay support, your lawyer, your CA.
+Contacts to keep handy: Cloudflare support, MongoDB Atlas support, Resend support, Razorpay support, your lawyer, your CA.
 
 ---
 
@@ -172,10 +181,10 @@ Reply on the ticket with what was done and what was kept and why. Both actions a
 
 ## 9. Deploy and roll back
 
-- **Before each deploy:** backend unit tests (`pytest -k unit`), frontend `npm run typecheck`, `npm run lint`, `npm run build`. After deploying to the preview, run the `tscheck` tests against it.
-- **Deploy:** push to GitHub `main`, then deploy from Emergent. Watch System health for 10 minutes.
-- **After the first deploy, check visitor addresses once.** Sign in, then open Settings → Security → recent activity (or the admin audit log) and compare the address shown with your real one (search "what is my IP"). If it shows a private address such as `10.x` or `172.x` for everyone, the sign-in limits are counting all visitors as one; ask Emergent how their proxy fills `X-Forwarded-For`. (Each account also has its own cap of 30 wrong passwords in 15 minutes from all addresses together, so faked addresses can't be used to guess passwords.)
-- **Roll back:** in Emergent redeploy the previous version, or in Git revert the change and deploy again. Database changes are always additive (new fields and collections, never removed), so the previous version keeps working with the new data.
+- **Checks:** every push to GitHub `main` runs them automatically (GitHub → *Actions* → "Checks and Cloudflare deploy"): backend unit tests, website type check, lint and build, and the Cloudflare program's type check. A red cross means don't deploy.
+- **Deploy:** GitHub → *Actions* → "Checks and Cloudflare deploy" → *Run workflow* → branch `main`. It runs the checks again, builds the backend and publishes everything to Cloudflare (about 10 minutes; the first one is slower). The backend restarts on the new version within a few minutes. Watch System health for 10 minutes.
+- **After the first deploy, check visitor addresses once.** Sign in, then open the admin audit log and compare the address shown with your real one (search "what is my IP"). If it shows a private address such as `10.x` or `172.x` for everyone, the sign-in limits are counting all visitors as one: check that `TRUST_FORWARDED_FOR` is `1`. (Each account also has its own cap of 30 wrong passwords in 15 minutes from all addresses together, so faked addresses can't be used to guess passwords.)
+- **Roll back:** in Git revert the change, push, and run the deploy again. Database changes are always additive (new fields and collections, never removed), so the previous version keeps working with the new data.
 - Never test on production customers' businesses; use your own test business.
 
 ---
@@ -244,3 +253,32 @@ What the app does on its own: submits the reminder template (`mx_payment_reminde
 business's WhatsApp account when it connects; sends only to customers marked as agreed; turns WhatsApp off for a
 customer who replies STOP; removes a reminder from the invoice history if Meta reports it undelivered; and asks the
 owner to reconnect if Meta stops accepting the connection.
+
+---
+
+## 13. Cloudflare
+
+**How it runs.** One Cloudflare Worker named `maximumos` (folder `cloudflare/`) serves the website, passes `/api` to the backend, and wakes the backend every minute so the reminders, emails, billing follow-ups, alerts and backups keep running. The backend is the Python server in a Cloudflare Container, built from `backend/Dockerfile`. The database is MongoDB Atlas; email goes through Resend (section 4); backups go to Cloudflare R2 (section 5).
+
+**Cost:** the Workers Paid plan, $5 a month, plus about $7 a month for the backend running all day (1 GiB memory). Atlas, Resend and R2 start free.
+
+**One-time setup.** Keys and passwords go only into Cloudflare, GitHub and your password manager, never into chat or email.
+
+1. **Domain.** Cloudflare → *Add a domain* → `maximumos.site` → *Free* plan. Then Hostinger hPanel → *Domains* → `maximumos.site` → *DNS / Nameservers* → *Change nameservers* → custom nameservers → paste Cloudflare's two. (If DNSSEC is on at Hostinger, turn it off first.) Cloudflare emails you when the domain is *Active*, usually within a few hours.
+2. **Workers Paid.** Cloudflare → *Workers & Pages* → *Plans* → *Workers Paid*. Containers need it.
+3. **Database.** cloud.mongodb.com → create a project → *Create cluster* → AWS, region **Mumbai (ap-south-1)**. M0 (free) is fine to start; before real customers move to a tier with backups (section 5).
+   - *Database Access* → add a database user with a long generated password, role *Read and write to any database*.
+   - *Network Access* → *Add IP address* → `0.0.0.0/0`. Cloudflare's servers have no fixed address; the long password and the encrypted connection protect the database.
+   - *Connect* → *Drivers* → copy the `mongodb+srv://…` address and put the user's password into it. This is `MONGO_URL`.
+4. **Email.** Resend, section 4.
+5. **Let GitHub deploy.** Cloudflare → *My profile* → *API Tokens* → *Create token* → template *Edit Cloudflare Workers*. Also add the permission *Account → Containers → Edit*. Limit it to your account and the zone `maximumos.site`, then create it and copy it. Copy your *Account ID* too (Workers & Pages overview page). In GitHub → the `maxlabs` repository → *Settings* → *Secrets and variables* → *Actions* → *New repository secret*: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. If a deploy later says a permission is missing, the message names it: edit the token and add it.
+6. **First deploy.** GitHub → *Actions* → "Checks and Cloudflare deploy" → *Run workflow* → `main`. The website works after this; the backend can't start until step 7.
+7. **Settings.** Cloudflare → *Workers & Pages* → `maximumos` → *Settings* → *Variables and secrets*. Add as **Secret**: `MONGO_URL`, `JWT_SECRET`, `ADMIN_MFA_KEY`, `USER_MFA_KEY`, `WHATSAPP_TOKEN_KEY`, `RESEND_API_KEY`, `GEMINI_API_KEY`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `BACKUP_KEY`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`. Add as **Text**: `PLATFORM_ADMIN_BOOTSTRAP_EMAIL`, `RAZORPAY_KEY_ID`, `RAZORPAY_PLAN_STARTER`, `RAZORPAY_PLAN_PROFESSIONAL`, `RAZORPAY_PLAN_BUSINESS`, `EMAIL_REPLY_TO`, `SUPPORT_INBOX_EMAIL`, `ALERT_EMAILS`, `GEMINI_BILLING`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`. (What each one is: section 2.) Then run the deploy again so the backend starts with them.
+8. **www (optional).** Cloudflare → `maximumos.site` → *DNS* → add record type `AAAA`, name `www`, address `100::`, proxied. Then *Rules* → *Redirect Rules* → create from the template *Redirect from WWW to root*.
+9. **Check.** Open https://maximumos.site, register, and check the verification email arrives. Then set up the first admin (section 1, step 3), open the Launch checklist and System health, and do the visitor-address check (section 9).
+
+**Speed.** After the first deploy, open a few app pages. They should feel as quick as the preview on this laptop. Cloudflare picks where the backend runs and can't be pinned to India. If pages are slow because it runs far from the Mumbai database, move only the backend to a server in Mumbai and set `BACKEND_URL` to its address: the website, domain and wake-up stay on Cloudflare, and no app code changes.
+
+**Logs.** Cloudflare → *Workers & Pages* → `maximumos` → *Logs* (requests and the wake-up) and *Containers* (the backend's own output and restarts).
+
+**Changing a setting.** Edit it in *Variables and secrets* (or in `cloudflare/wrangler.jsonc` for the five set there), then run the deploy so the backend restarts with it.

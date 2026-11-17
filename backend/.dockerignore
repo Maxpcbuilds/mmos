@@ -1,0 +1,13 @@
+# Never copy local settings or keys into the image: production settings come from Cloudflare.
+.env
+*.env
+.env.*
+# Not needed to run the server.
+tests
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.venv
+venv
+requirements.txt

@@ -18,7 +18,7 @@ from lib.ai_provider import AIConfig
 from lib.db import db
 from lib.receivables import format_inr
 
-PREVIEW_HOSTS = ('emergentagent.com', 'emergent.host', 'localhost', 'testserver')
+PREVIEW_HOSTS = ('emergentagent.com', 'emergent.host', 'workers.dev', 'localhost', 'testserver')
 _dns_cache: dict[str, tuple[float, list[str]]] = {}
 
 
@@ -94,7 +94,7 @@ async def checklist(now: datetime | None = None, env=os.environ) -> dict:
     preview = not host or any(host == h or host.endswith('.' + h) for h in PREVIEW_HOSTS)
     items.append(_item('domain', 'Website', 'Your own web address', 'todo' if preview else 'done',
                        f'The app runs at {host or "(PUBLIC_APP_URL not set)"}.',
-                       'Connect your domain (e.g. app.maximumos.in) in Emergent, then set PUBLIC_APP_URL to https://<that domain>.' if preview else ''))
+                       'Add your domain (maximumos.site) to Cloudflare, then set PUBLIC_APP_URL to https://<that domain> (ops/RUNBOOK.md → Cloudflare).' if preview else ''))
     beat = await db.system_status.find_one({'_id': 'scheduler'}) or {}
     last = datetime.fromisoformat(beat['last_run_at']) if beat.get('last_run_at') else None
     jobs_ok = bool(last and now - last < timedelta(minutes=15))
@@ -147,8 +147,14 @@ async def checklist(now: datetime | None = None, env=os.environ) -> dict:
 
     # ---- email
     sent = await db.notifications.count_documents({'channel': 'email', 'status': 'sent', 'created_at': {'$gte': (now - timedelta(days=7)).isoformat()}})
-    items.append(_item('email', 'Email', 'Emails are being delivered', 'done' if env.get('EMERGENT_EMAIL_KEY') and sent else 'recommended',
-                       f'{sent} email(s) sent in the last 7 days.', '' if sent else 'Register a test account and check that the verification email arrives.'))
+    resend = bool(env.get('RESEND_API_KEY') and env.get('EMAIL_FROM_ADDRESS'))
+    if not resend and not env.get('EMERGENT_EMAIL_KEY'):
+        items.append(_item('email', 'Email', 'Emails are being delivered', 'todo', 'No email service is set up, so no email can be sent.',
+                           'Set RESEND_API_KEY and EMAIL_FROM_ADDRESS (ops/RUNBOOK.md → Email and DNS).'))
+    else:
+        items.append(_item('email', 'Email', 'Emails are being delivered', 'done' if sent else 'recommended',
+                           f'{sent} email(s) sent in the last 7 days' + (f' from {env["EMAIL_FROM_ADDRESS"]}.' if resend else '.'),
+                           '' if sent else 'Register a test account and check that the verification email arrives.'))
     domain = own_domain(env)
     if not domain:
         items.append(_item('dns', 'Email', 'Anti-spoofing records for your domain (SPF, DMARC)', 'manual', 'Checked once your own domain is connected.',
@@ -181,7 +187,7 @@ async def checklist(now: datetime | None = None, env=os.environ) -> dict:
     items.append(_item('backup_key_offline', 'Data safety', 'BACKUP_KEY copied somewhere safe offline', 'manual',
                        'Without this key no backup can be restored.', 'Store it in a password manager that is not on this server.'))
     items.append(_item('db_backups_provider', 'Data safety', 'Hosting database backups', 'manual',
-                       'Ask Emergent whether the production database has its own automatic backups (a second, independent copy).'))
+                       'Turn on MongoDB Atlas backups for the production database (a second, independent copy). The free M0 tier has none.'))
 
     # ---- monitoring
     alert_to = [e for e in (env.get('ALERT_EMAILS') or '').split(',') if '@' in e]

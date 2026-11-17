@@ -1,4 +1,9 @@
-"""Emergent managed email (Resend) — transactional sends only, server-side templates only."""
+"""Transactional email — server-side templates only.
+
+Sent through Resend from our own domain when RESEND_API_KEY and EMAIL_FROM_ADDRESS are set (the Cloudflare
+deployment), otherwise through Emergent's managed email when EMERGENT_EMAIL_KEY is set (Emergent hosting).
+With neither, sends fail with 503 and callers record the email as not delivered.
+"""
 
 import ipaddress
 import logging
@@ -12,11 +17,28 @@ from fastapi import HTTPException
 
 logger = logging.getLogger(__name__)
 
-# Emergent managed email proxy — a constant so it survives deployment.
+# Resend: EMAIL_FROM_ADDRESS (e.g. no-reply@maximumos.site) must be on a domain verified in Resend.
+RESEND_URL = "https://api.resend.com/emails"
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+EMAIL_FROM_ADDRESS = os.environ.get("EMAIL_FROM_ADDRESS", "")
+# Emergent managed email proxy (Emergent hosting only) — a constant so it survives deployment.
 EMAIL_BASE_URL = "https://integrations.emergentagent.com"
-EMAIL_KEY = os.environ["EMERGENT_EMAIL_KEY"]
+EMAIL_KEY = os.environ.get("EMERGENT_EMAIL_KEY", "")
 EMAIL_FROM_NAME = os.environ["EMAIL_FROM_NAME"]
 EMAIL_REPLY_TO = os.environ.get("EMAIL_REPLY_TO")
+
+# Provider answers that mean "out of quota or paused, try later" rather than "this email is wrong".
+_PAUSED = frozenset({"insufficient_credits", "integration_disabled", "daily_limit_reached",  # Emergent
+                     "rate_limit_exceeded", "daily_quota_exceeded", "monthly_quota_exceeded"})  # Resend
+
+
+def provider() -> str:
+    """Which service sends email: 'resend', 'emergent', or '' when none is set up."""
+    if RESEND_API_KEY and EMAIL_FROM_ADDRESS:
+        return "resend"
+    if EMAIL_KEY:
+        return "emergent"
+    return ""
 
 _SHORTENERS = ("bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "goo.gl", "rebrand.ly")
 _CRED_ASK = ("reply with your password", "reply with the code", "send your password", "cvv",
@@ -115,20 +137,34 @@ def sender_name(name: str | None) -> str:
 
 async def send_email(*, to: str, subject: str, html: str, from_name: str | None = None) -> str | None:
     _assert_safe_email(subject, html)
-    payload = {"to": [to], "subject": subject, "html": html, "from_name": sender_name(from_name)}
-    if EMAIL_REPLY_TO:
-        payload["contact_email"] = EMAIL_REPLY_TO
+    name = sender_name(from_name)
+    service = provider()
+    if service == "resend":
+        url, headers = RESEND_URL, {"Authorization": f"Bearer {RESEND_API_KEY}"}
+        # Quoted so a business name with a comma ("Sharma & Sons, Chennai via MAXIMUMOS") stays one name.
+        payload = {"from": f'"{name}" <{EMAIL_FROM_ADDRESS}>', "to": [to], "subject": subject, "html": html}
+        if EMAIL_REPLY_TO:
+            payload["reply_to"] = EMAIL_REPLY_TO
+    elif service == "emergent":
+        url, headers = f"{EMAIL_BASE_URL}/api/v1/email/send", {"X-Email-Key": EMAIL_KEY}
+        payload = {"to": [to], "subject": subject, "html": html, "from_name": name}
+        if EMAIL_REPLY_TO:
+            payload["contact_email"] = EMAIL_REPLY_TO
+    else:
+        logger.warning("Email not sent: set RESEND_API_KEY and EMAIL_FROM_ADDRESS")
+        raise HTTPException(status_code=503, detail="Email is not set up yet")
     try:
         async with httpx.AsyncClient(timeout=30) as client:
-            resp = await client.post(f"{EMAIL_BASE_URL}/api/v1/email/send", headers={"X-Email-Key": EMAIL_KEY}, json=payload)
+            resp = await client.post(url, headers=headers, json=payload)
         resp.raise_for_status()
         return resp.json().get("id")
     except httpx.HTTPStatusError as e:
         try:
-            code = e.response.json().get("code", "")
+            body = e.response.json()
         except ValueError:
-            code = ""
-        if code in ("insufficient_credits", "integration_disabled", "daily_limit_reached"):
+            body = None
+        code = (body.get("code") or body.get("name") or "") if isinstance(body, dict) else ""
+        if code in _PAUSED or e.response.status_code == 429:
             logger.warning("Email paused: %s (%s)", code, e.response.status_code)
             raise HTTPException(status_code=503, detail="Email is temporarily unavailable")
         logger.error("Email send failed: %s %s", e.response.status_code, e.response.text)

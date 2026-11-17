@@ -41,7 +41,9 @@ const privacy: LegalDoc = {
     { heading: "Who we share it with", blocks: [
       "Only these service providers, only for running MAXIMUMOS, under their own security commitments:",
       [
-        "Emergent — hosts the application and its database, and sends our emails (through its email provider, Resend).",
+        "Cloudflare — hosts the application and protects it from attacks.",
+        "MongoDB (Atlas) — hosts the application's database.",
+        "Resend — sends our emails.",
         "Razorpay — takes subscription payments and, if you switch on online payments, your customers' payments to you.",
         "Google (Gemini API) — answers AI assistant questions and drafts reminders. {{ai_note}}",
         "Meta (WhatsApp) — only if your business connects WhatsApp. Meta delivers its payment reminders, so for each reminder it receives the customer's phone number and first name, your business name, and the invoice number, balance, due date and pay link. Meta handles these under its own WhatsApp Business terms and bills your business directly for the messages.",
