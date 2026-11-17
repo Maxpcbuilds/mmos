@@ -1,0 +1,56 @@
+# Checks every push to main and every pull request: backend unit tests, website type check, lint and build,
+# and the Cloudflare program's type check. A red cross on a commit means something broke.
+#
+# Deploying is not done here: Cloudflare builds and deploys every push to main by itself
+# (Workers & Pages → maxlabs → Settings → Build). See ops/RUNBOOK.md → Cloudflare.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      MONGO_URL: mongodb://localhost:1
+      DB_NAME: ci
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Backend unit tests
+        working-directory: backend
+        run: |
+          # emergentintegrations comes from Emergent's private index and nothing imports it.
+          grep -v '^emergentintegrations' requirements.txt > "$RUNNER_TEMP/requirements-ci.txt"
+          pip install -r "$RUNNER_TEMP/requirements-ci.txt" mongomock-motor==0.0.36
+          python -m pytest tests/test_unit_*.py -q
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Website type check, lint and build
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm run lint
+          npm run build
+      - name: Cloudflare program type check
+        working-directory: cloudflare
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck

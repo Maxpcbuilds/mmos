@@ -92,3 +92,8 @@ android-sdk/
 credentials.json
 *.key
 .credentials
+
+# Cloudflare: wrangler state and local keys for `wrangler dev` (wrangler.jsonc is at the top of the repo)
+.wrangler/
+.dev.vars
+.dev.vars.*

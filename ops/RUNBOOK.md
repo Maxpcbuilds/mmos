@@ -16,7 +16,7 @@ Contents: [1 Going live](#1-going-live) · [2 Settings reference](#2-settings-re
 
 Do these in order. Each one appears on the Launch checklist.
 
-1. **Your own domain and hosting.** `maximumos.site` (bought at Hostinger) runs on Cloudflare: set it up with section 13. `PUBLIC_APP_URL=https://maximumos.site` is already in `cloudflare/wrangler.jsonc`.
+1. **Your own domain and hosting.** `maximumos.site` (bought at Hostinger) runs on Cloudflare: set it up with section 13. `PUBLIC_APP_URL=https://maximumos.site` is already in `wrangler.jsonc` (top of the repo).
 2. **Strong secrets.** `JWT_SECRET` (at least 32 random characters), plus `ADMIN_MFA_KEY`, `USER_MFA_KEY` and `WHATSAPP_TOKEN_KEY` (each its own long random string). Generate each with a password manager. Set the last three *before* anyone enrols an authenticator or connects WhatsApp; setting them later means everyone sets those up again.
 3. **First admin.** Set `PLATFORM_ADMIN_BOOTSTRAP_EMAIL` to your verified account's email, open `/admin/login`, scan the QR code with an authenticator app, and **store the 8 recovery codes offline**. Then delete the setting.
 4. **Your details** for the legal pages and bills. MAXIMUMLABS, the contact email `maximumlabs.in@gmail.com`, the Grievance Officer (Sarish Kumar) and their email `maximumlabs.support@gmail.com`, the support hours (every day, 9 am to 11 pm IST) and the city (Chennai, Tamil Nadu) are built in (`backend/lib/legal.py`), so nothing has to be set. Override `PLATFORM_LEGAL_NAME`, `PLATFORM_CONTACT_EMAIL`, `GRIEVANCE_OFFICER_NAME`, `GRIEVANCE_OFFICER_EMAIL`, `PLATFORM_SUPPORT_HOURS` or `PLATFORM_CITY` (city and state only, never a street address) only if they change (for example after registering a company). `PLATFORM_ADDRESS` is optional and printed only on bills. Check `/privacy`, `/terms`, `/refunds` and `/contact`: no amber “to be added” markers should be left.
@@ -33,7 +33,7 @@ Do these in order. Each one appears on the Launch checklist.
 
 ## 2. Settings reference
 
-Set these in **Cloudflare → Workers & Pages → maximumos → Settings → Variables and secrets** (choose *Secret* for 🔒), never in code or chat, then run the deploy (section 9) so the backend restarts with them. `PUBLIC_APP_URL`, `DB_NAME`, `EMAIL_FROM_NAME`, `EMAIL_FROM_ADDRESS` and `TRUST_FORWARDED_FOR` are already set in `cloudflare/wrangler.jsonc`; change those there. 🔒 = secret.
+Set these in **Cloudflare → Workers & Pages → maxlabs → Settings → Variables and secrets** (choose *Secret* for 🔒), never in code or chat, then deploy again (section 9) so the backend restarts with them. `PUBLIC_APP_URL`, `DB_NAME`, `EMAIL_FROM_NAME`, `EMAIL_FROM_ADDRESS` and `TRUST_FORWARDED_FOR` are already set in `wrangler.jsonc` (top of the repo); change those there. 🔒 = secret.
 
 | Setting | What it is |
 |---|---|
@@ -125,7 +125,7 @@ python ops/restore_backup.py --latest --verify-only     # decrypt and count, tou
 python ops/restore_backup.py --latest                   # restore into a NEW database <DB_NAME>_restore_<time>
 ```
 
-Restoring never writes into a database that already has data unless you add `--target-db <name> --replace`. To switch the live app to a restored copy: change `DB_NAME` in `cloudflare/wrangler.jsonc` to the restored database and deploy (section 9). Everyone signs in again, because sessions are not in backups. Once a quarter, restore the latest backup into a new database and open it with a test copy of the app: a real end-to-end drill.
+Restoring never writes into a database that already has data unless you add `--target-db <name> --replace`. To switch the live app to a restored copy: change `DB_NAME` in `wrangler.jsonc` (top of the repo) to the restored database and deploy (section 9). Everyone signs in again, because sessions are not in backups. Once a quarter, restore the latest backup into a new database and open it with a test copy of the app: a real end-to-end drill.
 
 ---
 
@@ -142,7 +142,7 @@ What a red check means:
 
 | Check | Usual cause → what to do |
 |---|---|
-| Background jobs | Server restarting or crashed, or the every-minute wake-up stopped → Cloudflare → Workers & Pages → maximumos → *Logs* and *Containers*; deploy again. |
+| Background jobs | Server restarting or crashed, or the every-minute wake-up stopped → Cloudflare → Workers & Pages → maxlabs → *Logs* and *Containers*; deploy again. |
 | Email delivery | Resend's daily or monthly limit, or the domain is no longer verified → check the Resend dashboard. |
 | Billing follow-ups gave up | Razorpay refused a cancel or refund → open Revenue → failed tasks; do it by hand in Razorpay. |
 | Online payment transfers | Route transfer failed → check Razorpay Route; contact Razorpay. |
@@ -181,10 +181,10 @@ Reply on the ticket with what was done and what was kept and why. Both actions a
 
 ## 9. Deploy and roll back
 
-- **Checks:** every push to GitHub `main` runs them automatically (GitHub → *Actions* → "Checks and Cloudflare deploy"): backend unit tests, website type check, lint and build, and the Cloudflare program's type check. A red cross means don't deploy.
-- **Deploy:** GitHub → *Actions* → "Checks and Cloudflare deploy" → *Run workflow* → branch `main`. It runs the checks again, builds the backend and publishes everything to Cloudflare (about 10 minutes; the first one is slower). The backend restarts on the new version within a few minutes. Watch System health for 10 minutes.
+- **Deploy:** every push to GitHub `main` deploys by itself. Cloudflare builds the website and the backend and publishes them (about 10 minutes; the first one is slower). Follow it in Cloudflare → Workers & Pages → maxlabs → *Deployments*. To deploy again without a new push (for example after changing a setting), open the latest build there and choose *Retry build*. Watch System health for 10 minutes after each deploy.
+- **Checks:** GitHub runs them on the same push (GitHub → *Actions* → "Checks"): backend unit tests, website type check, lint and build, and the Cloudflare program's type check. The deploy doesn't wait for them, so if a commit gets a red cross, fix it or roll back straight away. The website build also type-checks, so a broken website stops its own deploy.
 - **After the first deploy, check visitor addresses once.** Sign in, then open the admin audit log and compare the address shown with your real one (search "what is my IP"). If it shows a private address such as `10.x` or `172.x` for everyone, the sign-in limits are counting all visitors as one: check that `TRUST_FORWARDED_FOR` is `1`. (Each account also has its own cap of 30 wrong passwords in 15 minutes from all addresses together, so faked addresses can't be used to guess passwords.)
-- **Roll back:** in Git revert the change, push, and run the deploy again. Database changes are always additive (new fields and collections, never removed), so the previous version keeps working with the new data.
+- **Roll back:** in Git revert the change and push; Cloudflare deploys the reverted version. Database changes are always additive (new fields and collections, never removed), so the previous version keeps working with the new data.
 - Never test on production customers' businesses; use your own test business.
 
 ---
@@ -258,7 +258,7 @@ owner to reconnect if Meta stops accepting the connection.
 
 ## 13. Cloudflare
 
-**How it runs.** One Cloudflare Worker named `maximumos` (folder `cloudflare/`) serves the website, passes `/api` to the backend, and wakes the backend every minute so the reminders, emails, billing follow-ups, alerts and backups keep running. The backend is the Python server in a Cloudflare Container, built from `backend/Dockerfile`. The database is MongoDB Atlas; email goes through Resend (section 4); backups go to Cloudflare R2 (section 5).
+**How it runs.** One Cloudflare Worker named `maxlabs` (settings in `wrangler.jsonc` at the top of the repo, code in `cloudflare/`), connected to the GitHub repository `Maxpcbuilds/maxlabs`, serves the website, passes `/api` to the backend, and wakes the backend every minute so the reminders, emails, billing follow-ups, alerts and backups keep running. The backend is the Python server in a Cloudflare Container, built from `backend/Dockerfile`. The database is MongoDB Atlas; email goes through Resend (section 4); backups go to Cloudflare R2 (section 5).
 
 **Cost:** the Workers Paid plan, $5 a month, plus about $7 a month for the backend running all day (1 GiB memory). Atlas, Resend and R2 start free.
 
@@ -271,14 +271,20 @@ owner to reconnect if Meta stops accepting the connection.
    - *Network Access* → *Add IP address* → `0.0.0.0/0`. Cloudflare's servers have no fixed address; the long password and the encrypted connection protect the database.
    - *Connect* → *Drivers* → copy the `mongodb+srv://…` address and put the user's password into it. This is `MONGO_URL`.
 4. **Email.** Resend, section 4.
-5. **Let GitHub deploy.** Cloudflare → *My profile* → *API Tokens* → *Create token* → template *Edit Cloudflare Workers*. Also add the permission *Account → Containers → Edit*. Limit it to your account and the zone `maximumos.site`, then create it and copy it. Copy your *Account ID* too (Workers & Pages overview page). In GitHub → the `maxlabs` repository → *Settings* → *Secrets and variables* → *Actions* → *New repository secret*: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. If a deploy later says a permission is missing, the message names it: edit the token and add it.
-6. **First deploy.** GitHub → *Actions* → "Checks and Cloudflare deploy" → *Run workflow* → `main`. The website works after this; the backend can't start until step 7.
-7. **Settings.** Cloudflare → *Workers & Pages* → `maximumos` → *Settings* → *Variables and secrets*. Add as **Secret**: `MONGO_URL`, `JWT_SECRET`, `ADMIN_MFA_KEY`, `USER_MFA_KEY`, `WHATSAPP_TOKEN_KEY`, `RESEND_API_KEY`, `GEMINI_API_KEY`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `BACKUP_KEY`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`. Add as **Text**: `PLATFORM_ADMIN_BOOTSTRAP_EMAIL`, `RAZORPAY_KEY_ID`, `RAZORPAY_PLAN_STARTER`, `RAZORPAY_PLAN_PROFESSIONAL`, `RAZORPAY_PLAN_BUSINESS`, `EMAIL_REPLY_TO`, `SUPPORT_INBOX_EMAIL`, `ALERT_EMAILS`, `GEMINI_BILLING`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`. (What each one is: section 2.) Then run the deploy again so the backend starts with them.
+5. **Build settings.** Cloudflare → *Workers & Pages* → `maxlabs` → *Settings* → *Build* (the repository `Maxpcbuilds/maxlabs`, branch `main`, is already connected). Keep Cloudflare's defaults:
+   - *Root directory*: empty (the top of the repo)
+   - *Build command*: empty
+   - *Deploy command*: `npx wrangler deploy`
+   - *Non-production branch deploy command*: `npx wrangler versions upload`
+
+   `npx wrangler deploy` finds `wrangler.jsonc` at the top of the repo, and its `build` step makes the website and installs the Cloudflare program's packages. If `wrangler.jsonc` is ever moved out of the top folder, Cloudflare guesses instead and publishes the website's source files.
+6. **First deploy.** Push to `main`, or open the latest build under *Deployments* and choose *Retry build*. Afterwards the site is at https://maximumos.site and the `workers.dev` address is switched off. The website works after this; the backend can't start until step 7.
+7. **Settings.** Cloudflare → *Workers & Pages* → `maxlabs` → *Settings* → *Variables and secrets*. Add as **Secret**: `MONGO_URL`, `JWT_SECRET`, `ADMIN_MFA_KEY`, `USER_MFA_KEY`, `WHATSAPP_TOKEN_KEY`, `RESEND_API_KEY`, `GEMINI_API_KEY`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `BACKUP_KEY`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`. Add as **Text**: `PLATFORM_ADMIN_BOOTSTRAP_EMAIL`, `RAZORPAY_KEY_ID`, `RAZORPAY_PLAN_STARTER`, `RAZORPAY_PLAN_PROFESSIONAL`, `RAZORPAY_PLAN_BUSINESS`, `EMAIL_REPLY_TO`, `SUPPORT_INBOX_EMAIL`, `ALERT_EMAILS`, `GEMINI_BILLING`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`. (What each one is: section 2.) Then deploy again (*Deployments* → latest build → *Retry build*) so the backend starts with them.
 8. **www (optional).** Cloudflare → `maximumos.site` → *DNS* → add record type `AAAA`, name `www`, address `100::`, proxied. Then *Rules* → *Redirect Rules* → create from the template *Redirect from WWW to root*.
 9. **Check.** Open https://maximumos.site, register, and check the verification email arrives. Then set up the first admin (section 1, step 3), open the Launch checklist and System health, and do the visitor-address check (section 9).
 
 **Speed.** After the first deploy, open a few app pages. They should feel as quick as the preview on this laptop. Cloudflare picks where the backend runs and can't be pinned to India. If pages are slow because it runs far from the Mumbai database, move only the backend to a server in Mumbai and set `BACKEND_URL` to its address: the website, domain and wake-up stay on Cloudflare, and no app code changes.
 
-**Logs.** Cloudflare → *Workers & Pages* → `maximumos` → *Logs* (requests and the wake-up) and *Containers* (the backend's own output and restarts).
+**Logs.** Cloudflare → *Workers & Pages* → `maxlabs` → *Logs* (requests and the wake-up) and *Containers* (the backend's own output and restarts).
 
-**Changing a setting.** Edit it in *Variables and secrets* (or in `cloudflare/wrangler.jsonc` for the five set there), then run the deploy so the backend restarts with it.
+**Changing a setting.** Edit it in *Variables and secrets* (or in `wrangler.jsonc` (top of the repo) for the five set there, then push), then deploy again (*Deployments* → latest build → *Retry build*) so the backend restarts with it.

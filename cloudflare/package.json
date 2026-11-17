@@ -4,8 +4,8 @@
   "type": "module",
   "description": "Runs MAXIMUMOS on Cloudflare: the website, /api passed to the backend container, and the every-minute wake-up.",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "dev": "cd .. && wrangler dev",
+    "deploy": "cd .. && wrangler deploy",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
