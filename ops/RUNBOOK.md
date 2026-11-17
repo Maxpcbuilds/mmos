@@ -258,7 +258,9 @@ owner to reconnect if Meta stops accepting the connection.
 
 ## 13. Cloudflare
 
-**How it runs.** One Cloudflare Worker named `maxlabs` (settings in `wrangler.jsonc` at the top of the repo, code in `cloudflare/`), connected to the GitHub repository `Maxpcbuilds/maxlabs`, serves the website, passes `/api` to the backend, and wakes the backend every minute so the reminders, emails, billing follow-ups, alerts and backups keep running. The backend is the Python server in a Cloudflare Container, built from `backend/Dockerfile`. The database is MongoDB Atlas; email goes through Resend (section 4); backups go to Cloudflare R2 (section 5).
+> **Status, 17 Nov 2026.** Cloudflare's free plan serves the website only, because Cloudflare Containers need a card and the founder pays by UPI. The backend is moving to a Hostinger VPS. Until `BACKEND_URL` is set, the website works, the legal pages and prices come from a saved copy (`cloudflare/src/opening-soon.json`), and sign-up and sign-in answer "open soon". The container parts below (Workers Paid, the every-minute wake-up, the backend settings in Cloudflare) no longer apply; this section will be rewritten with the VPS setup.
+
+**How it runs (container plan, not in use).** One Cloudflare Worker named `maxlabs` (settings in `wrangler.jsonc` at the top of the repo, code in `cloudflare/`), connected to the GitHub repository `Maxpcbuilds/maxlabs`, serves the website, passes `/api` to the backend, and wakes the backend every minute so the reminders, emails, billing follow-ups, alerts and backups keep running. The backend is the Python server in a Cloudflare Container, built from `backend/Dockerfile`. The database is MongoDB Atlas; email goes through Resend (section 4); backups go to Cloudflare R2 (section 5).
 
 **Cost:** the Workers Paid plan, $5 a month, plus about $7 a month for the backend running all day (1 GiB memory). Atlas, Resend and R2 start free.
 

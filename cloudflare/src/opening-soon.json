@@ -1,0 +1,296 @@
+{
+ "/api/v1/platform/legal": {
+  "brand": "MAXIMUMOS",
+  "legal_name": "MAXIMUMLABS",
+  "address": "",
+  "city": "Chennai, Tamil Nadu",
+  "contact_email": "maximumlabs.in@gmail.com",
+  "support_hours": "every day from 9 am to 11 pm IST",
+  "phone": "",
+  "grievance_officer": "Sarish Kumar",
+  "grievance_email": "maximumlabs.support@gmail.com",
+  "gstin": "",
+  "ai_billing": "free",
+  "version": "2026-11-16",
+  "effective_date": "16 November 2026",
+  "missing": [],
+  "complete": true
+ },
+ "/api/v1/billing/plans": {
+  "plans": [
+   {
+    "key": "free",
+    "name": "Free",
+    "price_inr": 0,
+    "price_paise": 0,
+    "price_with_gst_paise": 0,
+    "tagline": "Run the basics, free forever",
+    "popular": false,
+    "limits": {
+     "users": 1,
+     "customers": 25,
+     "invoices_per_month": 10,
+     "ai_requests_per_month": 25,
+     "whatsapp_per_month": 0
+    },
+    "included": [
+     "Customers, leads & follow-ups",
+     "GST invoices, payments & expenses",
+     "Payment reminders ready to send on WhatsApp or email",
+     "Payment page for every invoice: UPI QR, bank details & \"I've paid\"",
+     "AI Business Manager"
+    ],
+    "coming_soon": [],
+    "trial_days": 0
+   },
+   {
+    "key": "starter",
+    "name": "Starter",
+    "price_inr": 299,
+    "price_paise": 29900,
+    "price_with_gst_paise": 29900,
+    "tagline": "For solo owners & freelancers",
+    "popular": false,
+    "limits": {
+     "users": 2,
+     "customers": 200,
+     "invoices_per_month": null,
+     "ai_requests_per_month": 300,
+     "whatsapp_per_month": 0
+    },
+    "included": [
+     "Customers, leads & follow-ups",
+     "GST invoices, payments & expenses",
+     "Payment reminders ready to send on WhatsApp or email",
+     "Payment page for every invoice: UPI QR, bank details & \"I've paid\"",
+     "AI Business Manager",
+     "AI Finance & Customer Managers",
+     "AI-drafted, fact-checked payment reminders",
+     "Team roles (Admin, Staff, Accountant)",
+     "Automatic payment reminder & thank-you emails",
+     "Online payments recorded automatically"
+    ],
+    "coming_soon": [],
+    "trial_days": 14
+   },
+   {
+    "key": "professional",
+    "name": "Professional",
+    "price_inr": 599,
+    "price_paise": 59900,
+    "price_with_gst_paise": 59900,
+    "tagline": "For growing teams",
+    "popular": true,
+    "limits": {
+     "users": 5,
+     "customers": 800,
+     "invoices_per_month": null,
+     "ai_requests_per_month": 1000,
+     "whatsapp_per_month": 0
+    },
+    "included": [
+     "Customers, leads & follow-ups",
+     "GST invoices, payments & expenses",
+     "Payment reminders ready to send on WhatsApp or email",
+     "Payment page for every invoice: UPI QR, bank details & \"I've paid\"",
+     "AI Business Manager",
+     "AI Finance & Customer Managers",
+     "AI-drafted, fact-checked payment reminders",
+     "Team roles (Admin, Staff, Accountant)",
+     "AI Sales Analyst",
+     "Sales analytics, forecasts & at-risk customers",
+     "Automatic payment reminder & thank-you emails",
+     "Online payments recorded automatically",
+     "Weekly business summary by email"
+    ],
+    "coming_soon": [],
+    "trial_days": 0
+   },
+   {
+    "key": "business",
+    "name": "Business",
+    "price_inr": 1199,
+    "price_paise": 119900,
+    "price_with_gst_paise": 119900,
+    "tagline": "For multi-team businesses",
+    "popular": false,
+    "limits": {
+     "users": 15,
+     "customers": null,
+     "invoices_per_month": null,
+     "ai_requests_per_month": 3000,
+     "whatsapp_per_month": 0
+    },
+    "included": [
+     "Customers, leads & follow-ups",
+     "GST invoices, payments & expenses",
+     "Payment reminders ready to send on WhatsApp or email",
+     "Payment page for every invoice: UPI QR, bank details & \"I've paid\"",
+     "AI Business Manager",
+     "AI Finance & Customer Managers",
+     "AI-drafted, fact-checked payment reminders",
+     "Team roles (Admin, Staff, Accountant)",
+     "AI Sales Analyst",
+     "Sales analytics, forecasts & at-risk customers",
+     "Priority support",
+     "Automatic payment reminder & thank-you emails",
+     "Online payments recorded automatically",
+     "Weekly business summary by email"
+    ],
+    "coming_soon": [],
+    "trial_days": 0
+   }
+  ],
+  "features": [
+   {
+    "key": "crm",
+    "label": "Customers, leads & follow-ups",
+    "values": {
+     "free": true,
+     "starter": true,
+     "professional": true,
+     "business": true
+    }
+   },
+   {
+    "key": "invoicing",
+    "label": "GST invoices, payments & expenses",
+    "values": {
+     "free": true,
+     "starter": true,
+     "professional": true,
+     "business": true
+    }
+   },
+   {
+    "key": "reminder_queue",
+    "label": "Payment reminders ready to send on WhatsApp or email",
+    "values": {
+     "free": true,
+     "starter": true,
+     "professional": true,
+     "business": true
+    }
+   },
+   {
+    "key": "pay_page",
+    "label": "Payment page for every invoice: UPI QR, bank details & \"I've paid\"",
+    "values": {
+     "free": true,
+     "starter": true,
+     "professional": true,
+     "business": true
+    }
+   },
+   {
+    "key": "ai_business",
+    "label": "AI Business Manager",
+    "values": {
+     "free": true,
+     "starter": true,
+     "professional": true,
+     "business": true
+    }
+   },
+   {
+    "key": "ai_specialists",
+    "label": "AI Finance & Customer Managers",
+    "values": {
+     "free": false,
+     "starter": true,
+     "professional": true,
+     "business": true
+    }
+   },
+   {
+    "key": "ai_reminders",
+    "label": "AI-drafted, fact-checked payment reminders",
+    "values": {
+     "free": false,
+     "starter": true,
+     "professional": true,
+     "business": true
+    }
+   },
+   {
+    "key": "team_roles",
+    "label": "Team roles (Admin, Staff, Accountant)",
+    "values": {
+     "free": false,
+     "starter": true,
+     "professional": true,
+     "business": true
+    }
+   },
+   {
+    "key": "ai_sales",
+    "label": "AI Sales Analyst",
+    "values": {
+     "free": false,
+     "starter": false,
+     "professional": true,
+     "business": true
+    }
+   },
+   {
+    "key": "analytics",
+    "label": "Sales analytics, forecasts & at-risk customers",
+    "values": {
+     "free": false,
+     "starter": false,
+     "professional": true,
+     "business": true
+    }
+   },
+   {
+    "key": "priority_support",
+    "label": "Priority support",
+    "values": {
+     "free": false,
+     "starter": false,
+     "professional": false,
+     "business": true
+    }
+   },
+   {
+    "key": "email_reminders",
+    "label": "Automatic payment reminder & thank-you emails",
+    "values": {
+     "free": false,
+     "starter": true,
+     "professional": true,
+     "business": true
+    }
+   },
+   {
+    "key": "online_payments",
+    "label": "Online payments recorded automatically",
+    "values": {
+     "free": false,
+     "starter": true,
+     "professional": true,
+     "business": true
+    }
+   },
+   {
+    "key": "automations",
+    "label": "Weekly business summary by email",
+    "values": {
+     "free": false,
+     "starter": false,
+     "professional": true,
+     "business": true
+    }
+   }
+  ],
+  "gst_rate_pct": 0,
+  "trial_plan": "starter",
+  "trial_days": 14,
+  "currency": "INR",
+  "whatsapp_available": false
+ },
+ "/api/v1/platform/status": {
+  "announcement": null,
+  "signups_open": false
+ }
+}
