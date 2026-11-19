@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Panel, PanelTitle } from "@/components/common";
 import { PlanComparison, trialBadge } from "@/components/billing/Plans";
 import { ChoicePills, SummaryCard, SummaryChips, SummaryList, SummaryRows, SummaryTotal } from "@/components/flow";
+import { PlanCard3D } from "@/components/motion/PlanCard3D";
 import type { Catalog, PaidPlanKey, PlanKey, PlanLimits, PlanOut, SubscriptionOut } from "@/lib/billing";
 import { formatDate, formatINR } from "@/lib/format";
 import { msg, useT } from "@/lib/i18n";
@@ -101,6 +102,7 @@ export function PlanPicker({ catalog, sub, busy, onStartTrial, onAutopay, onChan
       <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="min-w-0">
           <ChoicePills value={selected} onChange={setSelected} options={options} testId="plan-picker" label={t("Plan")} />
+          <PlanCard3D plan={plan} catalog={catalog} sub={sub} className="mt-5" />
           <p className="mt-5 text-sm text-neutral-400">{t(plan.tagline)}</p>
           <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid={`plan-limits-${plan.key}`}>
             {LIMITS.map(({ key, label, icon: Icon, monthly }) => (

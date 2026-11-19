@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from lib.db import db
 
 LIMIT = 100_000  # per collection; far above any real business today, and the download says if it was reached
-SECRET_FIELDS = {'_id', 'password_hash', 'token_hash', 'pay_token', 'csrf_hash', 'mfa_secret', 'mfa_pending_secret', 'recovery_hashes', 'token'}
+SECRET_FIELDS = {'_id', 'password_hash', 'token_hash', 'pay_token', 'csrf_hash', 'mfa_secret', 'mfa_pending_secret', 'recovery_hashes', 'token', 'webauthn_handle'}
 
 
 def _clean(doc: dict) -> dict:
@@ -66,6 +66,8 @@ async def personal_export(user: dict) -> dict:
         'notifications': [n for n in await _all('notifications', {'user_id': user['id'], 'channel': 'in_app'}, 'created_at')],
         'activity': await _all('audit_logs', {'user_id': user['id']}, 'at'),
         'support_tickets': tickets,
+        'passkeys': [{k: p.get(k) for k in ('name', 'device', 'synced', 'created_at', 'created_ip', 'last_used_at')}
+                     for p in await db.passkeys.find({'user_id': user['id']}, {'_id': 0}).to_list(50)],
     }
     return _wrap('personal', sections, user)
 

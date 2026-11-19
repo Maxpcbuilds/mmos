@@ -225,6 +225,9 @@ const dict: Dict = {
   "Per month": "மாதத்திற்கு",
   "Autopay runs through Razorpay (UPI Autopay, cards or bank e-mandate). You get a notice before every charge and can cancel any time.": "ஆட்டோபே Razorpay மூலம் இயங்குகிறது (UPI Autopay, கார்டுகள் அல்லது வங்கி e-mandate). ஒவ்வொரு கட்டணத்திற்கும் முன் அறிவிப்பு வரும்; எப்போது வேண்டுமானாலும் ரத்து செய்யலாம்.",
 
+  // components/motion/PlanCard3D.tsx (the 3D plan card)
+  "Member since {date}": "{date} முதல் உறுப்பினர்",
+  "Trial ends {date}": "ட்ரையல் {date} அன்று முடியும்",
   // components/billing/Plans.tsx
   "/month": "/மாதம்",
   "{price} incl. 18% GST · cancel any time": "{price} (18% GST உட்பட) · எப்போது வேண்டுமானாலும் ரத்து செய்யலாம்",
@@ -447,6 +450,9 @@ const dict: Dict = {
   "No business membership is available. Contact your business owner.": "எந்த வணிக உறுப்பினர் உரிமையும் இல்லை. உங்கள் வணிக உரிமையாளரைத் தொடர்புகொள்ளுங்கள்.",
   "Use 8+ characters with upper & lower case and a number": "பெரிய & சிறிய எழுத்துகளும் ஒரு எண்ணும் கொண்ட 8+ எழுத்துகளைப் பயன்படுத்தவும்",
   "This password is one of the first ones attackers try. Pick something less common, such as three unrelated words and a number": "இந்தக் கடவுச்சொல்லைத் தாக்குபவர்கள் முதலில் முயல்வார்கள். தொடர்பில்லாத மூன்று சொற்களும் ஒரு எண்ணும் போன்ற, அதிகம் பயன்படுத்தப்படாத ஒன்றைத் தேர்ந்தெடுக்கவும்",
+  "This password has appeared in a data breach on another website, so attackers already have it. Please choose a different password.": "இந்தக் கடவுச்சொல் வேறொரு இணையதளத்தின் தரவுக் கசிவில் வெளியாகியுள்ளது, அதனால் தாக்குபவர்களிடம் ஏற்கனவே உள்ளது. வேறு கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும்.",
+  "The security check didn't finish. Please wait for it to complete and try again.": "பாதுகாப்புச் சோதனை முடியவில்லை. அது முடியும் வரை காத்திருந்து மீண்டும் முயலவும்.",
+  "The security check is still running. Please wait a moment and try again.": "பாதுகாப்புச் சோதனை இன்னும் நடந்துகொண்டிருக்கிறது. சிறிது நேரம் காத்திருந்து மீண்டும் முயலவும்.",
   "GSTIN format looks wrong": "GSTIN வடிவம் தவறாகத் தெரிகிறது",
   "Please accept the Terms of Service and Privacy Policy to create an account": "கணக்கு உருவாக்க சேவை விதிமுறைகளையும் தனியுரிமைக் கொள்கையையும் ஏற்கவும்",
   "Your email is already verified.": "உங்கள் மின்னஞ்சல் ஏற்கனவே சரிபார்க்கப்பட்டது.",
@@ -550,6 +556,17 @@ const dict: Dict = {
   "Walk-in customer (counter sale)": "நேரில் வந்த வாடிக்கையாளர் (கவுண்டர் விற்பனை)",
   "Walk-in customer": "நேரில் வந்த வாடிக்கையாளர்",
   "For counter sales to people you don't need to save. It doesn't count toward your plan's customers and never gets payment reminders.": "சேமிக்கத் தேவையில்லாதவர்களுக்கான கவுண்டர் விற்பனைக்கு. இது உங்கள் திட்டத்தின் வாடிக்கையாளர் எண்ணிக்கையில் சேராது; பேமெண்ட் நினைவூட்டல்களும் செல்லாது.",
+  // Passkeys (sign-in page, lib/passkeys.ts, backend/lib/passkeys.py)
+  "or": "அல்லது",
+  "Sign in with a passkey": "பாஸ்கீ மூலம் உள்நுழை",
+  "Checking your passkey…": "உங்கள் பாஸ்கீயைச் சரிபார்க்கிறது…",
+  "Use your fingerprint, face or screen lock. No password needed.": "உங்கள் கைரேகை, முகம் அல்லது திரைப் பூட்டைப் பயன்படுத்துங்கள். கடவுச்சொல் தேவையில்லை.",
+  "Passkey sign-in was cancelled or timed out. Try again, or use your password.": "பாஸ்கீ உள்நுழைவு ரத்தானது அல்லது நேரம் முடிந்தது. மீண்டும் முயலவும், அல்லது உங்கள் கடவுச்சொல்லைப் பயன்படுத்தவும்.",
+  "Passkeys can't be used on this web address.": "இந்த இணைய முகவரியில் பாஸ்கீகளைப் பயன்படுத்த முடியாது.",
+  "This device couldn't use a passkey. Try again, or sign in with your password.": "இந்தச் சாதனத்தால் பாஸ்கீயைப் பயன்படுத்த முடியவில்லை. மீண்டும் முயலவும், அல்லது உங்கள் கடவுச்சொல்லுடன் உள்நுழையவும்.",
+  "This passkey request expired. Please try again.": "இந்தப் பாஸ்கீ கோரிக்கையின் நேரம் முடிந்துவிட்டது. மீண்டும் முயலவும்.",
+  "Your passkey couldn't be checked. Please try again, or sign in with your password.": "உங்கள் பாஸ்கீயைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும், அல்லது உங்கள் கடவுச்சொல்லுடன் உள்நுழையவும்.",
+  "This passkey isn't saved to a MAXIMUMOS account. Sign in with your password, then add a passkey in Settings → Security.": "இந்தப் பாஸ்கீ எந்த MAXIMUMOS கணக்கிலும் சேமிக்கப்படவில்லை. உங்கள் கடவுச்சொல்லுடன் உள்நுழைந்து, அமைப்புகள் → Security பகுதியில் பாஸ்கீயைச் சேர்க்கவும்.",
 };
 
 export default dict;

@@ -215,3 +215,18 @@ def test_image_never_contains_local_keys_or_tests():
     assert {'.env', '*.env', 'tests'} <= set(ignored)
     dockerfile = (BACKEND / 'Dockerfile').read_text()
     assert 'requirements-deploy.txt' in dockerfile and 'USER app' in dockerfile
+
+
+def test_server_image_installs_the_hashed_lock_and_it_matches_the_package_list():
+    """Every package in requirements-deploy.txt is pinned exactly, and the lock has the same version with SHA-256 hashes."""
+    deploy = _requirements(BACKEND / 'requirements-deploy.txt')
+    loose = {name: spec for name, spec in deploy.items() if not spec.startswith('==')}
+    assert not loose, f'Pin these with == in requirements-deploy.txt and requirements.txt: {loose}'
+    text = (BACKEND / 'requirements-deploy.lock').read_text(encoding='utf-8')
+    locked = {_norm(m.group(1)): m.group(2) for m in re.finditer(r'^([A-Za-z0-9_.-]+)==([^\s;\\]+)', text, re.M)}
+    stale = {name: (spec, locked.get(name)) for name, spec in deploy.items() if locked.get(name) != spec[2:]}
+    assert not stale, f'requirements-deploy.lock is out of date (wanted, locked): {stale}. Rebuild it: ops/RUNBOOK.md → "Updating backend packages"'
+    blocks = re.split(r'\n(?=[A-Za-z0-9_.-]+==)', text.split('\n', 3)[3])
+    assert all('--hash=sha256:' in block for block in blocks if block.strip())
+    dockerfile = (BACKEND / 'Dockerfile').read_text()
+    assert 'pip install --require-hashes --no-deps -r requirements-deploy.lock' in dockerfile

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEventHandler } from "react";
+import type { FormEventHandler, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, AlertCircle, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -84,7 +84,7 @@ export function LoginForm({ form, errors, set, onSubmit, pending, serverError }:
   return (
     <form onSubmit={onSubmit} noValidate className="mt-6 flex flex-col gap-4" data-testid="login-form">
       <Field label={t("Email")} htmlFor="email" error={errors.email}>
-        <input id="email" type="email" value={form.email} onChange={(e) => set("email")(e.target.value)} aria-invalid={!!errors.email} data-testid="login-email-input" className={inputCls} placeholder="you@business.in" autoComplete="username" />
+        <input id="email" type="email" value={form.email} onChange={(e) => set("email")(e.target.value)} aria-invalid={!!errors.email} data-testid="login-email-input" className={inputCls} placeholder="you@business.in" autoComplete="username webauthn" />
       </Field>
       <Field label={t("Password")} htmlFor="password" error={errors.password}>
         <PasswordInput id="password" value={form.password} onChange={(value) => set("password")(value)} invalid={!!errors.password} testId="login-password-input" placeholder={t("Your password")} autoComplete="current-password" />
@@ -150,8 +150,10 @@ function StrengthMeter({ password }: { password: string }) {
 }
 
 /** Sign-up in two short steps: the business (name, type, GSTIN), then the login. The 14-day trial starts on its own. */
-export function RegisterForm({ form, errors, set, onSubmit, pending, serverError, step, onBack, catalog, interestPlan }: FormProps & {
+export function RegisterForm({ form, errors, set, onSubmit, pending, serverError, step, onBack, catalog, interestPlan, botCheck }: FormProps & {
   step: 1 | 2; onBack: () => void; catalog: Catalog | undefined; interestPlan: PlanOut | undefined;
+  /** The sign-up bot check, when it is on (components/auth/BotCheck.tsx). */
+  botCheck?: ReactNode;
 }) {
   const { t, tx } = useT();
   const trial = catalog?.plans.find((p) => p.key === catalog.trial_plan);
@@ -212,6 +214,12 @@ export function RegisterForm({ form, errors, set, onSubmit, pending, serverError
             </label>
             {errors.terms && <p className="mt-1 text-xs text-red-300" data-testid="terms-error">{errors.terms}</p>}
           </div>
+          {botCheck && (
+            <div>
+              {botCheck}
+              {errors.captcha && <p className="mt-1 text-xs text-red-300" data-testid="captcha-error">{errors.captcha}</p>}
+            </div>
+          )}
           {serverError && <FormError message={serverError} testId="register-server-error" />}
           <div className="flex flex-col-reverse gap-3 sm:flex-row">
             <Button type="button" variant="outline" onClick={onBack} className="h-12 gap-1.5 sm:w-32" data-testid="register-back-button"><ArrowLeft className="size-4" /> {t("Back")}</Button>

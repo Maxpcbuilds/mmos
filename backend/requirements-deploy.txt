@@ -1,17 +1,21 @@
 # What the running server needs. The Docker image (Dockerfile) installs only these.
 # requirements.txt adds the test and lint tools used during development.
-# Keep versions the same as in requirements.txt; tests/test_unit_deploy_image.py checks both.
+# Keep versions the same as in requirements.txt (tests/test_unit_cloudflare_deploy.py checks both).
+# After changing a version here, rebuild requirements-deploy.lock (ops/RUNBOOK.md → "Updating backend packages");
+# the same test fails until the lock matches.
 fastapi==0.141.1
 uvicorn==0.52.1
 motor==3.7.1
 pymongo==4.18.3
-pydantic>=2.6.4
-email-validator>=2.2.0
-httpx>=0.27.0
-cryptography>=42.0.8
-passlib>=1.7.4
+pydantic==2.14.3
+email-validator==2.3.0
+httpx==0.28.1
+cryptography==50.0.2
+passlib==1.7.4
 # passlib 1.7.4 needs bcrypt<4.1
 bcrypt==4.0.1
-boto3>=1.34.129
-python-dotenv>=1.0.1
-tzdata>=2024.2
+# Passkeys (lib/passkeys.py): py_webauthn by Duo Labs does the WebAuthn checks
+webauthn==3.0.1
+boto3==1.44.2
+python-dotenv==1.2.4
+tzdata==2026.6

@@ -11,6 +11,7 @@ import re
 import time
 from dataclasses import replace
 
+from lib import turnstile
 from lib.db import db
 
 CACHE_SECONDS = 15
@@ -57,4 +58,5 @@ async def ai_config(base):
 
 def public_status(config: dict) -> dict:
     announcement = config['announcement']
-    return {'announcement': announcement if announcement.get('active') and announcement.get('text') else None, 'signups_open': config['signups_open']}
+    return {'announcement': announcement if announcement.get('active') and announcement.get('text') else None, 'signups_open': config['signups_open'],
+            'turnstile_site_key': turnstile.site_key() if turnstile.enabled() else None}

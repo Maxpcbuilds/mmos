@@ -58,6 +58,7 @@ export interface RegisterIn {
   plan: "free" | "starter" | "professional" | "business";
   accept_terms: boolean; // recorded with the policy version (DPDP Act consent)
   language?: Lang; // the language picked on the sign-up page
+  captcha?: string; // Cloudflare Turnstile token when the bot check is on
 }
 
 export interface OrgUpdate {

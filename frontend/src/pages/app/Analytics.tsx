@@ -12,6 +12,8 @@ import { PlanLocked } from "@/components/billing/PlanLocked";
 import { monthLabel, useAnalyticsSummary, useAtRisk, useForecast } from "@/lib/analytics";
 import type { AnalyticsKpis, AtRiskCustomer, ForecastOut } from "@/lib/analytics";
 import { formatDate, formatINR0, formatINRCompact, initials } from "@/lib/format";
+import { SalesChart3D } from "@/components/motion/SalesChart3D";
+import type { ChartMonth } from "@/components/motion/SalesChart3D";
 import { cn } from "@/lib/utils";
 
 type TooltipProps = {
@@ -225,6 +227,17 @@ export default function Analytics() {
     collected: m.collected_paise / 100,
   }));
   const hasPreviousYear = (data?.months ?? []).some((m) => m.previous_year_billed_paise > 0);
+  // The 3D chart: billed months, then the forecast (whose first month is the current one, still running).
+  const forecastMonths = forecastQuery.data?.status === "ok" ? forecastQuery.data.forecast : [];
+  // Months before the first invoice are left out, so a new business doesn't open on a row of empty months.
+  const firstBilled = (data?.months ?? []).findIndex((m) => m.billed_paise > 0);
+  const months3d: ChartMonth[] = (data?.months ?? []).slice(Math.max(0, firstBilled)).map((m) => ({ key: m.month, short: monthLabel(m.month), long: monthLabel(m.month, true), billed: m.billed_paise, partial: m.partial }));
+  for (const f of forecastMonths) {
+    const forecast = { expected: f.expected_paise, low: f.low_paise, high: f.high_paise };
+    const same = months3d.find((m) => m.key === f.month);
+    if (same) same.forecast = forecast;
+    else months3d.push({ key: f.month, short: monthLabel(f.month), long: monthLabel(f.month, true), forecast });
+  }
   const svcMax = Math.max(1, ...(data?.services ?? []).map((s) => s.taxable_paise));
   const empty = data && data.kpis.window_billed_paise === 0 && data.kpis.billed_fy_paise === 0;
 
@@ -266,6 +279,13 @@ export default function Analytics() {
             </Panel>
           )}
           <KpiCards k={data.kpis} />
+
+          {!empty && (
+            <Panel className="mt-6" testId="analytics-3d">
+              <PanelTitle title="Billing, month by month" sub={`${forecastMonths.length ? "Dashed blocks are the forecast. " : ""}Drag to turn the chart, and tap a month to read it.`} />
+              <SalesChart3D months={months3d} ready={!forecastQuery.isPending} />
+            </Panel>
+          )}
 
           <div className="mt-6 grid gap-6 xl:grid-cols-3">
             <Panel className="xl:col-span-2" testId="analytics-revenue-comparison">

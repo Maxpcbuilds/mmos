@@ -20,13 +20,14 @@ const privacy: LegalDoc = {
     { heading: "What we collect", blocks: [[
       "Account: your name, email address, preferred language, a one-way scrambled form of your password (never the password itself), the businesses you belong to and your role in each.",
       "Two-step sign-in, if you turn it on: the secret your authenticator app uses, stored encrypted, and scrambled forms of your recovery codes.",
+      "Passkeys, if you add them: the public half of each passkey (the private half never leaves your device or your Google, Apple or password-manager account), its name, the device it was added from, and when it was added and last used.",
       "Business profile: business name, type, and if you add them, legal name, GSTIN, PAN, state and address.",
       "Business records you enter: customers and leads (names, contact person, phone, email, GSTIN, address, notes and follow-ups, and whether they agreed to WhatsApp messages), invoices, payments received, payment claims from your customers, expenses, reminders and your UPI or bank details for the “Get paid” page.",
       "AI assistant: the questions you ask and the answers. To answer, the assistant is sent a summary of your business figures and your customers' business names — never their phone numbers, email addresses, GSTINs, addresses or notes. AI-drafted payment reminders also use the contact person's first name and the invoice details.",
       "WhatsApp, if your business connects its number: the WhatsApp Business account and phone number references Meta gives us, an access key for sending (stored encrypted), each reminder we send with its delivery status (sent, delivered, read or failed) and customers' STOP replies. For numbers used only through {{brand}}, customers' replies are shown to your team in the app.",
       "Support: messages you send to our support team.",
       "Payments to us: handled by Razorpay. We receive the plan, amount, status and Razorpay reference numbers — never your card number, UPI PIN or bank password.",
-      "Security and service logs: sign-in times, the internet (IP) address used, failed sign-in attempts, your business's security activity (sign-ins, team changes and important settings changes) and technical error records (which never contain your business records).",
+      "Security and service logs: sign-in times, the internet (IP) address used, the devices you sign in from (the browser and system, such as “Chrome on Android”, so we can email you about a sign-in from a new one), failed sign-in attempts, your business's security activity (sign-ins, team changes and important settings changes) and technical error records (which never contain your business records).",
     ]] },
     { heading: "Why we use it", blocks: [[
       "To provide the service you signed up for: storing your records, creating invoices and reports, sending the emails and WhatsApp messages you switch on (such as payment reminders to your customers) and answering your AI questions.",
@@ -41,7 +42,7 @@ const privacy: LegalDoc = {
     { heading: "Who we share it with", blocks: [
       "Only these service providers, only for running MAXIMUMOS, under their own security commitments:",
       [
-        "Cloudflare — hosts the application and protects it from attacks.",
+        "Cloudflare — hosts the application and protects it from attacks. On the sign-up page its bot check (Turnstile) looks at signals from your browser to tell people from automated programs.",
         "MongoDB (Atlas) — hosts the application's database.",
         "Resend — sends our emails.",
         "Razorpay — takes subscription payments and, if you switch on online payments, your customers' payments to you.",
@@ -55,6 +56,7 @@ const privacy: LegalDoc = {
       "Account and business records: while your account is open.",
       "Invoices, payments, expenses and our bills to you: 8 years after the end of the financial year they belong to, because tax and accounting laws require these records to be kept. Your business may have its own obligations; please check with your Chartered Accountant.",
       "WhatsApp connection: until your business disconnects WhatsApp or closes its account. Security activity: while your account is open.",
+      "Passkeys: until you remove them or close your account. Devices you have signed in from: the 20 most recent, while your account is open.",
       "Failed sign-in records: 1 day. Technical error records: 14 days. Payment webhook records from Razorpay: 180 days. Email and in-app notification history: while your account is open.",
       "Backups: encrypted copies are kept for up to 14 days (daily) and 12 months (one per month). Data deleted from the app disappears from backups as they expire.",
       "When you ask us to close your account, personal data that no law requires us to keep is deleted or anonymised within 30 days of your request.",
@@ -74,14 +76,15 @@ const privacy: LegalDoc = {
     ] },
     { heading: "Security", blocks: [[
       "All traffic is encrypted (HTTPS). Passwords are stored only as salted bcrypt hashes.",
+      "New passwords are checked against passwords leaked from other websites, using the Have I Been Pwned service. It receives only the first 5 characters of a one-way scrambled form of the password, which cannot reveal the password, and never your email.",
       "Every business's data is kept separate; automated tests check that one business can never reach another's records.",
       "Our staff can open a business's details only with a written reason; the business sees that access in its Security activity, and every staff action is logged.",
-      "You can turn on two-step sign-in with an authenticator app in Settings → Security. Our staff always sign in with a password and an authenticator code.",
+      "You can add passkeys (sign in with your fingerprint, face or screen lock) and turn on two-step sign-in with an authenticator app in Settings → Security. We email you when your account is signed in to from a new device or a passkey is added. Our staff always sign in with a password and an authenticator code.",
       "Backups, authenticator secrets and WhatsApp access keys are stored encrypted.",
       "If a personal data breach happens, we will inform the Data Protection Board of India and the people affected as the law requires, with what happened and what to do.",
     ]] },
     { heading: "Cookies", blocks: [
-      "We use only the cookies needed to keep you signed in, to finish two-step sign-in and to protect forms against forgery. We use no advertising or tracking cookies of our own, so there is nothing to opt out of. The app also saves a few choices in your browser, such as your language, so they are ready next time.",
+      "We use only the cookies needed to keep you signed in, to finish two-step sign-in, to recognise a browser you have signed in from before (so we only email you about new ones) and to protect forms against forgery. We use no advertising or tracking cookies of our own, so there is nothing to opt out of. The app also saves a few choices in your browser, such as your language, so they are ready next time.",
       "One exception happens only if you choose it: when an owner starts connecting WhatsApp, Meta's sign-up window loads from Meta, and Meta may set its own cookies there under Meta's privacy policy.",
     ] },
     { heading: "Children", blocks: [

@@ -16,6 +16,7 @@ def _clean(value: str) -> str:
 class PlatformStatusOut(BaseModel):
     announcement: Optional[dict] = None
     signups_open: bool = True
+    turnstile_site_key: Optional[str] = None  # set when the sign-up bot check is on (lib/turnstile.py)
 
 
 class LegalOut(BaseModel):

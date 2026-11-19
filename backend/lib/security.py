@@ -64,11 +64,12 @@ def csrf_cookie(response: Response, token: str):
     _cookie(response, CSRF_COOKIE, token, SESSION_DAYS * 86400, False)
 
 
-async def set_session_cookie(response: Response, user: dict, *, session=None):
+async def set_session_cookie(response: Response, user: dict, *, session=None, device: str = '', ip: str = ''):
+    """device and ip are shown in Settings → Security → Signed-in devices, so people can spot one that isn't theirs."""
     token, csrf = secrets.token_urlsafe(48), new_csrf()
     await db.sessions.insert_one({
-        'token_hash': digest(token), 'user_id': user['id'], 'org_id': user['org_id'],
-        'token_version': user.get('token_version', 0), 'csrf_hash': digest(csrf),
+        'id': secrets.token_urlsafe(12), 'token_hash': digest(token), 'user_id': user['id'], 'org_id': user['org_id'],
+        'token_version': user.get('token_version', 0), 'csrf_hash': digest(csrf), 'device': device[:80], 'ip': ip[:64],
         'created_at': now(), 'expires_at': now() + timedelta(days=SESSION_DAYS),
     }, session=session)
     _cookie(response, SESSION_COOKIE, token, SESSION_DAYS * 86400, True)

@@ -1,0 +1,79 @@
+# Security checks: every push to main, every pull request, and every Monday (new vulnerabilities are published all
+# the time, so a package that was fine last week can be flagged today). A red cross means one of these found something:
+#   1. Leaked keys: gitleaks reads the whole git history for passwords, API keys and private keys (shown redacted).
+#   2. Known vulnerabilities in the packages the live site and server use (npm audit, pip-audit).
+#   3. Risky Python code patterns in the backend (Bandit, medium and high only).
+# All free and open source; nothing here needs a paid GitHub plan. What to do when one fails: ops/RUNBOOK.md → Security checks.
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "30 3 * * 1" # Mondays 09:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  leaked-keys:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.21.2"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # the whole history: a key deleted later is still in old commits
+      - name: Install gitleaks (checksum verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          curl -sSLO "$base/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum -c -
+          tar -xzf "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" gitleaks
+      - name: Scan the git history
+        run: "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --verbose --exit-code 1 .
+
+  vulnerable-packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Server packages (the hashed lock the image installs)
+        run: |
+          pip install pip-audit==2.10.1
+          pip-audit --require-hashes --disable-pip -r backend/requirements-deploy.lock
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Website packages
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+      - name: Cloudflare program packages
+        working-directory: cloudflare
+        run: npm audit --omit=dev --audit-level=high
+
+  backend-code:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Bandit
+        working-directory: backend
+        run: |
+          pip install bandit==1.9.4
+          bandit -r server.py lib routers models --severity-level medium --confidence-level medium -q

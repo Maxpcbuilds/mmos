@@ -76,12 +76,13 @@ async def erase_user(user_id: str, *, by: str, reason: str, now: datetime | None
         'password_resets': (await db.password_resets.delete_many({'user_id': user_id})).deleted_count,
         'login_attempts': (await db.login_attempts.delete_many({'email': (user or {}).get('email', '')})).deleted_count,
         'mfa_pending': (await db.mfa_pending.delete_many({'user_id': user_id})).deleted_count,
+        'passkeys': (await db.passkeys.delete_many({'user_id': user_id})).deleted_count,
     }
     await db.support_tickets.update_many({'user_id': user_id}, {'$set': {'requester_name': 'Erased user', 'requester_email': ''}})
     consents = [{k: v for k, v in c.items() if k != 'ip'} for c in (user or {}).get('consents', [])]  # keep only what was agreed and when
     await db.users.update_one({'id': user_id}, {
         '$set': {'name': 'Erased user', 'email': f'erased-{user_id[:12]}@erased.invalid', 'password_hash': '!erased-' + secrets.token_hex(8),
-                 'email_verified': False, 'consents': consents, 'erased': {'at': now.isoformat(), 'by': by, 'reason': reason[:300]},
+                 'email_verified': False, 'consents': consents, 'known_devices': [], 'webauthn_handle': None, 'erased': {'at': now.isoformat(), 'by': by, 'reason': reason[:300]},
                  'disabled': {'at': now.isoformat(), 'by': by, 'reason': 'Personal data erased on request'}, **user_mfa.CLEARED},
         '$inc': {'token_version': 1},
     })

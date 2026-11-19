@@ -1,0 +1,36 @@
+<title>MAXIMUMOS profile picture</title>
+<meta charset="utf-8">
+<!-- Instagram profile pictures, 1080 x 1080. Instagram crops them to a circle, so everything sits inside the
+     circle with room to spare. Render each #pfp-* element to PNG at device scale 1 (see marketing/social). -->
+<style>
+@font-face { font-family: 'Outfit'; src: url('../../../frontend/node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+/* Square tiles on a dark ground, the mark centred with a soft mint glow */
+:root { --canvas: #0D0F0F; --mint: #3DDBAA; --mint-200: #A2F5D7; --ink: #F4F7F6; }
+body { margin: 0; padding: 40px; background: #050606; display: flex; flex-wrap: wrap; gap: 40px; }
+.pfp { position: relative; width: 1080px; height: 1080px; overflow: hidden; flex: none; background: var(--canvas);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 56px; }
+.pfp::before { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(61,219,170,.20) 0, rgba(61,219,170,.07) 30%, rgba(13,15,15,0) 58%); }
+.pfp svg { position: relative; display: block; }
+.mark-only svg { width: 600px; height: 600px; }
+.with-name svg { width: 420px; height: 420px; }
+.name { position: relative; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 104px; letter-spacing: .14em;
+  margin-right: -.14em; color: var(--ink); line-height: 1; }
+.name span { color: var(--mint); }
+</style>
+
+<!-- The same drawing as BrandMark in frontend/src/components/common.tsx, cropped like favicon.svg -->
+<div class="pfp mark-only" id="pfp-mark">
+  <svg viewBox="3 3 34 34" aria-hidden="true">
+    <path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="#3DDBAA" stroke-width="5.6" stroke-linejoin="round"/>
+    <circle cx="34.25" cy="6.77" r="2.4" fill="#A2F5D7"/>
+  </svg>
+</div>
+
+<div class="pfp with-name" id="pfp-wordmark">
+  <svg viewBox="3 3 34 34" aria-hidden="true">
+    <path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="#3DDBAA" stroke-width="5.6" stroke-linejoin="round"/>
+    <circle cx="34.25" cy="6.77" r="2.4" fill="#A2F5D7"/>
+  </svg>
+  <div class="name">MAXIMUM<span>OS</span></div>
+</div>

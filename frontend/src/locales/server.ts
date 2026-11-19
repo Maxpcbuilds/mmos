@@ -1,7 +1,7 @@
 // English text the server sends that the translated screens show (plan descriptions, bill titles, error messages).
 // The screens pass it through t(), so each language file translates it like any other text; listing it here lets
 // `npm run i18n:check` find it. Keep it in step with the backend (backend/lib/plans.py, lib/billing.py,
-// lib/bill_rules.py, routers/auth.py, lib/user_mfa.py, routers/billing.py, routers/finance.py, models/auth.py).
+// lib/bill_rules.py, routers/auth.py, lib/user_mfa.py, lib/passkeys.py, routers/billing.py, routers/finance.py, models/auth.py).
 // Messages with numbers or names inside them (plan limits, "Verification email sent to …") stay English for now.
 // Nothing imports this file; it isn't part of the app bundle.
 import { msg } from "@/lib/i18n";
@@ -67,6 +67,13 @@ export const SERVER_TEXT = [
   msg("No business membership is available. Contact your business owner."),
   msg("Use 8+ characters with upper & lower case and a number"),
   msg("This password is one of the first ones attackers try. Pick something less common, such as three unrelated words and a number"),
+  // Leaked passwords and the sign-up bot check (lib/pwned.py, lib/turnstile.py)
+  msg("This password has appeared in a data breach on another website, so attackers already have it. Please choose a different password."),
+  msg("The security check didn't finish. Please wait for it to complete and try again."),
+  // Passkeys (lib/passkeys.py)
+  msg("This passkey request expired. Please try again."),
+  msg("Your passkey couldn't be checked. Please try again, or sign in with your password."),
+  msg("This passkey isn't saved to a MAXIMUMOS account. Sign in with your password, then add a passkey in Settings → Security."),
   msg("GSTIN format looks wrong"),
   msg("Please accept the Terms of Service and Privacy Policy to create an account"),
   msg("Your email is already verified."),

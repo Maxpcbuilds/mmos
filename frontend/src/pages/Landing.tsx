@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight, ShieldCheck, Receipt, Languages, Smartphone, BellRing, Sparkles, Menu, X, IndianRupee, Lock, BookOpen, Play,
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { EnglishOnly } from "@/lib/i18n";
 import { IntroFilm } from "@/components/intro/IntroFilm";
 import { FILM_LENGTH, PLAY_TOUR_EVENT, filmClock } from "@/components/intro/chapters";
+import { HeroParticles } from "@/components/motion/HeroParticles";
 
 const navLinks = [
   { href: "#about", label: "About", id: "about" },
@@ -109,12 +110,13 @@ function LandingHeader({ open, onToggle, onClose }: { open: boolean; onToggle: (
 
 function HeroSection() {
   const proofPoints = [["5", "AI agents"], ["₹0", "to start"], ["GST", "ready invoices"]];
+  const sectionRef = useRef<HTMLElement>(null);
   return (
-    <section className="relative pt-28 pb-20 lg:pt-36 lg:pb-28">
+    <section ref={sectionRef} className="relative pt-28 pb-20 lg:pt-36 lg:pb-28">
         <div className="grid-bg absolute inset-0 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_70%_at_30%_-10%,rgba(61,219,170,0.14),transparent_60%),radial-gradient(ellipse_60%_50%_at_90%_10%,rgba(45,212,191,0.12),transparent_60%)]" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 lg:grid-cols-[1.1fr_1fr] lg:px-8">
-          <div>
+          <div className="relative z-10">
             <div className="rise mb-6 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-mint-500/30 bg-mint-500/10 px-3 py-1 text-xs text-mint-300">
                 <Sparkles className="size-3.5" /> Made for Indian small businesses
@@ -155,7 +157,7 @@ function HeroSection() {
             </div>
           </div>
           <div className="rise-scale">
-            <HeroVisual />
+            <HeroParticles pointerArea={sectionRef} fallback={<HeroVisual />} />
           </div>
         </div>
       </section>

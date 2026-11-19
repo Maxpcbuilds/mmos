@@ -80,6 +80,12 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([('token_hash', ASCENDING)], unique=True, name='token_unique'),
         IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry'),
     ],
+    # Passkeys (lib/passkeys.py): one row per passkey; challenges are single-use and gone after 5 minutes.
+    'passkeys': [IndexModel([('id', ASCENDING)], unique=True, name='id_unique'),
+                 IndexModel([('credential_id', ASCENDING)], unique=True, name='credential_unique'),
+                 IndexModel([('user_id', ASCENDING)], name='user')],
+    'webauthn_challenges': [IndexModel([('challenge_hash', ASCENDING)], unique=True, name='challenge_unique'),
+                            IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry')],
     'mfa_pending': [  # business accounts' two-step sign-in, between the password and the code (lib/user_mfa.py)
         IndexModel([('token_hash', ASCENDING)], unique=True, name='token_unique'),
         IndexModel([('expires_at', ASCENDING)], expireAfterSeconds=0, name='expiry'),
@@ -207,6 +213,7 @@ async def initialize_database():
         'invoices': {'id': 'string', 'org_id': 'string', 'number': 'string', 'customer_id': 'string', 'total_paise': ['int', 'long']},
         'expenses': {'id': 'string', 'org_id': 'string', 'vendor': 'string', 'amount_paise': ['int', 'long']},
         'sessions': {'token_hash': 'string', 'user_id': 'string', 'org_id': 'string', 'csrf_hash': 'string', 'expires_at': 'date'},
+        'passkeys': {'id': 'string', 'user_id': 'string', 'credential_id': 'string', 'public_key': 'string', 'sign_count': ['int', 'long']},
         'invitations': {'id': 'string', 'org_id': 'string', 'email': 'string', 'role': 'string', 'expires_at': 'date'},
         'subscriptions': {'org_id': 'string', 'plan': 'string', 'status': 'string'},
         'audit_logs': {'org_id': 'string', 'action': 'string', 'at': 'string'},

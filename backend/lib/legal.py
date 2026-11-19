@@ -20,8 +20,8 @@ version the person agreed to.
 
 import os
 
-LEGAL_VERSION = '2026-11-16'  # no GST on plans; 14-day Starter trial at sign-up, then Free (₹0)
-EFFECTIVE_DATE = '16 November 2026'
+LEGAL_VERSION = '2026-11-19'  # passkeys, sign-in device alerts, leaked-password check and the sign-up bot check
+EFFECTIVE_DATE = '19 November 2026'
 
 DEFAULT_LEGAL_NAME = 'MAXIMUMLABS'
 DEFAULT_CONTACT_EMAIL = 'maximumlabs.in@gmail.com'

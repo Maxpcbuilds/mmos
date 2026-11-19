@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { FormEvent } from "react";
-import { KeyRound, Laptop, Check } from "lucide-react";
+import { KeyRound, BellRing, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -20,6 +20,8 @@ import { GetPaidSettings } from '@/components/payments/GetPaidSettings';
 import { OrganizationPanel } from '@/components/OrganizationControls';
 import { PrivacyPanel } from '@/components/PrivacyPanel';
 import { TwoStepSignIn } from '@/components/TwoStepSignIn';
+import { SignedInDevices } from '@/components/SignedInDevices';
+import { Passkeys } from '@/components/Passkeys';
 
 function BusinessProfile() {
   const me = useMe();
@@ -93,10 +95,15 @@ const actionLabel: Record<string, string> = {
   "account.created": "Account created",
   "login.success": "Signed in",
   "login.failed": "Failed sign-in attempt",
+  "login.locked": "Sign-in paused after many wrong passwords",
+  "login.new_device": "Signed in from a new device",
+  "sessions.signed_out": "Signed out other devices",
   "mfa.enabled": "Two-step sign-in turned on",
   "mfa.disabled": "Two-step sign-in turned off",
   "mfa.recovery_codes": "New recovery codes made",
   "mfa.reset_by_support": "Two-step sign-in reset by MAXIMUMOS support",
+  "passkey.added": "Passkey added",
+  "passkey.removed": "Passkey removed",
   logout: "Signed out",
   "email.verified": "Email verified",
   "password.reset_requested": "Password reset requested",
@@ -124,7 +131,7 @@ function ActivityLog() {
         <div className="divide-y divide-neutral-800/80">
           {(data ?? []).map((e) => (
             <div key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2.5" data-testid={`activity-${e.id}`}>
-              <p className={cn("text-sm", ["login.failed", "mfa.disabled", "mfa.reset_by_support"].includes(e.action) ? "text-amber-300" : "text-neutral-200")}>{actionLabel[e.action] ?? e.action}</p>
+              <p className={cn("text-sm", ["login.failed", "login.locked", "login.new_device", "mfa.disabled", "mfa.reset_by_support", "passkey.added"].includes(e.action) ? "text-amber-300" : "text-neutral-200")}>{actionLabel[e.action] ?? e.action}</p>
               {e.detail && <p className="truncate text-xs text-neutral-500">{e.detail}</p>}
               <p className="ml-auto font-mono text-[11px] text-neutral-500">{new Date(e.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Kolkata" })}</p>
             </div>
@@ -170,16 +177,18 @@ export default function SettingsPage() {
 
         <TabsContent value="security" className="mt-4">
           <TwoStepSignIn />
+          <Passkeys />
+          <SignedInDevices />
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {[
-              { icon: KeyRound, live: true, title: "Password", text: "Stored scrambled (bcrypt), so nobody can read it — not even MAXIMUMOS. Forgot it? Use “Forgot password” on the login page to get a one-time reset link." },
-              { icon: Laptop, live: true, title: "Sessions", text: "You stay signed in for 7 days through a secure cookie. Resetting your password signs out every device; turning on two-step sign-in signs out your other devices." },
+              { icon: KeyRound, live: true, title: "Password", text: "Stored scrambled (bcrypt), so nobody can read it, not even MAXIMUMOS. Common passwords and passwords leaked from other websites are refused. Forgot it? Use “Forgot password” on the login page." },
+              { icon: BellRing, live: true, title: "Sign-in alerts", text: "A sign-in from a device we haven't seen before, or a new passkey on your account, sends you an email at once, with a button to lock everyone else out. You stay signed in for 7 days; a new password signs out every device." },
             ].map((x) => (
               <Panel key={x.title} testId={`security-${x.title.toLowerCase().replace(/\W+/g, "-")}`}>
                 <x.icon className="size-5 text-mint-300" />
                 <h3 className="mt-3 text-base font-semibold text-neutral-100">{x.title}</h3>
                 <p className="mt-1 text-sm text-neutral-400">{x.text}</p>
-                <div className="mt-4">{x.live ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300" data-testid={`security-live-${x.title.toLowerCase()}`}><Check className="size-3" /> Live</span> : <span className="rounded-full border border-neutral-700 px-2 py-0.5 font-mono text-[10.5px] text-neutral-400">Planned</span>}</div>
+                <div className="mt-4">{x.live ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300" data-testid={`security-live-${x.title.toLowerCase().replace(/\W+/g, "-")}`}><Check className="size-3" /> Live</span> : <span className="rounded-full border border-neutral-700 px-2 py-0.5 font-mono text-[10.5px] text-neutral-400">Planned</span>}</div>
               </Panel>
             ))}
           </div>

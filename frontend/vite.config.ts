@@ -33,17 +33,17 @@ if (!hotReloadDisabled) {
 }
 
 // Production builds only: a Content-Security-Policy for the app's pages, so injected script can't run and
-// data can only go to our own API, Razorpay and Meta (WhatsApp sign-up). (The dev server and Emergent's preview tools need inline
+// data can only go to our own API, Razorpay, Meta (WhatsApp sign-up) and Cloudflare Turnstile (the sign-up bot check). (The dev server and Emergent's preview tools need inline
 // scripts, so `vite dev` is left alone.) frame-ancestors can't be set from a <meta> tag; the API sends it.
 // If a new third-party service is added (fonts, analytics…), add its origin here or the browser blocks it.
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' https://checkout.razorpay.com https://connect.facebook.net",
+  "script-src 'self' https://checkout.razorpay.com https://connect.facebook.net https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self' https://*.razorpay.com https://*.facebook.com https://connect.facebook.net",
-  "frame-src https://api.razorpay.com https://checkout.razorpay.com https://*.facebook.com",
+  "frame-src https://api.razorpay.com https://checkout.razorpay.com https://*.facebook.com https://challenges.cloudflare.com",
   "form-action 'self' https://api.razorpay.com",
   "object-src 'none'",
   "base-uri 'self'",
@@ -125,8 +125,9 @@ export default defineConfig(async () => {
         "recharts-upstream",
         "sonner",
         "tailwind-merge",
-        // the landing-page tour film (loaded on demand)
+        // the landing-page tour film and the 3D moments in components/motion (loaded on demand)
         "three",
+        "three/examples/jsm/environments/RoomEnvironment.js",
         "three/examples/jsm/postprocessing/EffectComposer.js",
         "three/examples/jsm/postprocessing/Pass.js",
         "three/examples/jsm/postprocessing/RenderPass.js",

@@ -1,0 +1,11 @@
+# gitleaks settings for .github/workflows/security.yml: the built-in rules, minus files that are full of long
+# random-looking strings that are not secrets (package checksums).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Package lock files: SHA-256/SHA-512 checksums, not keys"
+paths = [
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)requirements-deploy\.lock$''',
+]

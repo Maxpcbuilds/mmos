@@ -7,6 +7,8 @@ import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { AgentIcon, Logo } from "@/components/common";
 import { EMPTY_AUTH_FORM, LoginForm, RegisterForm, SignupSummary, TwoStepLoginForm } from "@/components/auth/AuthForms";
+import { BotCheck } from "@/components/auth/BotCheck";
+import { PasskeySignIn } from "@/components/auth/PasskeySignIn";
 import { StepProgress } from "@/components/flow";
 import { usePlatformStatus } from "@/lib/platform";
 import type { AuthFormState } from "@/components/auth/AuthForms";
@@ -56,7 +58,7 @@ function validateAuthForm(mode: "login" | "register", form: AuthFormState, step:
   return errors;
 }
 
-function sendAuthRequest(mode: "login" | "register", form: AuthFormState, interestPlan: string | null): Promise<LoginOut> {
+function sendAuthRequest(mode: "login" | "register", form: AuthFormState, interestPlan: string | null, captcha: string): Promise<LoginOut> {
   if (mode === "login") return apiPost<LoginOut>("/auth/login", { email: form.email.trim(), password: form.password });
   const body: RegisterIn = {
     business_name: form.business.trim(),
@@ -69,6 +71,7 @@ function sendAuthRequest(mode: "login" | "register", form: AuthFormState, intere
     plan: (["free", "starter", "professional", "business"].includes(interestPlan ?? "") ? interestPlan : "starter") as RegisterIn["plan"],
     accept_terms: form.terms,
     language: currentLanguage(), // the language on screen becomes the account's language
+    ...(captcha ? { captcha } : {}),
   };
   return apiPost<MeOut>("/auth/register", body);
 }
@@ -124,6 +127,10 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
 
   const [f, setF] = useState(EMPTY_AUTH_FORM);
   const [step, setStep] = useState<1 | 2>(1);
+  // Sign-up bot check: a single-use token, so a refused sign-up asks Cloudflare for a new one (round + 1).
+  const botKey = mode === "register" ? status?.turnstile_site_key ?? "" : "";
+  const [captcha, setCaptcha] = useState("");
+  const [captchaRound, setCaptchaRound] = useState(0);
   // While the visitor types: get the security token and the dashboard's code, so signing in goes straight in.
   useEffect(() => {
     warmCsrf();
@@ -143,8 +150,9 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
     navigate(next, { replace: true });
   };
   const auth = useMutation({
-    mutationFn: () => sendAuthRequest(mode, f, planKey),
+    mutationFn: () => sendAuthRequest(mode, f, planKey, captcha),
     onSuccess: (data) => (isMfaChallenge(data) ? setTwoStep(true) : finish(data)),
+    onError: () => { if (botKey) setCaptchaRound((r) => r + 1); },
   });
   const verify = useMutation({ mutationFn: (body: MfaCodeIn) => apiPost<MeOut>("/auth/login/mfa", body), onSuccess: finish });
   const backToPassword = () => { setTwoStep(false); verify.reset(); auth.reset(); setF((s) => ({ ...s, password: "" })); };
@@ -157,6 +165,7 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
   const onSubmit = (ev: FormEvent) => {
     ev.preventDefault();
     const e = validateAuthForm(mode, f, step);
+    if (botKey && mode === "register" && step === 2 && !captcha && !Object.keys(e).length) e.captcha = t("The security check is still running. Please wait a moment and try again.");
     setErrors(e);
     if (Object.keys(e).length) return;
     if (mode === "register" && step === 1) {
@@ -193,7 +202,8 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
               <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2 text-xs text-amber-100" data-testid="signups-paused">{t("New sign-ups are paused for a short while. If a team invited you, you can still create your account with the invited email.")}</p>
             )}
             <RegisterForm form={f} errors={errors} set={set} onSubmit={onSubmit} pending={auth.isPending} serverError={auth.isError ? errorMessage(auth.error) : null}
-              step={step} onBack={() => { setStep(1); setErrors({}); }} catalog={catalog} interestPlan={plan} />
+              step={step} onBack={() => { setStep(1); setErrors({}); }} catalog={catalog} interestPlan={plan}
+              botCheck={botKey ? <BotCheck siteKey={botKey} round={captchaRound} onToken={(token) => { setCaptcha(token); if (token) setErrors((er) => (er.captcha ? Object.fromEntries(Object.entries(er).filter(([k]) => k !== "captcha")) : er)); }} /> : undefined} />
           </div>
           <div className="lg:sticky lg:top-8 lg:self-start">
             <SignupSummary form={f} catalog={catalog} />
@@ -232,6 +242,7 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
                 </Link>
               </p>
               <LoginForm form={f} errors={errors} set={set} onSubmit={onSubmit} pending={auth.isPending} serverError={auth.isError ? errorMessage(auth.error) : null} />
+              <PasskeySignIn onSignedIn={finish} />
             </>
           )}
         </motion.div>

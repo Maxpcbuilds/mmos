@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { FilePlus2, Eye, Plus, Trash2, TrendingUp, Wallet, AlertTriangle, Landmark, BadgeIndianRupee, Send, Link2, CalendarClock } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +16,9 @@ import { PaymentReminders } from "@/components/finance/PaymentReminders";
 import { PaymentClaims } from "@/components/finance/PaymentClaims";
 import { ReminderDatesDialog } from "@/components/finance/ReminderDates";
 import { CreateInvoiceDialog } from "@/components/finance/CreateInvoice";
+import { PaidCelebration } from "@/components/motion/PaidCelebration";
+import { celebratesPayments, preloadPaidScene } from "@/components/motion/paid-moment";
+import type { PaidMoment } from "@/components/motion/paid-moment";
 import { usePaymentClaims } from "@/lib/payments";
 import { FINANCE_KEY, useExpenses, useFinanceSummary, useInvoices, useReminderQueue } from "@/lib/finance";
 import type { ExpenseIn, ExpenseMethod, ExpenseOut, InvoiceOut, ManualPaymentMethod, PaymentIn, PaymentOut } from "@/lib/finance";
@@ -127,13 +130,20 @@ function InvoicePreview({ invoice, onClose }: { invoice: InvoiceOut | null; onCl
   );
 }
 
-function PaymentDialog({ invoice, onClose, today }: { invoice: InvoiceOut | null; onClose: () => void; today: string }) {
+function PaymentDialog({ invoice, onClose, today, business, onPaid }: { invoice: InvoiceOut | null; onClose: () => void; today: string; business: string; onPaid: (moment: PaidMoment) => void }) {
   const qc = useQueryClient();
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<ManualPaymentMethod>("upi");
   const [receivedOn, setReceivedOn] = useState(today);
   const [note, setNote] = useState("");
-  const save = useMutation({ mutationFn: (body: PaymentIn) => apiPost<InvoiceOut>(`/finance/invoices/${invoice?.id}/payments`, body), onSuccess: (updated) => { qc.invalidateQueries({ queryKey: FINANCE_KEY }); toast.success("Payment recorded", { description: `${updated.number} is now ${updated.status}` }); onClose(); setAmount(""); setNote(""); } });
+  const save = useMutation({ mutationFn: (body: PaymentIn) => apiPost<InvoiceOut>(`/finance/invoices/${invoice?.id}/payments`, body), onSuccess: (updated, body) => {
+    qc.invalidateQueries({ queryKey: FINANCE_KEY });
+    // The invoice turns over to paid and a 3D rupee rises; without motion (or on Data Saver) it's the usual toast.
+    if (celebratesPayments()) onPaid({ invoice: updated, amountPaise: body.amount_paise, method: PAYMENT_LABEL[body.method] ?? body.method, receivedOn: body.received_on, business });
+    else toast.success("Payment recorded", { description: `${updated.number} is now ${updated.status}` });
+    onClose(); setAmount(""); setNote("");
+  } });
+  useEffect(() => { if (invoice) preloadPaidScene(); }, [invoice]);
   if (!invoice) return null;
   const remaining = invoice.total_paise - invoice.paid_paise;
   const submit = (event: FormEvent) => { event.preventDefault(); const amount_paise = rupeesToPaise(amount); if (!amount_paise || amount_paise > remaining) return; save.mutate({ amount_paise, method, received_on: receivedOn, note }); };
@@ -165,6 +175,7 @@ export default function Finance() {
   const qc = useQueryClient();
   const [preview, setPreview] = useState<InvoiceOut | null>(null);
   const [payment, setPayment] = useState<InvoiceOut | null>(null);
+  const [paid, setPaid] = useState<PaidMoment | null>(null);
   const [datesFor, setDatesFor] = useState<InvoiceOut | null>(null);
   const [creating, setCreating] = useState(false);
   const [addingExpense, setAddingExpense] = useState(false);
@@ -271,7 +282,8 @@ export default function Finance() {
 
       <InvoicePreview invoice={preview} onClose={() => setPreview(null)} />
       <CreateInvoiceDialog open={creating} onOpenChange={setCreating} today={me.today} />
-      <PaymentDialog invoice={payment} onClose={() => setPayment(null)} today={me.today} />
+      <PaymentDialog invoice={payment} onClose={() => setPayment(null)} today={me.today} business={me.organization.name} onPaid={setPaid} />
+      <PaidCelebration moment={paid} onClose={() => setPaid(null)} />
       {datesFor && <ReminderDatesDialog key={datesFor.id} invoice={datesFor} today={me.today} onClose={() => setDatesFor(null)} />}
       <ExpenseDialog open={addingExpense} onOpenChange={setAddingExpense} today={me.today} />
     </div>

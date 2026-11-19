@@ -1,7 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "./api";
 
-export interface PlatformStatus { announcement: { active: boolean; text: string; tone: "info" | "warning" } | null; signups_open: boolean; }
+export interface PlatformStatus {
+  announcement: { active: boolean; text: string; tone: "info" | "warning" } | null;
+  signups_open: boolean;
+  /** Set when the sign-up bot check (Cloudflare Turnstile) is on. */
+  turnstile_site_key?: string | null;
+}
 
 /** Public: the banner MAXIMUMOS shows everyone, and whether new sign-ups are open (set in the admin console). */
 export function usePlatformStatus() {

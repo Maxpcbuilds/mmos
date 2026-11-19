@@ -8,8 +8,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app
-COPY requirements-deploy.txt .
-RUN pip install -r requirements-deploy.txt
+# requirements-deploy.lock pins every package (and the packages they need) to one version and its SHA-256, so the
+# image is built from exactly what was checked; a changed or swapped package file stops the build. It comes from
+# requirements-deploy.txt (see ops/RUNBOOK.md → "Updating backend packages").
+COPY requirements-deploy.txt requirements-deploy.lock ./
+RUN pip install --require-hashes --no-deps -r requirements-deploy.lock
 
 COPY . .
 RUN useradd --system --no-create-home --uid 10001 app

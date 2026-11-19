@@ -1,0 +1,58 @@
+# Dependabot (free): opens pull requests when a package MAXIMUMOS uses has a security fix or a new version.
+# Security fixes come as soon as they are published; ordinary updates are grouped into one pull request a week per
+# area, so there is little to review. Each pull request runs the Checks and Security workflows before you merge it.
+# Backend: after merging a Python update, rebuild requirements-deploy.lock (ops/RUNBOOK.md → "Updating backend
+# packages"); the backend tests fail until it matches.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 5
+    groups:
+      website-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /cloudflare
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 3
+    groups:
+      cloudflare-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: emergentintegrations # from Emergent's private index; not used by the server
+      - dependency-name: bcrypt # passlib 1.7.4 needs bcrypt < 4.1
+        versions: [">=4.1"]
+    groups:
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Kolkata
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

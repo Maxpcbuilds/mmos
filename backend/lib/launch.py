@@ -115,6 +115,10 @@ async def checklist(now: datetime | None = None, env=os.environ) -> dict:
                        ('Not set: ' + ', '.join(own_keys) + ' (derived from JWT_SECRET instead).') if own_keys else 'Both are set.',
                        ('Set each to its own long random string before launch. Setting them later means owners re-enrol two-step sign-in '
                         'and reconnect WhatsApp.') if own_keys else ''))
+    bot_check = bool((env.get('TURNSTILE_SITE_KEY') or '').strip() and (env.get('TURNSTILE_SECRET_KEY') or '').strip())
+    items.append(_item('bot_check', 'Security', 'Bot check on sign-up (Cloudflare Turnstile)', 'done' if bot_check else 'recommended',
+                       'On.' if bot_check else 'Off: sign-up is protected by rate limits only.',
+                       '' if bot_check else 'Free: Cloudflare → Turnstile → Add widget, then set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY (ops/RUNBOOK.md section 14).'))
     supers = await db.platform_admins.count_documents({'role': 'super_admin', 'active': True, 'mfa_enabled': True})
     items.append(_item('admins', 'Security', 'A super admin with an authenticator', 'done' if supers else 'todo',
                        f'{supers} super admin(s) with two-step sign-in.' if supers else 'No super admin has finished authenticator setup.',

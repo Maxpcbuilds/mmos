@@ -45,7 +45,7 @@ jobs:
       - name: Website type check, lint and build
         working-directory: frontend
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run typecheck
           npm run lint
           npm run build

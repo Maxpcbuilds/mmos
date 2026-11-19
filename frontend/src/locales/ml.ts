@@ -225,6 +225,9 @@ const dict: Dict = {
   "Per month": "മാസം തോറും",
   "Autopay runs through Razorpay (UPI Autopay, cards or bank e-mandate). You get a notice before every charge and can cancel any time.": "ഓട്ടോപേ Razorpay വഴിയാണ് പ്രവർത്തിക്കുന്നത് (UPI Autopay, കാർഡുകൾ അല്ലെങ്കിൽ ബാങ്ക് e-mandate). ഓരോ ചാർജിനും മുമ്പ് അറിയിപ്പ് ലഭിക്കും; എപ്പോൾ വേണമെങ്കിലും റദ്ദാക്കാം.",
 
+  // components/motion/PlanCard3D.tsx (the 3D plan card)
+  "Member since {date}": "{date} മുതൽ അംഗം",
+  "Trial ends {date}": "ട്രയൽ {date}-ന് അവസാനിക്കും",
   // components/billing/Plans.tsx
   "/month": "/മാസം",
   "{price} incl. 18% GST · cancel any time": "{price} (18% GST ഉൾപ്പെടെ) · എപ്പോൾ വേണമെങ്കിലും റദ്ദാക്കാം",
@@ -447,6 +450,9 @@ const dict: Dict = {
   "No business membership is available. Contact your business owner.": "ബിസിനസ് അംഗത്വമൊന്നും ലഭ്യമല്ല. നിങ്ങളുടെ ബിസിനസ് ഉടമയുമായി ബന്ധപ്പെടുക.",
   "Use 8+ characters with upper & lower case and a number": "വലിയക്ഷരവും ചെറിയക്ഷരവും ഒരു അക്കവും ഉള്ള 8+ അക്ഷരങ്ങൾ ഉപയോഗിക്കുക",
   "This password is one of the first ones attackers try. Pick something less common, such as three unrelated words and a number": "ആക്രമണകാരികൾ ആദ്യം പരീക്ഷിക്കുന്ന പാസ്‌വേഡുകളിൽ ഒന്നാണിത്. ബന്ധമില്ലാത്ത മൂന്ന് വാക്കുകളും ഒരു അക്കവും പോലെ, അത്ര സാധാരണമല്ലാത്ത ഒന്ന് തിരഞ്ഞെടുക്കുക",
+  "This password has appeared in a data breach on another website, so attackers already have it. Please choose a different password.": "ഈ പാസ്‌വേഡ് മറ്റൊരു വെബ്സൈറ്റിലെ ഡാറ്റാ ചോർച്ചയിൽ പുറത്തായിട്ടുണ്ട്, അതിനാൽ ആക്രമണകാരികളുടെ കൈവശം ഇത് ഇതിനകം ഉണ്ട്. മറ്റൊരു പാസ്‌വേഡ് തിരഞ്ഞെടുക്കുക.",
+  "The security check didn't finish. Please wait for it to complete and try again.": "സുരക്ഷാ പരിശോധന പൂർത്തിയായില്ല. അത് പൂർത്തിയാകുന്നതുവരെ കാത്തിരുന്ന് വീണ്ടും ശ്രമിക്കുക.",
+  "The security check is still running. Please wait a moment and try again.": "സുരക്ഷാ പരിശോധന ഇപ്പോഴും നടക്കുന്നു. ഒരു നിമിഷം കാത്തിരുന്ന് വീണ്ടും ശ്രമിക്കുക.",
   "GSTIN format looks wrong": "GSTIN ഫോർമാറ്റ് തെറ്റാണെന്ന് തോന്നുന്നു",
   "Please accept the Terms of Service and Privacy Policy to create an account": "അക്കൗണ്ട് സൃഷ്ടിക്കാൻ സേവന നിബന്ധനകളും സ്വകാര്യതാ നയവും അംഗീകരിക്കുക",
   "Your email is already verified.": "നിങ്ങളുടെ ഇമെയിൽ ഇതിനകം സ്ഥിരീകരിച്ചു.",
@@ -550,6 +556,17 @@ const dict: Dict = {
   "Walk-in customer (counter sale)": "നേരിട്ടെത്തിയ ഉപഭോക്താവ് (കൗണ്ടർ വിൽപ്പന)",
   "Walk-in customer": "നേരിട്ടെത്തിയ ഉപഭോക്താവ്",
   "For counter sales to people you don't need to save. It doesn't count toward your plan's customers and never gets payment reminders.": "സേവ് ചെയ്യേണ്ടതില്ലാത്തവർക്കുള്ള കൗണ്ടർ വിൽപ്പനയ്ക്ക്. ഇത് നിങ്ങളുടെ പ്ലാനിലെ ഉപഭോക്താക്കളുടെ എണ്ണത്തിൽ കൂട്ടില്ല; പേയ്മെന്റ് ഓർമ്മപ്പെടുത്തലുകളും അയയ്ക്കില്ല.",
+  // Passkeys (sign-in page, lib/passkeys.ts, backend/lib/passkeys.py)
+  "or": "അല്ലെങ്കിൽ",
+  "Sign in with a passkey": "പാസ്‌കീ ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക",
+  "Checking your passkey…": "നിങ്ങളുടെ പാസ്‌കീ പരിശോധിക്കുന്നു…",
+  "Use your fingerprint, face or screen lock. No password needed.": "നിങ്ങളുടെ വിരലടയാളം, മുഖം അല്ലെങ്കിൽ സ്ക്രീൻ ലോക്ക് ഉപയോഗിക്കുക. പാസ്‌വേഡ് ആവശ്യമില്ല.",
+  "Passkey sign-in was cancelled or timed out. Try again, or use your password.": "പാസ്‌കീ ലോഗിൻ റദ്ദായി അല്ലെങ്കിൽ സമയം കഴിഞ്ഞു. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ നിങ്ങളുടെ പാസ്‌വേഡ് ഉപയോഗിക്കുക.",
+  "Passkeys can't be used on this web address.": "ഈ വെബ് വിലാസത്തിൽ പാസ്‌കീകൾ ഉപയോഗിക്കാൻ കഴിയില്ല.",
+  "This device couldn't use a passkey. Try again, or sign in with your password.": "ഈ ഉപകരണത്തിന് പാസ്‌കീ ഉപയോഗിക്കാൻ കഴിഞ്ഞില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ പാസ്‌വേഡ് ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക.",
+  "This passkey request expired. Please try again.": "ഈ പാസ്‌കീ അഭ്യർത്ഥനയുടെ സമയം കഴിഞ്ഞു. വീണ്ടും ശ്രമിക്കുക.",
+  "Your passkey couldn't be checked. Please try again, or sign in with your password.": "നിങ്ങളുടെ പാസ്‌കീ പരിശോധിക്കാൻ കഴിഞ്ഞില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ പാസ്‌വേഡ് ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക.",
+  "This passkey isn't saved to a MAXIMUMOS account. Sign in with your password, then add a passkey in Settings → Security.": "ഈ പാസ്‌കീ ഒരു MAXIMUMOS അക്കൗണ്ടിലും സേവ് ചെയ്തിട്ടില്ല. പാസ്‌വേഡ് ഉപയോഗിച്ച് ലോഗിൻ ചെയ്ത്, ക്രമീകരണങ്ങൾ → Security എന്നതിൽ ഒരു പാസ്‌കീ ചേർക്കുക.",
 };
 
 export default dict;

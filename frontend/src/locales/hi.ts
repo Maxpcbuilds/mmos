@@ -225,6 +225,9 @@ const dict: Dict = {
   "Per month": "प्रति महीना",
   "Autopay runs through Razorpay (UPI Autopay, cards or bank e-mandate). You get a notice before every charge and can cancel any time.": "ऑटोपे Razorpay से चलता है (UPI Autopay, कार्ड या बैंक e-mandate)। हर चार्ज से पहले सूचना मिलती है और कभी भी रद्द किया जा सकता है।",
 
+  // components/motion/PlanCard3D.tsx (the 3D plan card)
+  "Member since {date}": "{date} से सदस्य",
+  "Trial ends {date}": "ट्रायल {date} को ख़त्म होगा",
   // components/billing/Plans.tsx
   "/month": "/महीना",
   "{price} incl. 18% GST · cancel any time": "{price} (18% GST सहित) · कभी भी रद्द करें",
@@ -447,6 +450,9 @@ const dict: Dict = {
   "No business membership is available. Contact your business owner.": "कोई बिज़नेस सदस्यता उपलब्ध नहीं है। अपने बिज़नेस के मालिक से संपर्क करें।",
   "Use 8+ characters with upper & lower case and a number": "बड़े और छोटे अक्षर और एक अंक के साथ 8+ अक्षर इस्तेमाल करें",
   "This password is one of the first ones attackers try. Pick something less common, such as three unrelated words and a number": "हमलावर सबसे पहले ऐसे ही पासवर्ड आज़माते हैं। कोई कम आम पासवर्ड चुनें, जैसे तीन असंबंधित शब्द और एक अंक",
+  "This password has appeared in a data breach on another website, so attackers already have it. Please choose a different password.": "यह पासवर्ड किसी दूसरी वेबसाइट के डेटा लीक में सामने आ चुका है, इसलिए हमलावरों के पास यह पहले से है। कृपया कोई दूसरा पासवर्ड चुनें।",
+  "The security check didn't finish. Please wait for it to complete and try again.": "सुरक्षा जाँच पूरी नहीं हुई। इसके पूरा होने तक रुकें और फिर से कोशिश करें।",
+  "The security check is still running. Please wait a moment and try again.": "सुरक्षा जाँच अभी चल रही है। कृपया थोड़ा रुककर फिर से कोशिश करें।",
   "GSTIN format looks wrong": "GSTIN का फ़ॉर्मेट ग़लत लगता है",
   "Please accept the Terms of Service and Privacy Policy to create an account": "अकाउंट बनाने के लिए सेवा की शर्तें और प्राइवेसी पॉलिसी स्वीकार करें",
   "Your email is already verified.": "आपका ईमेल पहले से वेरिफ़ाइड है।",
@@ -550,6 +556,17 @@ const dict: Dict = {
   "Walk-in customer (counter sale)": "वॉक-इन ग्राहक (काउंटर बिक्री)",
   "Walk-in customer": "वॉक-इन ग्राहक",
   "For counter sales to people you don't need to save. It doesn't count toward your plan's customers and never gets payment reminders.": "उन लोगों की काउंटर बिक्री के लिए जिन्हें सेव करने की ज़रूरत नहीं। यह आपके प्लान के ग्राहकों में नहीं गिना जाता और इस पर पेमेंट रिमाइंडर नहीं जाते।",
+  // Passkeys (sign-in page, lib/passkeys.ts, backend/lib/passkeys.py)
+  "or": "या",
+  "Sign in with a passkey": "पासकी से लॉग इन करें",
+  "Checking your passkey…": "आपकी पासकी जाँची जा रही है…",
+  "Use your fingerprint, face or screen lock. No password needed.": "अपना फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक इस्तेमाल करें। पासवर्ड की ज़रूरत नहीं।",
+  "Passkey sign-in was cancelled or timed out. Try again, or use your password.": "पासकी से लॉग इन रद्द हो गया या समय खत्म हो गया। फिर से कोशिश करें, या अपना पासवर्ड इस्तेमाल करें।",
+  "Passkeys can't be used on this web address.": "इस वेब पते पर पासकी इस्तेमाल नहीं की जा सकती।",
+  "This device couldn't use a passkey. Try again, or sign in with your password.": "यह डिवाइस पासकी इस्तेमाल नहीं कर सका। फिर से कोशिश करें, या अपने पासवर्ड से लॉग इन करें।",
+  "This passkey request expired. Please try again.": "पासकी का यह अनुरोध समाप्त हो गया। कृपया फिर से कोशिश करें।",
+  "Your passkey couldn't be checked. Please try again, or sign in with your password.": "आपकी पासकी जाँची नहीं जा सकी। कृपया फिर से कोशिश करें, या अपने पासवर्ड से लॉग इन करें।",
+  "This passkey isn't saved to a MAXIMUMOS account. Sign in with your password, then add a passkey in Settings → Security.": "यह पासकी किसी MAXIMUMOS खाते में सेव नहीं है। अपने पासवर्ड से लॉग इन करें, फिर सेटिंग्स → Security में पासकी जोड़ें।",
 };
 
 export default dict;

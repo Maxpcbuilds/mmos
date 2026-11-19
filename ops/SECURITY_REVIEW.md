@@ -44,6 +44,20 @@ low-risk items at the end.
 5. **Erased data remains in encrypted backups** until they expire (at most 12 months); this is stated in the Privacy Policy.
 6. **Database-level backups** are Emergent's responsibility; the app's own encrypted backups are an independent second copy.
 
+## Added on 19 November 2026 (account safety and supply chain)
+
+| Area | What was added |
+|---|---|
+| Passwords | Sign-up and reset also refuse passwords found in data breaches (Have I Been Pwned range API, k-anonymity: only 5 hash characters leave the server; skipped if the service is down). `lib/pwned.py` |
+| Bots | Cloudflare Turnstile on sign-up, on when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set; launch checklist item `bot_check`. `lib/turnstile.py` |
+| Sign-in alerts | A device cookie (hash stored) recognises devices; a sign-in from a new one emails the person with device, address and time, and a single-use 24-hour "This wasn't me" link to set a new password (signs out every device and removes every passkey). Audited as `login.new_device`. `lib/devices.py` |
+| Passkeys | WebAuthn via py_webauthn 3.0.1 (Duo Labs). Discoverable credentials, user verification required, attestation none, ES256/EdDSA/RS256. Challenges: 32 random bytes, single use, 5 minutes, stored hashed, a registration challenge bound to its user. Origin and RP ID checked against `PUBLIC_APP_URL` (+ `WEBAUTHN_ORIGINS`, https and same domain only). Signature counter regressions refused and audited. Adding needs the password and sends an email with the "This wasn't me" link; removing needs the password; at most 10 per person. A passkey sign-in counts as two factors and skips TOTP. The user handle is 32 random bytes, never the email or user id. Erased with the account; listed in the personal data export. `lib/passkeys.py`, 20 unit tests against a software authenticator, 27 end-to-end checks with Chrome's virtual authenticator. |
+| Sessions | Sessions record device and address; Settings → Security lists them, with "Sign out" per device and "Sign out all others" (`GET /auth/sessions`, `POST /auth/sessions/sign-out`, own sessions only). |
+| Supply chain | `frontend/package-lock.json`; deploys and CI use `npm ci`. Backend top-level packages pinned with `==`; the image installs `requirements-deploy.lock` with `--require-hashes`. Dependabot (`.github/dependabot.yml`). |
+| Scanning | `.github/workflows/security.yml`: gitleaks over the whole history, `pip-audit` + `npm audit --omit=dev`, Bandit (medium+), on every push, pull request and weekly. At the time of adding: no keys found in history (pattern scan), 0 known vulnerabilities in shipped packages, Bandit 0 medium/high. |
+
+Residual from the list above, unchanged: no outside penetration test yet; server hardening waits for the VPS. Passkeys are for business accounts; the admin console keeps password + authenticator code.
+
 ## How to repeat this review
 
 `pip-audit -r backend/requirements.txt` (without the private `emergentintegrations` line), `npm audit --omit=dev`

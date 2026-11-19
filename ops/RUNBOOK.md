@@ -64,6 +64,10 @@ Set these in **Cloudflare → Workers & Pages → maxlabs → Settings → Varia
 | `AI_USD_INR` | Rupees per US dollar for the AI cost estimates in the admin console (default 88). |
 | `RAZORPAY_ROUTE_ENABLED` | `true` only after Razorpay has enabled Route on the account (section 3, step 6). |
 | `BACKUP_DIR` | Development and tests only: back up to a local folder instead of S3. Never set in production. |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` 🔒 | Bot check on sign-up (Cloudflare Turnstile, free; section 14). Off until both are set. |
+| `PWNED_PASSWORD_CHECK` | `off` stops checking new passwords against leaked-password lists (section 14). Leave unset in production. |
+| `WEBAUTHN_RP_ID` | Passkeys: the domain they belong to. Leave unset: it is the host of `PUBLIC_APP_URL`. Set it to the parent domain (e.g. `maximumos.site`) only if the app moves to a subdomain and old passkeys must keep working. |
+| `WEBAUTHN_ORIGINS` | Passkeys: other addresses the app is served from, comma-separated (e.g. `https://www.maximumos.site`). Each must be https and on the passkey domain; anything else is ignored and logged. |
 
 ---
 
@@ -290,3 +294,44 @@ owner to reconnect if Meta stops accepting the connection.
 **Logs.** Cloudflare → *Workers & Pages* → `maxlabs` → *Logs* (requests and the wake-up) and *Containers* (the backend's own output and restarts).
 
 **Changing a setting.** Edit it in *Variables and secrets* (or in `wrangler.jsonc` (top of the repo) for the five set there, then push), then deploy again (*Deployments* → latest build → *Retry build*) so the backend restarts with it.
+
+---
+
+## 14. Security checks
+
+**What runs by itself**
+
+| Where | What | When |
+|---|---|---|
+| GitHub → Actions → **Security** | gitleaks reads the whole git history for keys and passwords; `npm audit` and `pip-audit` look for known vulnerabilities in the packages the website, the Cloudflare program and the server use; Bandit looks for risky Python patterns. | Every push to `main`, every pull request, and Mondays 09:00 IST. |
+| GitHub → Pull requests (Dependabot) | One pull request a week per area with package updates; security fixes come at once. | Mondays. |
+| Sign-up and password reset | Passwords on our common list, or found in a data breach (Have I Been Pwned, checked without sending the password), are refused. | Always. |
+| Sign-up | Cloudflare Turnstile bot check. | When both Turnstile keys are set. |
+| Every sign-in | A sign-in from a device the account hasn't used before emails the person, with a "This wasn't me" button (a 24-hour link to choose a new password, which signs out every device and removes every passkey). | Always. |
+| Settings → Security | Each person sees their signed-in devices and can sign any of them out. | Always. |
+| Settings → Security → Passkeys | People can add passkeys (fingerprint, face or screen lock) after typing their password; adding one emails them with the same "This wasn't me" button. A passkey sign-in skips the 6-digit two-step code, because the passkey already checks the device and the person. Removing one needs the password. | Always. |
+
+**Passkeys**
+- They work only on the address in `PUBLIC_APP_URL` (plus `WEBAUTHN_ORIGINS`). Changing the app's domain makes existing passkeys stop working: people sign in with their password and add a new passkey. Plan a domain change with `WEBAUTHN_RP_ID` set to the shared parent domain.
+- Someone lost their phone: they sign in with their password on another device, then remove that phone's passkey in Settings → Security. If they think someone else has it, "Forgot password" and then removing the passkey is enough; the "This wasn't me" button in a sign-in or passkey email does both at once.
+- A refused passkey shows in the business's Recent activity as a failed sign-in with the reason, e.g. "may have been copied: its counter went backwards". That one means the device reported an older signature count than before: ask the person to remove that passkey and add it again.
+
+**When Security turns red**
+1. Open the failed run (GitHub → Actions → Security) and read which job failed.
+2. *leaked-keys*: the log shows the file and commit, with the secret hidden. Treat that key as public: make a new one at its provider, put the new one in the server settings (section 2), delete the old one at the provider (section 10). Removing the line from the code is not enough, because the old commit still has it. If it is not a real key (a test value), add a narrow rule to `.gitleaks.toml` and say why in a comment.
+3. *vulnerable-packages*: the log names the package and the fixed version. Update it (Dependabot usually has a pull request ready), then for the backend rebuild the lock (below).
+4. *backend-code*: the log shows the line. Fix it, or, if Bandit is wrong, add `# nosec <rule id>` on that line with the reason.
+
+**Updating backend packages**
+1. Change the version in **both** `backend/requirements-deploy.txt` and `backend/requirements.txt` (or merge Dependabot's pull request, which does this).
+2. Rebuild the lock, which lists every package the server installs with its checksum. Install `uv` once (`pip install uv`), then from `backend/`:
+   `uv pip compile requirements-deploy.txt --universal --python-version 3.14 --generate-hashes --no-header -o requirements-deploy.lock`
+   and put back the three comment lines at the top of the old file.
+3. Run the backend unit tests. `test_server_image_installs_the_hashed_lock_and_it_matches_the_package_list` fails until the lock matches.
+
+The website and the Cloudflare program use `package-lock.json`; `npm install <package>@<version>` in that folder updates it. Deploys and CI install with `npm ci`, which uses exactly the locked versions.
+
+**Turning on the sign-up bot check (free)**
+1. Cloudflare dashboard → **Turnstile** → **Add widget**. Name: MAXIMUMOS sign-up. Hostnames: `maximumos.site` (and any other address the app is served from). Widget mode: **Managed**. No card is needed.
+2. Copy the **Site key** into `TURNSTILE_SITE_KEY` and the **Secret key** into `TURNSTILE_SECRET_KEY` (secret) in the server settings (section 2), then deploy again.
+3. Open `/register` in a private window: the check runs quietly as you fill the form. Admin console → Launch checklist shows "Bot check on sign-up" as done.

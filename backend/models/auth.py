@@ -1,5 +1,7 @@
+import json
 import re
-from typing import Literal, Optional
+from datetime import datetime
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
@@ -48,6 +50,7 @@ class RegisterIn(StrictInput):
     plan: Literal["free", "starter", "professional", "business"] = "free"
     accept_terms: bool = Field(default=False, validate_default=True)  # the sign-up checkbox: Terms of Service + Privacy Policy (recorded with its version)
     language: Optional[Language] = None  # the language picked on the sign-up page, saved on the new user
+    captcha: Optional[str] = Field(default=None, max_length=2048)  # Cloudflare Turnstile token when the bot check is on (lib/turnstile.py)
 
     _pw = field_validator("password")(check_password)
     _gst = field_validator("gstin")(clean_gstin)
@@ -219,6 +222,55 @@ class MessageOut(BaseModel):
 
 class CsrfOut(BaseModel):
     token: str
+
+
+class DeviceSessionOut(BaseModel):
+    """One place this person is signed in (Settings → Security → Signed-in devices)."""
+    id: str  # empty for sessions from before device names were kept; those go with "Sign out all other devices"
+    device: str
+    ip: str
+    signed_in_at: datetime
+    current: bool
+
+
+class SignOutDeviceIn(StrictInput):
+    id: Optional[str] = Field(default=None, max_length=40)
+    others: bool = False
+
+
+class SignedOutOut(BaseModel):
+    signed_out: int
+
+
+class PasskeyOut(BaseModel):
+    """A passkey in Settings → Security (lib/passkeys.py)."""
+    id: str
+    name: str  # the provider (Google Password Manager, Windows Hello…) or the browser it was added from
+    device: str
+    synced: bool  # kept in the person's Google, Apple or password-manager account, so their other devices have it too
+    created_at: datetime
+    last_used_at: Optional[datetime] = None
+
+
+class PasskeyOptionsOut(BaseModel):
+    options: dict[str, Any]  # for navigator.credentials.create() / .get(), in the WebAuthn JSON form
+
+
+class PasskeyCredentialIn(StrictInput):
+    """The browser's answer from navigator.credentials, as JSON. lib/passkeys.py checks every part of it."""
+    credential: dict[str, Any]
+
+    @field_validator('credential')
+    @classmethod
+    def not_too_large(cls, v: dict) -> dict:
+        if len(json.dumps(v)) > 16_000:
+            raise ValueError('This passkey answer is too large')
+        return v
+
+
+class PasskeyRemoveIn(StrictInput):
+    id: str = Field(min_length=8, max_length=40)
+    password: str = Field(min_length=1, max_length=128)
 
 
 class RootOut(BaseModel):
