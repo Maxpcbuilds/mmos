@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { msg, useT } from "@/lib/i18n";
 
 export const inputCls =
-  "h-11 w-full rounded-xl border border-neutral-800 bg-sunken px-3.5 text-sm text-neutral-100 placeholder:text-neutral-500 outline-none transition-[border-color,box-shadow] duration-200 hover:border-neutral-700 focus:border-mint-400/70 focus:shadow-[0_0_0_3px_rgba(61,219,170,0.14)] aria-[invalid=true]:border-red-400/70";
+  "h-12 w-full rounded-xl border border-neutral-400 bg-surface px-4 text-base text-neutral-900 placeholder:text-neutral-500 outline-none transition-[border-color,box-shadow] duration-200 hover:border-neutral-500 focus:border-brand-600 focus:shadow-[0_0_0_3px_rgba(10,112,117,0.18)] aria-[invalid=true]:border-red-600";
 
 export function Field({ label, htmlFor, error, hint, children, className }: {
   label: string;
@@ -17,12 +17,12 @@ export function Field({ label, htmlFor, error, hint, children, className }: {
 }) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <Label htmlFor={htmlFor} className="text-xs font-medium text-neutral-300">{label}</Label>
+      <Label htmlFor={htmlFor} className="text-sm font-medium text-neutral-800">{label}</Label>
       {children}
       {error ? (
-        <p className="text-xs text-red-300" data-testid={`${htmlFor}-error`}>{error}</p>
+        <p className="text-sm text-red-700" data-testid={`${htmlFor}-error`}>{error}</p>
       ) : hint ? (
-        <div className="text-[11px] text-neutral-500">{hint}</div>
+        <div className="text-sm text-neutral-500">{hint}</div>
       ) : null}
     </div>
   );
@@ -46,11 +46,11 @@ export function SimpleSelect({ value, onChange, options, placeholder, testId, id
         id={id}
         data-testid={testId}
         aria-invalid={invalid || undefined}
-        className={cn("h-11 w-full min-w-0 rounded-xl border-neutral-800 bg-sunken px-3.5 text-neutral-100 hover:border-neutral-700 dark:bg-sunken", className)}
+        className={cn("h-11 w-full min-w-0 rounded-xl border-neutral-200 bg-sunken px-3.5 text-neutral-900 hover:border-neutral-300 dark:bg-sunken", className)}
       >
         <SelectValue className="min-w-0">{(v) => <span className={cn("block truncate", !v && "text-neutral-500")}>{v ? labels[v as string] : placeholder ?? t("Select…")}</span>}</SelectValue>
       </SelectTrigger>
-      <SelectContent className="border-neutral-800 bg-surface">
+      <SelectContent className="border-neutral-200 bg-surface">
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value} data-testid={`${testId}-option-${o.value}`}>{o.label}</SelectItem>
         ))}

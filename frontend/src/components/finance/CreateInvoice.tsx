@@ -104,11 +104,11 @@ export function CreateInvoiceDialog({ open, onOpenChange, today }: { open: boole
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[94vh] gap-0 overflow-y-auto border-neutral-800 bg-surface p-0 sm:max-w-5xl" data-testid="create-invoice-dialog">
+      <DialogContent className="max-h-[94vh] gap-0 overflow-y-auto border-neutral-200 bg-surface p-0 sm:max-w-5xl" data-testid="create-invoice-dialog">
         <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr]">
           <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-7 p-5 sm:p-7" data-testid="create-invoice-form">
             <div>
-              <DialogTitle className="font-heading text-2xl font-semibold tracking-tight text-neutral-50">{t("Create invoice")}</DialogTitle>
+              <DialogTitle className="font-heading text-2xl font-semibold tracking-tight text-neutral-950">{t("Create invoice")}</DialogTitle>
               <DialogDescription className="mt-1">{t("Saved as a draft. Numbering, GST and totals are worked out on the server — the summary shows exactly what you'll get.")}</DialogDescription>
             </div>
 
@@ -123,38 +123,38 @@ export function CreateInvoiceDialog({ open, onOpenChange, today }: { open: boole
 
             <Question n={2} title={t("What are you billing?")} hint={gstEnabled ? t("GST per line: pick the rate that applies (most services are 18%).") : undefined}>
               {!gstEnabled && (
-                <p className="flex gap-2 rounded-xl border border-neutral-800 bg-sunken p-3 text-xs text-neutral-400" data-testid="invoice-no-gst-note">
-                  <Info className="mt-0.5 size-3.5 shrink-0 text-mint-300" /> {t("No GST is added: your business has no GSTIN yet. Add it in Settings → Business profile to charge GST.")}
+                <p className="flex gap-2 rounded-xl border border-neutral-200 bg-sunken p-3 text-xs text-neutral-600" data-testid="invoice-no-gst-note">
+                  <Info className="mt-0.5 size-3.5 shrink-0 text-brand-700" /> {t("No GST is added: your business has no GSTIN yet. Add it in Settings → Business profile to charge GST.")}
                 </p>
               )}
               <div className="flex flex-col gap-3">
                 {lines.map((l, i) => (
-                  <div key={l.id} className="rounded-xl border border-neutral-800 bg-sunken/60 p-3" data-testid={`invoice-line-${i}`}>
+                  <div key={l.id} className="rounded-xl border border-neutral-200 bg-sunken/60 p-3" data-testid={`invoice-line-${i}`}>
                     <div className="flex gap-2">
                       <input className={cn(inputCls, "h-10 flex-1")} placeholder={t("What did you sell? (e.g. Website design)")} value={l.description} onChange={(e) => upd(i, "description", e.target.value)} data-testid={`invoice-line-${i}-description`} aria-label={t("Line {n} description", { n: i + 1 })} />
                       {lines.length > 1 && (
-                        <button type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} className="grid size-10 shrink-0 place-items-center rounded-xl border border-neutral-800 text-neutral-500 hover:border-red-400/40 hover:text-red-300" data-testid={`invoice-line-${i}-remove`} aria-label={t("Remove line {n}", { n: i + 1 })}>
+                        <button type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} className="grid size-10 shrink-0 place-items-center rounded-xl border border-neutral-200 text-neutral-500 hover:border-red-600/40 hover:text-red-700" data-testid={`invoice-line-${i}-remove`} aria-label={t("Remove line {n}", { n: i + 1 })}>
                           <Trash2 className="size-4" />
                         </button>
                       )}
                     </div>
                     <div className="mt-2 grid grid-cols-[4.5rem_1fr] gap-2 sm:grid-cols-[4.5rem_1fr_6.5rem_7.5rem]">
-                      <label className="flex flex-col gap-1 text-[11px] text-neutral-500">{t("Qty")}
-                        <input className={cn(inputCls, "h-10 font-mono")} inputMode="numeric" value={l.qty} onChange={(e) => upd(i, "qty", e.target.value)} data-testid={`invoice-line-${i}-qty`} />
+                      <label className="flex flex-col gap-1 text-xs text-neutral-500">{t("Qty")}
+                        <input className={cn(inputCls, "h-10 tabular-nums")} inputMode="numeric" value={l.qty} onChange={(e) => upd(i, "qty", e.target.value)} data-testid={`invoice-line-${i}-qty`} />
                       </label>
-                      <label className="flex flex-col gap-1 text-[11px] text-neutral-500">{t("Rate (₹)")}
-                        <input className={cn(inputCls, "h-10 font-mono")} inputMode="decimal" placeholder="0.00" value={l.rate} onChange={(e) => upd(i, "rate", e.target.value)} data-testid={`invoice-line-${i}-rate`} />
+                      <label className="flex flex-col gap-1 text-xs text-neutral-500">{t("Rate (₹)")}
+                        <input className={cn(inputCls, "h-10 tabular-nums")} inputMode="decimal" placeholder="0.00" value={l.rate} onChange={(e) => upd(i, "rate", e.target.value)} data-testid={`invoice-line-${i}-rate`} />
                       </label>
-                      <label className="flex flex-col gap-1 text-[11px] text-neutral-500">SAC / HSN
-                        <input className={cn(inputCls, "h-10 font-mono")} value={l.sac} onChange={(e) => upd(i, "sac", e.target.value)} data-testid={`invoice-line-${i}-sac`} />
+                      <label className="flex flex-col gap-1 text-xs text-neutral-500">SAC / HSN
+                        <input className={cn(inputCls, "h-10 tabular-nums")} value={l.sac} onChange={(e) => upd(i, "sac", e.target.value)} data-testid={`invoice-line-${i}-sac`} />
                       </label>
-                      <div className="flex flex-col justify-end gap-1 text-right text-[11px] text-neutral-500">{t("Amount")}
-                        <span className="flex h-10 items-center justify-end font-mono text-sm text-neutral-100" data-testid={`invoice-line-${i}-amount`}>{formatINR(totals.amounts[i] ?? 0)}</span>
+                      <div className="flex flex-col justify-end gap-1 text-right text-xs text-neutral-500">{t("Amount")}
+                        <span className="flex h-10 items-center justify-end tabular-nums text-sm text-neutral-900" data-testid={`invoice-line-${i}-amount`}>{formatINR(totals.amounts[i] ?? 0)}</span>
                       </div>
                     </div>
                     {gstEnabled && (
                       <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                        <span className="text-[11px] text-neutral-500">GST</span>
+                        <span className="text-xs text-neutral-500">GST</span>
                         <ChoicePills size="sm" value={l.gst} onChange={(v) => upd(i, "gst", v)} options={GST_RATES} testId={`invoice-line-${i}-gst`} label={t("GST rate for line {n}", { n: i + 1 })} />
                       </div>
                     )}
@@ -171,7 +171,7 @@ export function CreateInvoiceDialog({ open, onOpenChange, today }: { open: boole
               <Field label={t("Due date")} htmlFor="inv-due">
                 <input id="inv-due" type="date" min={today} value={dueDate} onChange={(event) => setDueDate(event.target.value)} className={cn(inputCls, "[color-scheme:dark] sm:max-w-56")} data-testid="invoice-due-date-input" />
               </Field>
-              {!walkIn && <button type="button" onClick={() => setShowReminders((v) => !v)} aria-expanded={showReminders || reminderDates.length > 0} className="inline-flex items-center gap-1.5 self-start text-xs text-mint-300 hover:text-mint-200" data-testid="invoice-reminders-toggle">
+              {!walkIn && <button type="button" onClick={() => setShowReminders((v) => !v)} aria-expanded={showReminders || reminderDates.length > 0} className="inline-flex items-center gap-1.5 self-start text-xs text-brand-700 hover:text-brand-800" data-testid="invoice-reminders-toggle">
                 <ChevronDown className={cn("size-3.5 transition-transform", (showReminders || reminderDates.length > 0) && "rotate-180")} /> {t("Pick reminder dates (optional)")}
               </button>}
               {!walkIn && (showReminders || reminderDates.length > 0) && (
@@ -181,21 +181,21 @@ export function CreateInvoiceDialog({ open, onOpenChange, today }: { open: boole
               )}
             </Question>
 
-            {error && <p className="text-xs text-red-300" data-testid="create-invoice-error" role="alert">{error}</p>}
-            {save.isError && <p className="text-xs text-red-300" data-testid="create-invoice-server-error" role="alert">{errorMessage(save.error)}</p>}
+            {error && <p className="text-xs text-red-700" data-testid="create-invoice-error" role="alert">{error}</p>}
+            {save.isError && <p className="text-xs text-red-700" data-testid="create-invoice-server-error" role="alert">{errorMessage(save.error)}</p>}
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               <Button type="button" variant="outline" className="h-12 sm:w-32" onClick={() => onOpenChange(false)} data-testid="create-invoice-cancel">{t("Cancel")}</Button>
-              <Button type="submit" disabled={save.isPending} className="h-12 flex-1 bg-mint-400 text-[0.95rem] text-canvas hover:bg-mint-300" data-testid="create-invoice-submit">
+              <Button type="submit" disabled={save.isPending} className="h-12 flex-1 bg-brand-600 text-base text-white hover:bg-brand-700" data-testid="create-invoice-submit">
                 {save.isPending ? t("Creating…") : `${t("Create draft")} · ${formatINR(totals.total)}`}
               </Button>
             </div>
           </form>
 
-          <div className="border-t border-neutral-800 bg-canvas/40 p-5 sm:p-7 lg:border-l lg:border-t-0">
+          <div className="border-t border-neutral-200 bg-canvas/40 p-5 sm:p-7 lg:border-l lg:border-t-0">
             <SummaryCard
               testId="invoice-summary"
               className="lg:sticky lg:top-7"
-              eyebrow={<span className="inline-flex rounded-full bg-neutral-200 px-2.5 py-1 text-[11px] font-semibold text-neutral-700">{t("Draft invoice")}</span>}
+              eyebrow={<span className="inline-flex rounded-full bg-neutral-200 px-2.5 py-1 text-xs font-semibold text-neutral-700">{t("Draft invoice")}</span>}
               title={customer ? t("Invoice for") : t("New invoice")}
               accent={customer?.name}
             >
@@ -210,7 +210,7 @@ export function CreateInvoiceDialog({ open, onOpenChange, today }: { open: boole
                   : filledLines.map((l, i) => (
                     <div key={i} className="flex items-baseline justify-between gap-4 py-1 text-sm">
                       <span className="min-w-0 truncate text-neutral-700">{l.description.trim() || t("Untitled line")} <span className="text-neutral-500">× {l.qty || 0}</span></span>
-                      <span className="shrink-0 font-mono text-ink">{formatINR(l.amount)}</span>
+                      <span className="shrink-0 tabular-nums text-ink">{formatINR(l.amount)}</span>
                     </div>
                   ))}
               </div>

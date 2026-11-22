@@ -34,31 +34,31 @@ export function Passkeys() {
     <Panel testId="security-passkeys" className="mt-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-mint-500/30 bg-mint-500/10"><FingerprintPattern className="size-4 text-mint-300" /></span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-brand-500/30 bg-brand-500/10"><FingerprintPattern className="size-4 text-brand-700" /></span>
           <div className="min-w-0">
-            <h3 className="text-base font-semibold text-neutral-100">Passkeys</h3>
-            <p className="mt-0.5 max-w-2xl text-sm text-neutral-400">
+            <h3 className="text-base font-semibold text-neutral-900">Passkeys</h3>
+            <p className="mt-0.5 max-w-2xl text-sm text-neutral-600">
               Sign in with your fingerprint, face or screen lock instead of typing your password. A passkey only works on the real MAXIMUMOS website, so a fake look-alike page can't trick you into using it.
             </p>
           </div>
         </div>
         {data && (passkeys.length
-          ? <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300" data-testid="passkeys-count">{passkeys.length} saved</span>
-          : <span className="rounded-full border border-neutral-700 px-2 py-0.5 font-mono text-[10.5px] text-neutral-400" data-testid="passkeys-count">None yet</span>)}
+          ? <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 tabular-nums text-xs text-emerald-700" data-testid="passkeys-count">{passkeys.length} saved</span>
+          : <span className="rounded-full border border-neutral-300 px-2 py-0.5 tabular-nums text-xs text-neutral-600" data-testid="passkeys-count">None yet</span>)}
       </div>
 
-      <div className="mt-4 border-t border-neutral-800/80 pt-4">
-        {error && <p role="alert" className="text-sm text-red-300">{errorMessage(error)}</p>}
+      <div className="mt-4 border-t border-neutral-200/80 pt-4">
+        {error && <p role="alert" className="text-sm text-red-700">{errorMessage(error)}</p>}
         {isPending && <p className="text-sm text-neutral-500">Loading…</p>}
         {passkeys.length > 0 && (
-          <ul className="mb-4 divide-y divide-neutral-800/80 rounded-xl border border-neutral-800" data-testid="passkeys-list">
+          <ul className="mb-4 divide-y divide-neutral-200/80 rounded-xl border border-neutral-200" data-testid="passkeys-list">
             {passkeys.map((p) => (
               <li key={p.id} className="flex items-center gap-3 px-3 py-3" data-testid="passkey-row">
-                <KeyRound className="size-5 shrink-0 text-neutral-400" />
+                <KeyRound className="size-5 shrink-0 text-neutral-600" />
                 <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 text-sm text-neutral-100">
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-neutral-900">
                     {p.name}
-                    <span className="rounded-full border border-neutral-700 px-2 py-0.5 text-[10.5px] text-neutral-400"
+                    <span className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600"
                       title={p.synced ? "Kept in your Google, Apple or password-manager account, so your other devices can use it too." : "Stays on this one device or security key."}>
                       {p.synced ? "Synced" : "This device only"}
                     </span>
@@ -68,7 +68,7 @@ export function Passkeys() {
                   </p>
                 </div>
                 {step.kind === "idle" && (
-                  <Button variant="ghost" size="sm" className="shrink-0 text-neutral-300" onClick={() => setStep({ kind: "remove", passkey: p })} data-testid="passkey-remove">Remove</Button>
+                  <Button variant="ghost" size="sm" className="shrink-0 text-neutral-700" onClick={() => setStep({ kind: "remove", passkey: p })} data-testid="passkey-remove">Remove</Button>
                 )}
               </li>
             ))}
@@ -77,19 +77,19 @@ export function Passkeys() {
 
         {data && step.kind === "idle" && (supported ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="max-w-xl text-sm text-neutral-400">
+            <p className="max-w-xl text-sm text-neutral-600">
               {passkeys.length
                 ? "Signing in with a passkey skips the 6-digit code: it already checks both your device and you."
                 : "Add one on each phone or computer you use. Your password keeps working too."}
             </p>
-            <Button size="sm" className="gap-1.5 bg-mint-400 text-canvas hover:bg-mint-300" disabled={passkeys.length >= MAX_PASSKEYS}
+            <Button size="sm" className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" disabled={passkeys.length >= MAX_PASSKEYS}
               onClick={() => setStep({ kind: "add" })} data-testid="passkey-add">
               <Plus className="size-3.5" /> Add a passkey
             </Button>
-            {passkeys.length >= MAX_PASSKEYS && <p className="w-full text-xs text-amber-300">You have {MAX_PASSKEYS} passkeys, the most an account can have. Remove one you no longer use to add another.</p>}
+            {passkeys.length >= MAX_PASSKEYS && <p className="w-full text-xs text-amber-700">You have {MAX_PASSKEYS} passkeys, the most an account can have. Remove one you no longer use to add another.</p>}
           </div>
         ) : (
-          <p className="text-sm text-neutral-400" data-testid="passkeys-unsupported">This browser can't make passkeys. Try the latest Chrome, Edge, Safari or Firefox.</p>
+          <p className="text-sm text-neutral-600" data-testid="passkeys-unsupported">This browser can't make passkeys. Try the latest Chrome, Edge, Safari or Firefox.</p>
         ))}
 
         {step.kind === "add" && (
@@ -136,14 +136,14 @@ function PasswordStep({ testId, title, hint, label, danger, run, problem, onDone
   };
   return (
     <form onSubmit={(e) => void submit(e)} className="grid max-w-sm gap-3" data-testid={testId}>
-      {title && <p className="text-sm font-medium text-neutral-100">{title}</p>}
+      {title && <p className="text-sm font-medium text-neutral-900">{title}</p>}
       <Field label="Your password" htmlFor={`${testId}-password`} error={error} hint={hint}>
         <input id={`${testId}-password`} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}
           className={inputCls} autoFocus data-testid={`${testId}-password`} />
       </Field>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={busy || !password} data-testid={`${testId}-submit`}
-          className={cn("gap-1.5", danger ? "bg-red-500 text-white hover:bg-red-400" : "bg-mint-400 text-canvas hover:bg-mint-300")}>
+          className={cn("gap-1.5", danger ? "bg-red-500 text-white hover:bg-red-600" : "bg-brand-600 text-white hover:bg-brand-700")}>
           {busy && <Loader2 className="size-3.5 animate-spin" />} {label}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel} data-testid={`${testId}-cancel`}>Cancel</Button>

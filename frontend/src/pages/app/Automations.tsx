@@ -27,11 +27,11 @@ import { usePlans } from "@/lib/billing";
 
 const icons: Record<string, LucideIcon> = { payment_reminders: BellRing, payment_receipts: HeartHandshake, weekly_summary: CalendarClock };
 const deliveryStyle: Record<DeliveryStatus, { icon: LucideIcon; tone: string; label: string }> = {
-  sent: { icon: CheckCircle2, tone: "text-emerald-300", label: "Sent" },
-  queued: { icon: Clock, tone: "text-mint-300", label: "Queued" },
-  sending: { icon: Loader2, tone: "text-mint-300", label: "Sending" },
-  failed: { icon: XCircle, tone: "text-red-300", label: "Failed" },
-  skipped: { icon: MinusCircle, tone: "text-neutral-400", label: "Not sent" },
+  sent: { icon: CheckCircle2, tone: "text-emerald-700", label: "Sent" },
+  queued: { icon: Clock, tone: "text-brand-700", label: "Queued" },
+  sending: { icon: Loader2, tone: "text-brand-700", label: "Sending" },
+  failed: { icon: XCircle, tone: "text-red-700", label: "Failed" },
+  skipped: { icon: MinusCircle, tone: "text-neutral-600", label: "Not sent" },
 };
 
 function nextRunText(item: AutomationOut): string {
@@ -58,19 +58,19 @@ function EmailPreviewDialog({ automation, onClose }: { automation: AutomationKey
   const preview = useEmailPreview(automation);
   return (
     <Dialog open={!!automation} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="border-neutral-800 bg-sunken sm:max-w-2xl" data-testid="email-preview-dialog">
+      <DialogContent className="border-neutral-200 bg-sunken sm:max-w-2xl" data-testid="email-preview-dialog">
         <DialogHeader>
-          <DialogTitle className="text-neutral-50">Email preview</DialogTitle>
+          <DialogTitle className="text-neutral-950">Email preview</DialogTitle>
           <DialogDescription>
             {preview.data ? <>To {preview.data.to_label}{preview.data.sample && " · sample invoice (no reminder is due right now)"}</> : "Loading…"}
           </DialogDescription>
         </DialogHeader>
-        {preview.isError && <p className="text-sm text-red-300">{errorMessage(preview.error)}</p>}
+        {preview.isError && <p className="text-sm text-red-700">{errorMessage(preview.error)}</p>}
         {preview.data && (
           <div className="min-w-0">
-            <p className="mb-2 break-words rounded-lg border border-neutral-800 bg-surface px-3 py-2 text-sm text-neutral-200" data-testid="email-preview-subject"><span className="text-neutral-500">Subject: </span>{preview.data.subject}</p>
+            <p className="mb-2 break-words rounded-lg border border-neutral-200 bg-surface px-3 py-2 text-sm text-neutral-800" data-testid="email-preview-subject"><span className="text-neutral-500">Subject: </span>{preview.data.subject}</p>
             {/* sandbox="" : no scripts, no navigation, no forms — the email is shown, never executed. */}
-            <iframe title="Email preview" sandbox="" srcDoc={preview.data.html} className="h-[55vh] w-full rounded-lg border border-neutral-800 bg-white" data-testid="email-preview-frame" />
+            <iframe title="Email preview" sandbox="" srcDoc={preview.data.html} className="h-[55vh] w-full rounded-lg border border-neutral-200 bg-white" data-testid="email-preview-frame" />
           </div>
         )}
       </DialogContent>
@@ -86,26 +86,26 @@ function EnableRemindersDialog({ item, open, onClose }: { item: AutomationOut; o
   const sending = upcoming.data?.items.filter((r) => r.will_send) ?? [];
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="border-neutral-800 bg-sunken sm:max-w-lg" data-testid="enable-reminders-dialog">
+      <DialogContent className="border-neutral-200 bg-sunken sm:max-w-lg" data-testid="enable-reminders-dialog">
         <DialogHeader>
-          <DialogTitle className="text-neutral-50">Switch on payment reminder emails?</DialogTitle>
+          <DialogTitle className="text-neutral-950">Switch on payment reminder emails?</DialogTitle>
           <DialogDescription>Emails go to your customers from “your business name via MAXIMUMOS”, at 9:00 AM IST. Each invoice gets at most one email per stage, and none once it's paid.</DialogDescription>
         </DialogHeader>
-        <label className="flex flex-col gap-1.5 text-sm text-neutral-300" htmlFor="contact-email">
+        <label className="flex flex-col gap-1.5 text-sm text-neutral-700" htmlFor="contact-email">
           Where should customers reply?
           <input id="contact-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} placeholder="accounts@yourbusiness.in" data-testid="reminders-contact-email" />
           <span className="text-xs text-neutral-500">Shown in every reminder: “Questions about this invoice? Write to … at {email || "this address"}.”</span>
         </label>
-        <div className="rounded-xl border border-neutral-800 p-3 text-sm" data-testid="enable-reminders-upcoming">
-          {upcoming.isLoading ? <p className="text-neutral-400">Checking which invoices are due…</p> : upcoming.data && (
+        <div className="rounded-xl border border-neutral-200 p-3 text-sm" data-testid="enable-reminders-upcoming">
+          {upcoming.isLoading ? <p className="text-neutral-600">Checking which invoices are due…</p> : upcoming.data && (
             <>
-              <p className="text-neutral-200">
+              <p className="text-neutral-800">
                 {sending.length === 0 ? "No reminders are due at the next run." : `${sending.length} customer${sending.length === 1 ? "" : "s"} will get a reminder on ${formatDateTimeIST(upcoming.data.run_at).split(",")[0]} at 9:00 AM IST.`}
-                {upcoming.data.held > 0 && <span className="text-neutral-400"> {upcoming.data.held} held back (see reasons after switching on).</span>}
+                {upcoming.data.held > 0 && <span className="text-neutral-600"> {upcoming.data.held} held back (see reasons after switching on).</span>}
               </p>
               {sending.length > 0 && (
-                <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-xs text-neutral-400">
-                  {sending.map((r) => <li key={r.invoice_id} className="flex min-w-0 justify-between gap-3"><span className="truncate">{r.customer_name} · {r.number}</span><span className="shrink-0 font-mono text-neutral-300">{formatINR(r.balance_paise)}</span></li>)}
+                <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-xs text-neutral-600">
+                  {sending.map((r) => <li key={r.invoice_id} className="flex min-w-0 justify-between gap-3"><span className="truncate">{r.customer_name} · {r.number}</span><span className="shrink-0 tabular-nums text-neutral-700">{formatINR(r.balance_paise)}</span></li>)}
                 </ul>
               )}
             </>
@@ -115,7 +115,7 @@ function EnableRemindersDialog({ item, open, onClose }: { item: AutomationOut; o
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button
             disabled={!valid || update.isPending}
-            className="bg-mint-400 text-canvas hover:bg-mint-300"
+            className="bg-brand-600 text-white hover:bg-brand-700"
             data-testid="enable-reminders-confirm"
             onClick={() => update.mutate({ key: "payment_reminders", body: { enabled: true, contact_email: email.trim() } }, { onSuccess: onClose })}
           >
@@ -134,9 +134,9 @@ function ContactEmail({ item, canManage }: { item: AutomationOut; canManage: boo
   if (!item.contact_email) return null;
   if (!editing) {
     return (
-      <p className="mt-3 flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-neutral-400" data-testid="reminders-contact-line">
-        <Mail className="size-3.5 shrink-0" /> Customers reply to <span className="min-w-0 break-all text-neutral-200">{item.contact_email}</span>
-        {canManage && <button type="button" className="text-mint-300 hover:text-mint-200" onClick={() => setEditing(true)} data-testid="reminders-contact-edit">Change</button>}
+      <p className="mt-3 flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-neutral-600" data-testid="reminders-contact-line">
+        <Mail className="size-3.5 shrink-0" /> Customers reply to <span className="min-w-0 break-all text-neutral-800">{item.contact_email}</span>
+        {canManage && <button type="button" className="text-brand-700 hover:text-brand-800" onClick={() => setEditing(true)} data-testid="reminders-contact-edit">Change</button>}
       </p>
     );
   }
@@ -155,8 +155,8 @@ function ChannelRow({ icon: Icon, label, note, checked, disabled, onChange, test
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <p className="flex items-center gap-1.5 text-sm text-neutral-200"><Icon className="size-3.5 text-neutral-400" />{label}</p>
-        {note && <p className="text-[11px] text-neutral-500">{note}</p>}
+        <p className="flex items-center gap-1.5 text-sm text-neutral-800"><Icon className="size-3.5 text-neutral-600" />{label}</p>
+        {note && <p className="text-xs text-neutral-500">{note}</p>}
       </div>
       <Switch checked={checked} disabled={disabled} onCheckedChange={(v: boolean) => onChange(v)} data-testid={testId} aria-label={`Send reminders by ${label}`} />
     </div>
@@ -178,8 +178,8 @@ function ReminderChannels({ item, canManage }: { item: AutomationOut; canManage:
     : data.template_status === "pending" ? "Starts once Meta approves your message"
     : data.template_status !== "approved" ? "Waiting on Meta's approval" : data.connected ? `From ${data.display_phone}` : undefined;
   return (
-    <div className="mt-3 flex flex-col gap-2.5 rounded-lg border border-neutral-800 bg-sunken/60 p-3" data-testid="reminder-channels">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">Send by</p>
+    <div className="mt-3 flex flex-col gap-2.5 rounded-lg border border-neutral-200 bg-sunken/60 p-3" data-testid="reminder-channels">
+      <p className="text-xs font-medium text-neutral-500">Send by</p>
       <ChannelRow icon={Mail} label="Email" checked={item.email_on} testId="reminder-channel-email"
         disabled={!canManage || update.isPending || (item.email_on && !item.whatsapp_on)} onChange={(v) => set("email", v)} />
       <ChannelRow icon={MessageCircle} label="WhatsApp" note={whatsappNote} checked={item.whatsapp_on} testId="reminder-channel-whatsapp"
@@ -201,41 +201,41 @@ function AutomationCard({ item, canManage, canStartTrial, onPreview }: { item: A
     update.mutate({ key: item.key as AutomationKey, body: { enabled: value } });
   };
   return (
-    <motion.div variants={fadeUp} className={cn("panel flex min-w-0 flex-col p-5", on && "border-mint-500/30", item.state === "paused" && "border-amber-500/30")} data-testid={`automation-card-${item.key}`}>
+    <motion.div variants={fadeUp} className={cn("panel flex min-w-0 flex-col p-5", on && "border-brand-500/30", item.state === "paused" && "border-amber-500/30")} data-testid={`automation-card-${item.key}`}>
       <div className="flex items-start justify-between gap-3">
-        <span className={cn("grid size-10 place-items-center rounded-xl border", on ? "border-mint-500/30 bg-mint-500/10" : "border-neutral-800 bg-neutral-800/40")}>
-          <Icon className={cn("size-5", on ? "text-mint-300" : "text-neutral-500")} />
+        <span className={cn("grid size-10 place-items-center rounded-xl border", on ? "border-brand-500/30 bg-brand-500/10" : "border-neutral-200 bg-neutral-200/40")}>
+          <Icon className={cn("size-5", on ? "text-brand-700" : "text-neutral-500")} />
         </span>
         {item.available && canManage && (
           <Switch checked={item.enabled} disabled={update.isPending || (!item.entitled && !item.enabled)} onCheckedChange={(v: boolean) => toggle(v)}
             data-testid={`automation-toggle-${item.key}`} aria-label={`Switch ${item.name} ${item.enabled ? "off" : "on"}`} />
         )}
       </div>
-      <h3 className="mt-4 text-base font-semibold text-neutral-100">{item.name}</h3>
-      <p className="mt-1 text-sm leading-relaxed text-neutral-400">{item.description}</p>
-      <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
-        <span className="rounded-md border border-neutral-800 bg-sunken px-2 py-1 text-neutral-300">{item.schedule}</span>
-        <span className="rounded-md border border-neutral-800 bg-sunken px-2 py-1 text-neutral-300">{item.channel}</span>
-        {item.available && <span className="rounded-md border border-neutral-800 bg-sunken px-2 py-1 text-neutral-400">{item.required_plan} plan +</span>}
+      <h3 className="mt-4 text-base font-semibold text-neutral-900">{item.name}</h3>
+      <p className="mt-1 text-sm leading-relaxed text-neutral-600">{item.description}</p>
+      <div className="mt-4 flex flex-wrap gap-2 text-xs">
+        <span className="rounded-md border border-neutral-200 bg-sunken px-2 py-1 text-neutral-700">{item.schedule}</span>
+        <span className="rounded-md border border-neutral-200 bg-sunken px-2 py-1 text-neutral-700">{item.channel}</span>
+        {item.available && <span className="rounded-md border border-neutral-200 bg-sunken px-2 py-1 text-neutral-600">{item.required_plan} plan +</span>}
       </div>
 
       {!item.available ? (
-        <p className="mt-4 flex gap-2 rounded-lg border border-neutral-800 bg-sunken/60 p-3 text-xs text-neutral-400" data-testid={`automation-unavailable-${item.key}`}><Lock className="mt-0.5 size-3.5 shrink-0" />{item.unavailable_reason}</p>
+        <p className="mt-4 flex gap-2 rounded-lg border border-neutral-200 bg-sunken/60 p-3 text-xs text-neutral-600" data-testid={`automation-unavailable-${item.key}`}><Lock className="mt-0.5 size-3.5 shrink-0" />{item.unavailable_reason}</p>
       ) : (
         <>
           {!item.entitled && (
-            <div className="mt-4 rounded-lg border border-teal-500/30 bg-teal-500/[0.07] p-3 text-xs text-teal-100" data-testid={`automation-upgrade-${item.key}`}>
+            <div className="mt-4 rounded-lg border border-teal-500/30 bg-teal-500/[0.07] p-3 text-xs text-teal-900" data-testid={`automation-upgrade-${item.key}`}>
               {item.enabled ? `Paused: your plan no longer includes this. It restarts automatically on ${item.required_plan} or higher.` : `Included in ${item.required_plan} and higher plans.`}
-              {canManage && <Link to="/app/settings?tab=billing" className="ml-1 font-medium text-teal-200 underline-offset-2 hover:underline">{trial ? `Try ${trial.name} free for ${trial.trial_days} days` : "See plans"}</Link>}
+              {canManage && <Link to="/app/settings?tab=billing" className="ml-1 font-medium text-teal-800 underline-offset-2 hover:underline">{trial ? `Try ${trial.name} free for ${trial.trial_days} days` : "See plans"}</Link>}
             </div>
           )}
           {item.key === "payment_reminders" && item.entitled && <ReminderChannels item={item} canManage={canManage} />}
           {item.key === "payment_reminders" && item.enabled && <ContactEmail key={item.contact_email ?? ""} item={item} canManage={canManage} />}
           <div className="mt-auto pt-4">
-            <p className={cn("flex items-center gap-1.5 text-[12px] font-medium", on ? "text-mint-300" : item.state === "paused" ? "text-amber-300" : "text-neutral-500")} data-testid={`automation-state-${item.key}`}>
+            <p className={cn("flex items-center gap-1.5 text-xs font-medium", on ? "text-brand-700" : item.state === "paused" ? "text-amber-700" : "text-neutral-500")} data-testid={`automation-state-${item.key}`}>
               {item.state === "paused" && <PauseCircle className="size-3.5" />}{nextRunText(item)}
             </p>
-            <p className="mt-1 text-[11px] text-neutral-500" data-testid={`automation-stats-${item.key}`}>
+            <p className="mt-1 text-xs text-neutral-500" data-testid={`automation-stats-${item.key}`}>
               {item.sent_30d} sent{item.failed_30d ? ` · ${item.failed_30d} failed` : ""} in the last 30 days{item.last_run ? ` · last run: ${item.last_run.summary}` : ""}
             </p>
             <Button variant="outline" size="sm" className="mt-3 gap-1.5" onClick={() => onPreview(item.key as AutomationKey)} data-testid={`automation-preview-${item.key}`}><Eye className="size-3.5" /> Preview email</Button>
@@ -255,11 +255,11 @@ function NextRunOutcome({ r }: { r: UpcomingReminder }) {
     if (r.whatsapp_send) lines.push({ key: "wa", ok: true, text: `WhatsApp to ${r.whatsapp_label}` });
     else if (r.whatsapp_reason) lines.push({ key: "wa", ok: false, text: `WhatsApp held: ${r.whatsapp_reason}` });
   }
-  if (!lines.length) return <span className="text-neutral-400">{r.reason ?? "Already sent"}</span>;
+  if (!lines.length) return <span className="text-neutral-600">{r.reason ?? "Already sent"}</span>;
   return (
     <div className="flex flex-col gap-0.5">
       {lines.map((line) => (
-        <span key={line.key} className={cn("flex items-start gap-1.5 text-xs", line.ok ? "text-emerald-300" : "text-amber-200/90")} data-testid={`upcoming-${r.number}-${line.key}`}>
+        <span key={line.key} className={cn("flex items-start gap-1.5 text-xs", line.ok ? "text-emerald-700" : "text-amber-800/90")} data-testid={`upcoming-${r.number}-${line.key}`}>
           {line.key === "wa" ? <MessageCircle className="mt-0.5 size-3 shrink-0" /> : <Mail className="mt-0.5 size-3 shrink-0" />}{line.text}
         </span>
       ))}
@@ -276,16 +276,16 @@ function UpcomingPanel() {
       <div className="px-5 pt-5">
         <PanelTitle title="Next payment reminder run" sub={`${formatDateTimeIST(data.run_at).split(",")[0]} at 9:00 AM IST · ${data.sending} to send · ${data.held} held back`} />
       </div>
-      {data.items.length === 0 ? <p className="px-5 pb-5 text-sm text-neutral-400">No invoices reach a reminder stage at the next run.</p> : (
+      {data.items.length === 0 ? <p className="px-5 pb-5 text-sm text-neutral-600">No invoices reach a reminder stage at the next run.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
-            <thead><tr className="border-y border-neutral-800 text-left text-xs text-neutral-500"><th className="px-5 py-2 font-medium">Invoice</th><th className="px-3 py-2 font-medium">Stage</th><th className="px-3 py-2 text-right font-medium">Balance</th><th className="px-5 py-2 font-medium">At the next run</th></tr></thead>
+            <thead><tr className="border-y border-neutral-200 text-left text-xs text-neutral-500"><th className="px-5 py-2 font-medium">Invoice</th><th className="px-3 py-2 font-medium">Stage</th><th className="px-3 py-2 text-right font-medium">Balance</th><th className="px-5 py-2 font-medium">At the next run</th></tr></thead>
             <tbody>
               {data.items.map((r) => (
-                <tr key={r.invoice_id} className="border-b border-neutral-800/70 last:border-0" data-testid={`upcoming-${r.number}`}>
-                  <td className="px-5 py-2.5"><p className="text-neutral-100">{r.customer_name}</p><p className="font-mono text-[11px] text-neutral-500">{r.number} · {r.email || "no email"}</p></td>
-                  <td className="px-3 py-2.5 text-neutral-300">{r.stage_label}</td>
-                  <td className="px-3 py-2.5 text-right font-mono text-neutral-200">{formatINR(r.balance_paise)}</td>
+                <tr key={r.invoice_id} className="border-b border-neutral-200/70 last:border-0" data-testid={`upcoming-${r.number}`}>
+                  <td className="px-5 py-2.5"><p className="text-neutral-900">{r.customer_name}</p><p className="tabular-nums text-xs text-neutral-500">{r.number} · {r.email || "no email"}</p></td>
+                  <td className="px-3 py-2.5 text-neutral-700">{r.stage_label}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums text-neutral-800">{formatINR(r.balance_paise)}</td>
                   <td className="px-5 py-2.5"><NextRunOutcome r={r} /></td>
                 </tr>
               ))}
@@ -308,10 +308,10 @@ function ActivityPanel() {
   return (
     <Panel className="mt-6 p-0" testId="automation-activity-log">
       <div className="px-5 pt-5"><PanelTitle title="Delivery log" sub="Every automatic email and WhatsApp message. Failed sends are retried after 5 min, 30 min and 2 h." /></div>
-      {!data ? <p className="px-5 pb-5 text-sm text-neutral-400">Loading…</p> : data.deliveries.length === 0 && data.runs.length === 0 ? (
-        <p className="px-5 pb-5 text-sm text-neutral-400" data-testid="automation-activity-empty">Nothing yet. Runs happen at 9:00 AM IST; each email and WhatsApp message will appear here with its delivery status.</p>
+      {!data ? <p className="px-5 pb-5 text-sm text-neutral-600">Loading…</p> : data.deliveries.length === 0 && data.runs.length === 0 ? (
+        <p className="px-5 pb-5 text-sm text-neutral-600" data-testid="automation-activity-empty">Nothing yet. Runs happen at 9:00 AM IST; each email and WhatsApp message will appear here with its delivery status.</p>
       ) : (
-        <div className="divide-y divide-neutral-800/80">
+        <div className="divide-y divide-neutral-200/80">
           {data.deliveries.map((d) => {
             const style = deliveryStyle[d.status];
             const S = d.channel === "whatsapp" && d.status === "sent" && d.wa_status && d.wa_status !== "sent" ? CheckCheck : style.icon;
@@ -320,8 +320,8 @@ function ActivityPanel() {
               <div key={d.id} className="flex items-start gap-3 px-5 py-3" data-testid={`delivery-${d.id}`}>
                 <S className={cn("mt-0.5 size-4 shrink-0", style.tone, d.status === "sending" && "animate-spin")} />
                 <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm text-neutral-100">{d.subject}</p>
-                  <p className="flex items-center gap-1.5 break-all text-xs text-neutral-400">
+                  <p className="break-words text-sm text-neutral-900">{d.subject}</p>
+                  <p className="flex items-center gap-1.5 break-all text-xs text-neutral-600">
                     {d.channel === "whatsapp" ? <MessageCircle className="size-3 shrink-0" /> : <Mail className="size-3 shrink-0" />}
                     {d.channel === "whatsapp" ? "WhatsApp to" : "To"} {d.to}
                   </p>
@@ -332,17 +332,17 @@ function ActivityPanel() {
                   )}
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className={cn("text-xs", style.tone, d.wa_status === "read" && "text-sky-300")}>{label}</p>
-                  <p className="font-mono text-[11px] text-neutral-500">{formatDateTimeIST(d.sent_at ?? d.created_at).replace(" IST", "")}</p>
+                  <p className={cn("text-xs", style.tone, d.wa_status === "read" && "text-sky-700")}>{label}</p>
+                  <p className="tabular-nums text-xs text-neutral-500">{formatDateTimeIST(d.sent_at ?? d.created_at).replace(" IST", "")}</p>
                 </div>
               </div>
             );
           })}
           {data.runs.slice(0, 7).map((r) => (
             <div key={`${r.job}-${r.period}`} className="flex items-start gap-3 px-5 py-3 text-xs" data-testid={`run-${r.job}-${r.period}`}>
-              <RotateCw className={cn("mt-0.5 size-4 shrink-0", r.status === "failed" ? "text-red-300" : "text-neutral-500")} />
-              <p className="min-w-0 flex-1 text-neutral-400"><span className="text-neutral-300">{r.job === "daily" ? "Daily run" : "Weekly run"}</span> · {r.summary}</p>
-              <p className="shrink-0 font-mono text-[11px] text-neutral-500">{formatDateTimeIST(r.at).replace(" IST", "")}</p>
+              <RotateCw className={cn("mt-0.5 size-4 shrink-0", r.status === "failed" ? "text-red-700" : "text-neutral-500")} />
+              <p className="min-w-0 flex-1 text-neutral-600"><span className="text-neutral-700">{r.job === "daily" ? "Daily run" : "Weekly run"}</span> · {r.summary}</p>
+              <p className="shrink-0 tabular-nums text-xs text-neutral-500">{formatDateTimeIST(r.at).replace(" IST", "")}</p>
             </div>
           ))}
         </div>
@@ -361,20 +361,19 @@ export default function Automations() {
   return (
     <div>
       <PageHeader
-        eyebrow="AI Automation Agent"
         title="Automations"
         description="Emails and WhatsApp reminders that go out on their own at 9:00 AM IST. Every amount and date comes straight from your records, and nothing is sent once it's no longer needed."
       />
       {!allowed ? (
-        <Panel testId="automations-restricted"><p className="text-sm text-neutral-400">Automations include amounts your customers owe, so they're managed by the business owner, admins and accountants.</p></Panel>
+        <Panel testId="automations-restricted"><p className="text-sm text-neutral-600">Automations include amounts your customers owe, so they're managed by the business owner, admins and accountants.</p></Panel>
       ) : list.isError ? (
-        <Panel testId="automations-error"><p className="text-sm text-red-300">{errorMessage(list.error)}</p></Panel>
+        <Panel testId="automations-error"><p className="text-sm text-red-700">{errorMessage(list.error)}</p></Panel>
       ) : !list.data ? (
-        <Panel testId="automations-loading"><p className="text-sm text-neutral-400">Loading automations…</p></Panel>
+        <Panel testId="automations-loading"><p className="text-sm text-neutral-600">Loading automations…</p></Panel>
       ) : (
         <>
-          <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-neutral-800 bg-sunken/60 p-3 text-xs text-neutral-400" data-testid="automations-trust-note">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-300" />
+          <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-neutral-200 bg-sunken/60 p-3 text-xs text-neutral-600" data-testid="automations-trust-note">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-700" />
             <p>Customer emails carry an unsubscribe link and your reply-to address. WhatsApp reminders go only to customers who agreed, and a reply of STOP ends them. Reminders stop the moment an invoice is paid, wait 3 days after any reminder you log yourself, and are capped at 50 a day per channel.{!list.data.can_manage && " Only owners and admins can switch automations on or off."}</p>
           </div>
           <motion.div variants={stagger} initial="hidden" animate="show" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

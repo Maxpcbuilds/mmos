@@ -16,14 +16,14 @@ export default function AdminLaunch() {
       <AdminHeader title="Launch checklist" sub="What still needs doing before real customers use MAXIMUMOS. Each line is checked from the server's actual settings and data."
         right={<Button size="sm" variant="outline" onClick={() => void refetch()} disabled={isFetching} className="gap-1.5" data-testid="admin-launch-refresh"><RefreshCw className="size-3.5" /> Check again</Button>} />
       {isPending && <p className="text-sm text-neutral-500">Checking…</p>}
-      {error && <p className="text-sm text-red-300">Could not load the checklist.</p>}
+      {error && <p className="text-sm text-red-700">Could not load the checklist.</p>}
       {data && (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <div className="rounded-2xl border border-neutral-800 bg-surface p-4" data-testid="launch-verdict">
-              <p className="text-[11px] uppercase tracking-wide text-neutral-500">Ready to launch?</p>
-              <p className={`mt-1.5 text-xl font-semibold ${data.ready ? "text-emerald-300" : "text-amber-200"}`}>{data.ready ? "Yes" : "Not yet"}</p>
-              <p className="mt-1 text-[11px] text-neutral-500">{formatDateTimeIST(data.as_of)}</p>
+            <div className="rounded-2xl border border-neutral-200 bg-surface p-4" data-testid="launch-verdict">
+              <p className="text-xs text-neutral-500">Ready to launch?</p>
+              <p className={`mt-1.5 text-xl font-semibold ${data.ready ? "text-emerald-700" : "text-amber-800"}`}>{data.ready ? "Yes" : "Not yet"}</p>
+              <p className="mt-1 text-xs text-neutral-500">{formatDateTimeIST(data.as_of)}</p>
             </div>
             <Kpi label="To do" value={String(data.todo)} hint="must be fixed first" testId="launch-todo" />
             <Kpi label="Recommended" value={String(data.recommended)} testId="launch-recommended" />
@@ -31,13 +31,13 @@ export default function AdminLaunch() {
           </div>
           {groups.map((group) => (
             <Box key={group} title={group} className="mt-6" testId={`launch-group-${group.toLowerCase().replace(/\s+/g, "-")}`}>
-              <ul className="divide-y divide-neutral-800">
+              <ul className="divide-y divide-neutral-200">
                 {data.items.filter((i) => i.group === group).map((i) => (
                   <li key={i.key} className="flex flex-wrap items-start justify-between gap-3 py-3" data-testid={`launch-${i.key}`}>
                     <div className="min-w-0 max-w-3xl">
-                      <p className="text-sm font-medium text-neutral-100">{i.label}</p>
-                      <p className="text-xs text-neutral-400 [overflow-wrap:anywhere]">{i.detail}</p>
-                      {i.fix && <p className="mt-1 text-xs text-mint-200/90 [overflow-wrap:anywhere]">→ {i.fix}</p>}
+                      <p className="text-sm font-medium text-neutral-900">{i.label}</p>
+                      <p className="text-xs text-neutral-600 [overflow-wrap:anywhere]">{i.detail}</p>
+                      {i.fix && <p className="mt-1 text-xs text-brand-800/90 [overflow-wrap:anywhere]">→ {i.fix}</p>}
                     </div>
                     <Pill value={i.status} label={LABEL[i.status]} testId={`launch-${i.key}-status`} />
                   </li>

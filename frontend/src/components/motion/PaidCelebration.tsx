@@ -55,14 +55,14 @@ function Scene({ moment }: { moment: PaidMoment }) {
 
   if (state === "failed") {
     return (
-      <div className="grid h-40 place-items-center rounded-xl bg-mint-950/60" data-testid="paid-scene-fallback">
-        <CheckCircle2 className="size-14 text-mint-300" />
+      <div className="grid h-40 place-items-center rounded-xl bg-brand-50/60" data-testid="paid-scene-fallback">
+        <CheckCircle2 className="size-14 text-brand-700" />
       </div>
     );
   }
   return (
-    <div ref={hostRef} className="relative h-[300px] overflow-hidden rounded-xl bg-[#080A0A] sm:h-[340px]" data-testid="paid-scene" data-state={state} aria-hidden="true">
-      {state === "loading" && <span className="absolute inset-0 m-auto h-[70%] w-[40%] animate-pulse rounded-2xl bg-white/[0.04]" />}
+    <div ref={hostRef} className="relative h-[300px] overflow-hidden rounded-xl bg-[#F1F6F6] sm:h-[340px]" data-testid="paid-scene" data-state={state} aria-hidden="true">
+      {state === "loading" && <span className="absolute inset-0 m-auto h-[70%] w-[40%] animate-pulse rounded-2xl bg-neutral-900/[0.04]" />}
     </div>
   );
 }
@@ -72,17 +72,17 @@ export function PaidCelebration({ moment, onClose }: { moment: PaidMoment | null
   const balance = moment ? Math.max(0, moment.invoice.total_paise - moment.invoice.paid_paise) : 0;
   return (
     <Dialog open={!!moment} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="gap-0 overflow-hidden border-neutral-800 bg-sunken p-0 sm:max-w-md" showCloseButton={false} data-testid="paid-celebration">
+      <DialogContent className="gap-0 overflow-hidden border-neutral-200 bg-sunken p-0 sm:max-w-md" showCloseButton={false} data-testid="paid-celebration">
         {moment && (
           <>
             <Scene moment={moment} />
             <div className="flex flex-col gap-1.5 p-5 text-center">
-              <DialogTitle className="font-heading text-2xl font-semibold text-neutral-50" data-testid="paid-celebration-title">{money(moment.amountPaise)} received</DialogTitle>
-              <DialogDescription className="text-sm text-neutral-400">
+              <DialogTitle className="font-heading text-2xl font-semibold text-neutral-950" data-testid="paid-celebration-title">{money(moment.amountPaise)} received</DialogTitle>
+              <DialogDescription className="text-sm text-neutral-600">
                 {moment.invoice.number} from {moment.invoice.customer_name}{" "}
-                {balance > 0 ? <>· <span className="text-amber-300">{money(balance)} still due</span></> : "is now paid in full."}
+                {balance > 0 ? <>· <span className="text-amber-700">{money(balance)} still due</span></> : "is now paid in full."}
               </DialogDescription>
-              <Button autoFocus onClick={onClose} className="mt-4 h-11 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="paid-celebration-done">Done</Button>
+              <Button autoFocus onClick={onClose} className="mt-4 h-11 bg-brand-600 text-white hover:bg-brand-700" data-testid="paid-celebration-done">Done</Button>
             </div>
           </>
         )}

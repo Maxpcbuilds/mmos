@@ -97,11 +97,11 @@ export function PlanCard3D({ plan, catalog, sub, className }: { plan: PlanOut; c
       data-testid="plan-card-3d"
       data-state={state}
       className={cn(
-        "relative h-[300px] cursor-pointer touch-pan-y overflow-hidden rounded-2xl border border-white/[0.06] bg-[radial-gradient(ellipse_70%_65%_at_50%_45%,#0F1B18,#0B0D0D_75%)] sm:h-[340px]",
+        "relative h-[300px] cursor-pointer touch-pan-y overflow-hidden rounded-2xl border border-neutral-200 bg-[radial-gradient(ellipse_70%_65%_at_50%_45%,#FFFFFF,#EEF4F4_75%)] sm:h-[340px]",
         className,
       )}
     >
-      {state === "loading" && <span className="absolute inset-0 m-auto h-[46%] w-[58%] animate-pulse rounded-2xl bg-white/[0.03]" />}
+      {state === "loading" && <span className="absolute inset-0 m-auto h-[46%] w-[58%] animate-pulse rounded-2xl bg-neutral-900/[0.03]" />}
     </div>
   );
 }

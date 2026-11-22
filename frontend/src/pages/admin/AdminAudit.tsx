@@ -28,12 +28,12 @@ export default function AdminAudit() {
           <Table head={["When", "Admin", "Action", "Target", "Reason / detail", "IP"]} minWidth={900} testId="audit-table">
             {data.map((a) => (
               <tr key={a.id}>
-                <td className="whitespace-nowrap px-3 py-1.5 font-mono text-xs text-neutral-400">{formatDateTimeIST(a.at)}</td>
-                <td className="px-3 py-1.5 text-xs text-neutral-300">{a.admin_email ?? "system"}</td>
-                <td className="px-3 py-1.5 font-mono text-xs text-amber-100">{a.action}</td>
-                <td className="px-3 py-1.5 text-xs">{a.org_id ? <Link className="text-mint-300 hover:text-mint-200" to={`/admin/businesses/${a.org_id}`}>business</Link> : a.target_type ?? ""}</td>
-                <td className="px-3 py-1.5 text-xs text-neutral-300">{a.reason}{a.reason && a.detail ? " · " : ""}<span className="text-neutral-500">{a.detail}</span></td>
-                <td className="px-3 py-1.5 font-mono text-[11px] text-neutral-500">{a.ip}</td>
+                <td className="whitespace-nowrap px-3 py-1.5 tabular-nums text-xs text-neutral-600">{formatDateTimeIST(a.at)}</td>
+                <td className="px-3 py-1.5 text-xs text-neutral-700">{a.admin_email ?? "system"}</td>
+                <td className="px-3 py-1.5 tabular-nums text-xs text-amber-900">{a.action}</td>
+                <td className="px-3 py-1.5 text-xs">{a.org_id ? <Link className="text-brand-700 hover:text-brand-800" to={`/admin/businesses/${a.org_id}`}>business</Link> : a.target_type ?? ""}</td>
+                <td className="px-3 py-1.5 text-xs text-neutral-700">{a.reason}{a.reason && a.detail ? " · " : ""}<span className="text-neutral-500">{a.detail}</span></td>
+                <td className="px-3 py-1.5 tabular-nums text-xs text-neutral-500">{a.ip}</td>
               </tr>
             ))}
           </Table>

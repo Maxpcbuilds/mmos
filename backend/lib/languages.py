@@ -15,13 +15,13 @@ NAMES = {'en': 'English', 'ta': 'Tamil (தமிழ்)', 'ml': 'Malayalam (മ
 # The app's own labels in each language (must match frontend/src/locales), so the assistant can point to a screen by the
 # name the user actually sees in the menu.
 SCREENS = {
-    'ta': {'Overview': 'மேலோட்டம்', 'AI Assistant': 'AI உதவியாளர்', 'Customers': 'வாடிக்கையாளர்கள்', 'Finance': 'நிதி',
+    'ta': {'Home': 'முகப்பு', 'AI Assistant': 'AI உதவியாளர்', 'Customers': 'வாடிக்கையாளர்கள்', 'Finance': 'நிதி',
            'Sales Analytics': 'விற்பனை பகுப்பாய்வு', 'Automations': 'தானியங்கிகள்', 'Reports': 'அறிக்கைகள்', 'Settings': 'அமைப்புகள்',
            'Plan & billing': 'திட்டம் & கட்டணம்'},
-    'ml': {'Overview': 'അവലോകനം', 'AI Assistant': 'AI സഹായി', 'Customers': 'ഉപഭോക്താക്കൾ', 'Finance': 'ധനകാര്യം',
+    'ml': {'Home': 'ഹോം', 'AI Assistant': 'AI സഹായി', 'Customers': 'ഉപഭോക്താക്കൾ', 'Finance': 'ധനകാര്യം',
            'Sales Analytics': 'വിൽപ്പന വിശകലനം', 'Automations': 'ഓട്ടോമേഷൻ', 'Reports': 'റിപ്പോർട്ടുകൾ', 'Settings': 'ക്രമീകരണങ്ങൾ',
            'Plan & billing': 'പ്ലാൻ & ബില്ലിംഗ്'},
-    'hi': {'Overview': 'सारांश', 'AI Assistant': 'AI सहायक', 'Customers': 'ग्राहक', 'Finance': 'वित्त',
+    'hi': {'Home': 'होम', 'AI Assistant': 'AI सहायक', 'Customers': 'ग्राहक', 'Finance': 'वित्त',
            'Sales Analytics': 'बिक्री विश्लेषण', 'Automations': 'ऑटोमेशन', 'Reports': 'रिपोर्ट', 'Settings': 'सेटिंग्स',
            'Plan & billing': 'प्लान और बिलिंग'},
 }

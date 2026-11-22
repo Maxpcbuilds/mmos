@@ -12,10 +12,10 @@ import {
 
 // Colours per plan: card base (two stops), lettering, the two foil hues, how much rainbow, and the glow behind.
 const THEMES = {
-  free: { b1: [0.13, 0.14, 0.14], b2: [0.2, 0.22, 0.21], text: [0.84, 0.88, 0.86], hA: [0.5, 0.56, 0.54], hB: [0.74, 0.8, 0.78], rain: 0.08, glow: [170, 185, 180, 0.35] },
-  starter: { b1: [0.06, 0.075, 0.075], b2: [0.11, 0.15, 0.14], text: [0.86, 0.94, 0.91], hA: [0.24, 0.86, 0.67], hB: [0.64, 0.96, 0.84], rain: 0.22, glow: [61, 219, 170, 0.6] },
-  professional: { b1: [0.74, 0.79, 0.77], b2: [0.95, 0.97, 0.96], text: [0.05, 0.1, 0.09], hA: [0.35, 0.88, 0.72], hB: [0.62, 0.82, 0.97], rain: 0.5, glow: [170, 240, 225, 0.55] },
-  business: { b1: [0.012, 0.016, 0.016], b2: [0.045, 0.055, 0.055], text: [0.78, 0.85, 0.82], hA: [0.24, 0.86, 0.67], hB: [0.5, 0.55, 0.98], rain: 0.7, glow: [90, 200, 220, 0.55] },
+  free: { b1: [0.13, 0.14, 0.14], b2: [0.2, 0.22, 0.21], text: [0.84, 0.88, 0.86], hA: [0.5, 0.56, 0.54], hB: [0.74, 0.8, 0.78], rain: 0.08, glow: [95, 109, 109, 0.16] },
+  starter: { b1: [0.024, 0.239, 0.251], b2: [0.039, 0.439, 0.459], text: [0.94, 0.98, 0.98], hA: [0.05, 0.59, 0.61], hB: [0.52, 0.8, 0.81], rain: 0.22, glow: [12, 150, 156, 0.22] },
+  professional: { b1: [0.74, 0.79, 0.77], b2: [0.95, 0.97, 0.96], text: [0.05, 0.1, 0.09], hA: [0.05, 0.59, 0.61], hB: [0.55, 0.62, 0.92], rain: 0.5, glow: [12, 150, 156, 0.18] },
+  business: { b1: [0.012, 0.016, 0.016], b2: [0.045, 0.055, 0.055], text: [0.78, 0.85, 0.82], hA: [0.05, 0.59, 0.61], hB: [0.5, 0.55, 0.98], rain: 0.7, glow: [70, 120, 200, 0.2] },
 };
 const TW = 1600, TH = 1010, M = 96;
 const RAISED = "#ff0000", QUIET = "rgb(190,0,0)", FAINT = "rgb(150,0,0)", FOIL = "#00ff00";
@@ -135,11 +135,12 @@ export async function createPlanCard({ host, face, reduce = false, signal }) {
   const card = new THREE.Group(); group.add(card);
   card.add(new THREE.Mesh(geo, material));
   const edge = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x030404, side: THREE.DoubleSide })); edge.scale.set(1.006, 1.01, 1); edge.position.z = -0.035; card.add(edge);
-  const glowMat = new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending });
+  // On the light stage: a soft tint behind the card and a shadow under it (glows that add light vanish on white).
+  const glowMat = new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.NormalBlending });
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(9, 6.5), glowMat); glow.position.z = -2.5; group.add(glow);
-  const poolMat = new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending });
+  const poolMat = new THREE.MeshBasicMaterial({ map: glowTexture("rgba(16,32,31,.5)", "rgba(16,32,31,0)"), transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.NormalBlending });
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.6), poolMat); pool.rotation.x = -Math.PI / 2; pool.position.y = -1.75; group.add(pool);
-  const dust = motes(stage.tier ? 120 : 260, 3, 5, 0xA2F5D7, 0.04); group.add(dust);
+  const dust = motes(stage.tier ? 80 : 160, 3, 5, 0x46B0B5, 0.03, THREE.NormalBlending); group.add(dust);
 
   const v3 = (target, a) => target.set(a[0], a[1], a[2]);
   let shown = face;

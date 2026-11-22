@@ -53,11 +53,12 @@ export function fontsReady(fonts, ms = 2500) {
 }
 
 // The app's own font stacks (index.css), so Tamil, Malayalam and Hindi text on a texture finds a system font too.
-const SCRIPTS = '"Noto Sans Tamil", "Noto Sans Malayalam", "Noto Sans Devanagari", "Nirmala UI"';
-export const FONT_HEAD = `"Outfit Variable", ${SCRIPTS}, "Segoe UI", sans-serif`;
-export const FONT_BODY = `"Plus Jakarta Sans Variable", ${SCRIPTS}, "Segoe UI", sans-serif`;
-export const FONT_MONO = '"JetBrains Mono Variable", ui-monospace, Consolas, monospace';
-export const APP_FONTS = ['600 40px "Outfit Variable"', '500 30px "Plus Jakarta Sans Variable"', '700 30px "Plus Jakarta Sans Variable"', '500 24px "JetBrains Mono Variable"'];
+const SCRIPTS = '"Noto Sans Tamil Variable", "Noto Sans Malayalam Variable", "Noto Sans Devanagari Variable", "Nirmala UI"';
+export const FONT_HEAD = `"Noto Sans Variable", ${SCRIPTS}, "Segoe UI", sans-serif`;
+export const FONT_BODY = FONT_HEAD;
+// Numbers and references: Noto Sans digits are already the same width, so no separate monospace face is needed.
+export const FONT_MONO = FONT_HEAD;
+export const APP_FONTS = ['600 40px "Noto Sans Variable"', '500 30px "Noto Sans Variable"', '700 30px "Noto Sans Variable"'];
 
 /** Sets `font` at `size`, shrinking it until `text` fits `maxWidth`. Long names and translations never spill. */
 export function fitFont(g, text, weight, size, family, maxWidth, min = size * 0.55) {
@@ -80,7 +81,7 @@ export function drawMark(g, x, y, size) {
   g.beginPath(); g.arc(X(34.25), Y(6.77), 2.4 * k, 0, Math.PI * 2); g.fill();
 }
 
-export function glowTexture(inner = "rgba(61,219,170,1)", outer = "rgba(61,219,170,0)") {
+export function glowTexture(inner = "rgba(12,150,156,1)", outer = "rgba(12,150,156,0)") {
   const c = document.createElement("canvas"); c.width = c.height = 128;
   const g = c.getContext("2d");
   const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, inner); r.addColorStop(1, outer);
@@ -89,8 +90,9 @@ export function glowTexture(inner = "rgba(61,219,170,1)", outer = "rgba(61,219,1
   return t;
 }
 
-/** Soft points of light drifting in a ball of radius `radius` around the subject. */
-export function motes(count, radius, seed, color = 0x6BEBC1, size = 0.035) {
+/** Soft points of light drifting in a ball of radius `radius` around the subject. Additive (glowing) on dark stages;
+ *  pass THREE.NormalBlending for a light page, where added light would vanish into the white. */
+export function motes(count, radius, seed, color = 0x6BEBC1, size = 0.035, blending = THREE.AdditiveBlending) {
   const R = rng(seed), p = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     const u = R() * 2 - 1, a = R() * Math.PI * 2, r = radius * Math.cbrt(R()), s = Math.sqrt(1 - u * u);
@@ -99,7 +101,7 @@ export function motes(count, radius, seed, color = 0x6BEBC1, size = 0.035) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(p, 3));
   return new THREE.Points(geo, new THREE.PointsMaterial({
     color, size, map: glowTexture("rgba(255,255,255,1)", "rgba(255,255,255,0)"), transparent: true, opacity: 0.5,
-    depthWrite: false, blending: THREE.AdditiveBlending,
+    depthWrite: false, blending,
   }));
 }
 

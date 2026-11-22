@@ -13,7 +13,7 @@ export function StatCard({ label, value, delta, tone = "neutral", icon: Icon, te
   testId: string;
   hint?: string;
 }) {
-  const toneCls = { up: "text-emerald-300", down: "text-red-300", neutral: "text-neutral-400", warn: "text-amber-300" }[tone];
+  const toneCls = { up: "text-emerald-700", down: "text-red-700", neutral: "text-neutral-600", warn: "text-amber-700" }[tone];
   return (
     <motion.div
       variants={fadeUp}
@@ -21,12 +21,12 @@ export function StatCard({ label, value, delta, tone = "neutral", icon: Icon, te
       className="panel panel-hover relative overflow-hidden p-5"
     >
       <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-neutral-400">{label}</p>
-        <span className="grid size-8 place-items-center rounded-lg border border-neutral-700/60 bg-neutral-800/50">
-          <Icon className="size-4 text-mint-300" />
+        <p className="text-xs font-medium text-neutral-600">{label}</p>
+        <span className="grid size-8 place-items-center rounded-lg border border-neutral-300/60 bg-neutral-200/50">
+          <Icon className="size-4 text-brand-700" />
         </span>
       </div>
-      <p className="mt-3 font-mono text-2xl font-semibold tracking-tight text-white" data-testid={`${testId}-value`}>{value}</p>
+      <p className="mt-3 tabular-nums text-2xl font-semibold tracking-tight text-neutral-900" data-testid={`${testId}-value`}>{value}</p>
       <div className="mt-1.5 flex items-center gap-2 text-xs">
         {delta && <span className={toneCls}>{delta}</span>}
         {hint && <span className="text-neutral-500">{hint}</span>}

@@ -67,24 +67,24 @@ function BusinessProfileForm({ org }: { org: Organization }) {
     <Panel testId="settings-business-profile">
       <PanelTitle title="Business profile" sub="Used on invoices and reports · saved to your account" />
       <form onSubmit={submit} noValidate className="grid gap-4 md:grid-cols-2" data-testid="business-profile-form">
-        {!canEdit && <p className="text-sm text-amber-300 md:col-span-2" data-testid="profile-readonly-notice">Your profile is read-only. An Owner or Admin can make changes.</p>}
+        {!canEdit && <p className="text-sm text-amber-700 md:col-span-2" data-testid="profile-readonly-notice">Your profile is read-only. An Owner or Admin can make changes.</p>}
         <fieldset disabled={!canEdit} className="contents" data-testid="business-profile-fields">
         <Field label="Display name" htmlFor="bp-name" error={errors.name}><input id="bp-name" value={f.name} onChange={(e) => set("name")(e.target.value)} aria-invalid={!!errors.name} className={inputCls} data-testid="settings-business-name-input" /></Field>
         <Field label="Legal name" htmlFor="bp-legal"><input id="bp-legal" value={f.legal} onChange={(e) => set("legal")(e.target.value)} className={inputCls} data-testid="settings-legal-name-input" /></Field>
-        <Field label="GSTIN (optional)" htmlFor="bp-gstin" error={errors.gstin}><input id="bp-gstin" value={f.gstin} maxLength={15} onChange={(e) => set("gstin")(e.target.value.toUpperCase())} aria-invalid={!!errors.gstin} className={cn(inputCls, "font-mono")} data-testid="settings-gstin-input" /></Field>
-        <Field label="PAN (optional)" htmlFor="bp-pan" error={errors.pan}><input id="bp-pan" value={f.pan} maxLength={10} onChange={(e) => set("pan")(e.target.value.toUpperCase())} aria-invalid={!!errors.pan} className={cn(inputCls, "font-mono")} data-testid="settings-pan-input" /></Field>
+        <Field label="GSTIN (optional)" htmlFor="bp-gstin" error={errors.gstin}><input id="bp-gstin" value={f.gstin} maxLength={15} onChange={(e) => set("gstin")(e.target.value.toUpperCase())} aria-invalid={!!errors.gstin} className={cn(inputCls, "tabular-nums")} data-testid="settings-gstin-input" /></Field>
+        <Field label="PAN (optional)" htmlFor="bp-pan" error={errors.pan}><input id="bp-pan" value={f.pan} maxLength={10} onChange={(e) => set("pan")(e.target.value.toUpperCase())} aria-invalid={!!errors.pan} className={cn(inputCls, "tabular-nums")} data-testid="settings-pan-input" /></Field>
         <Field label="State" htmlFor="bp-state"><SimpleSelect id="bp-state" value={f.state} onChange={set("state")} options={indianStates} placeholder="Choose state" testId="settings-state-select" /></Field>
         <Field label="Business type" htmlFor="bp-type"><SimpleSelect id="bp-type" value={f.type} onChange={set("type")} options={businessTypes} testId="settings-type-select" /></Field>
         <Field label="City" htmlFor="bp-city"><input id="bp-city" value={f.city} onChange={(e) => set("city")(e.target.value)} className={inputCls} data-testid="settings-city-input" /></Field>
         <Field label="Address" htmlFor="bp-address"><input id="bp-address" value={f.address} onChange={(e) => set("address")(e.target.value)} className={inputCls} data-testid="settings-address-input" /></Field>
-        <div className="grid gap-4 rounded-xl border border-neutral-800 p-4 md:col-span-2 md:grid-cols-3">
-          <div><p className="text-[11px] text-neutral-500">Financial year</p><p className="text-sm text-neutral-100" data-testid="settings-fy">1 April – 31 March · {org.fy_label}</p></div>
-          <div><p className="text-[11px] text-neutral-500">Currency</p><p className="text-sm text-neutral-100">INR (₹) · Indian grouping</p></div>
+        <div className="grid gap-4 rounded-xl border border-neutral-200 p-4 md:col-span-2 md:grid-cols-3">
+          <div><p className="text-xs text-neutral-500">Financial year</p><p className="text-sm text-neutral-900" data-testid="settings-fy">1 April – 31 March · {org.fy_label}</p></div>
+          <div><p className="text-xs text-neutral-500">Currency</p><p className="text-sm text-neutral-900">INR (₹) · Indian grouping</p></div>
           {/* Same format the server gives each new invoice: INV/<financial year>/<4-digit number>, restarting every 1 April. */}
-          <div><p className="text-[11px] text-neutral-500">Invoice series</p><p className="text-sm text-neutral-100" data-testid="settings-invoice-series"><span className="font-mono">INV/{org.fy_label.replace(/^FY\s*/, "")}/0001</span> onwards · automatic</p></div>
+          <div><p className="text-xs text-neutral-500">Invoice series</p><p className="text-sm text-neutral-900" data-testid="settings-invoice-series"><span className="tabular-nums">INV/{org.fy_label.replace(/^FY\s*/, "")}/0001</span> onwards · automatic</p></div>
         </div>
-        {save.isError && <p role="alert" className="text-xs text-red-300 md:col-span-2" data-testid="settings-profile-error">{errorMessage(save.error)}</p>}
-        <div className="md:col-span-2"><Button type="submit" disabled={save.isPending || !canEdit} className="bg-mint-400 text-canvas hover:bg-mint-300" data-testid="settings-profile-save">{save.isPending ? "Saving…" : "Save profile"}</Button></div>
+        {save.isError && <p role="alert" className="text-xs text-red-700 md:col-span-2" data-testid="settings-profile-error">{errorMessage(save.error)}</p>}
+        <div className="md:col-span-2"><Button type="submit" disabled={save.isPending || !canEdit} className="bg-brand-600 text-white hover:bg-brand-700" data-testid="settings-profile-save">{save.isPending ? "Saving…" : "Save profile"}</Button></div>
         </fieldset>
       </form>
     </Panel>
@@ -126,14 +126,14 @@ function ActivityLog() {
   return (
     <Panel testId="settings-activity-log" className="mt-4">
       <PanelTitle title="Recent activity" sub="Sign-ins and changes in your business account · last 25" />
-      {error && <p role="alert" className="text-sm text-red-300" data-testid="activity-load-error">{errorMessage(error)}</p>}
+      {error && <p role="alert" className="text-sm text-red-700" data-testid="activity-load-error">{errorMessage(error)}</p>}
       {isPending ? <p className="text-sm text-neutral-500">Loading…</p> : (
-        <div className="divide-y divide-neutral-800/80">
+        <div className="divide-y divide-neutral-200/80">
           {(data ?? []).map((e) => (
             <div key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2.5" data-testid={`activity-${e.id}`}>
-              <p className={cn("text-sm", ["login.failed", "login.locked", "login.new_device", "mfa.disabled", "mfa.reset_by_support", "passkey.added"].includes(e.action) ? "text-amber-300" : "text-neutral-200")}>{actionLabel[e.action] ?? e.action}</p>
+              <p className={cn("text-sm", ["login.failed", "login.locked", "login.new_device", "mfa.disabled", "mfa.reset_by_support", "passkey.added"].includes(e.action) ? "text-amber-700" : "text-neutral-800")}>{actionLabel[e.action] ?? e.action}</p>
               {e.detail && <p className="truncate text-xs text-neutral-500">{e.detail}</p>}
-              <p className="ml-auto font-mono text-[11px] text-neutral-500">{new Date(e.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Kolkata" })}</p>
+              <p className="ml-auto tabular-nums text-xs text-neutral-500">{new Date(e.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Kolkata" })}</p>
             </div>
           ))}
         </div>
@@ -151,7 +151,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Settings" title="Settings" description="Manage your businesses, team access, how customers pay you, plan & billing, notifications and security." />
+      <PageHeader title="Settings" description="Manage your businesses, team access, how customers pay you, plan & billing, notifications and security." />
       <Tabs value={tab} onValueChange={(value) => setSearchParams(value === "profile" ? {} : { tab: String(value) }, { replace: true })}>
         <div className="overflow-x-auto pb-1">
           <TabsList className="bg-surface" data-testid="settings-tabs">
@@ -169,7 +169,7 @@ export default function SettingsPage() {
 
         <TabsContent value="team" className="mt-4"><TeamPanel /></TabsContent>
 
-        <TabsContent value="payments" className="mt-4">{me?.user.role === "staff" ? <Panel testId="get-paid-restricted"><p className="text-sm text-neutral-400">Payment details are managed by owners, admins and accountants.</p></Panel> : <GetPaidSettings />}</TabsContent>
+        <TabsContent value="payments" className="mt-4">{me?.user.role === "staff" ? <Panel testId="get-paid-restricted"><p className="text-sm text-neutral-600">Payment details are managed by owners, admins and accountants.</p></Panel> : <GetPaidSettings />}</TabsContent>
 
         <TabsContent value="billing" className="mt-4"><BillingPanel /></TabsContent>
 
@@ -185,14 +185,14 @@ export default function SettingsPage() {
               { icon: BellRing, live: true, title: "Sign-in alerts", text: "A sign-in from a device we haven't seen before, or a new passkey on your account, sends you an email at once, with a button to lock everyone else out. You stay signed in for 7 days; a new password signs out every device." },
             ].map((x) => (
               <Panel key={x.title} testId={`security-${x.title.toLowerCase().replace(/\W+/g, "-")}`}>
-                <x.icon className="size-5 text-mint-300" />
-                <h3 className="mt-3 text-base font-semibold text-neutral-100">{x.title}</h3>
-                <p className="mt-1 text-sm text-neutral-400">{x.text}</p>
-                <div className="mt-4">{x.live ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300" data-testid={`security-live-${x.title.toLowerCase().replace(/\W+/g, "-")}`}><Check className="size-3" /> Live</span> : <span className="rounded-full border border-neutral-700 px-2 py-0.5 font-mono text-[10.5px] text-neutral-400">Planned</span>}</div>
+                <x.icon className="size-5 text-brand-700" />
+                <h3 className="mt-3 text-base font-semibold text-neutral-900">{x.title}</h3>
+                <p className="mt-1 text-sm text-neutral-600">{x.text}</p>
+                <div className="mt-4">{x.live ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 tabular-nums text-xs text-emerald-700" data-testid={`security-live-${x.title.toLowerCase().replace(/\W+/g, "-")}`}><Check className="size-3" /> Live</span> : <span className="rounded-full border border-neutral-300 px-2 py-0.5 tabular-nums text-xs text-neutral-600">Planned</span>}</div>
               </Panel>
             ))}
           </div>
-          {(me?.user.role === 'owner' || me?.user.role === 'admin') ? <ActivityLog /> : <p className="mt-4 text-sm text-neutral-400" data-testid="security-activity-restricted">Organization security activity is visible to Owners and Admins only.</p>}
+          {(me?.user.role === 'owner' || me?.user.role === 'admin') ? <ActivityLog /> : <p className="mt-4 text-sm text-neutral-600" data-testid="security-activity-restricted">Organization security activity is visible to Owners and Admins only.</p>}
         </TabsContent>
 
         <TabsContent value="data" className="mt-4"><PrivacyPanel /></TabsContent>

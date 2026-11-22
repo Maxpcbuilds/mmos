@@ -80,13 +80,13 @@ function SidePanel({ mode }: { mode: "login" | "register" }) {
   const { t } = useT();
   const copy = authCopy[mode];
   return (
-    <div className="relative hidden overflow-hidden border-r border-neutral-800 bg-sidebar lg:flex lg:flex-col lg:justify-between lg:p-12">
+    <div className="relative hidden overflow-hidden border-r border-neutral-200 bg-sidebar lg:flex lg:flex-col lg:justify-between lg:p-12">
       <div className="grid-bg absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_80%_70%_at_30%_30%,black,transparent)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_20%_10%,rgba(61,219,170,0.12),transparent_60%),radial-gradient(ellipse_60%_50%_at_90%_90%,rgba(45,212,191,0.12),transparent_60%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_20%_10%,rgba(12,150,156,0.06),transparent_60%),radial-gradient(ellipse_60%_50%_at_90%_90%,rgba(12,150,156,0.048),transparent_60%)]" />
       <div className="relative"><Logo /></div>
       <div className="relative">
         <p className="eyebrow mb-4">{t(copy.eyebrow)}</p>
-        <h2 className="max-w-md text-4xl font-semibold leading-tight tracking-tight text-white">
+        <h2 className="max-w-md text-4xl font-semibold leading-tight tracking-tight text-neutral-900">
           {t(copy.heading)}
         </h2>
         <div className="mt-8 flex flex-col gap-3">
@@ -100,14 +100,14 @@ function SidePanel({ mode }: { mode: "login" | "register" }) {
             >
               <AgentIcon agent={a.key} />
               <div>
-                <p className="text-sm font-medium text-neutral-100">AI {t(a.name)}</p>
+                <p className="text-sm font-medium text-neutral-900">AI {t(a.name)}</p>
                 <p className="text-xs text-neutral-500">{a.skills.map((skill) => t(skill)).join(" · ")}</p>
               </div>
             </motion.div>
           ))}
         </div>
       </div>
-      <p className="relative flex items-center gap-2 text-xs text-neutral-500"><ShieldCheck className="size-4 text-emerald-300" /> {t("Passwords are hashed on the server. Each business only ever sees its own data.")}</p>
+      <p className="relative flex items-center gap-2 text-xs text-neutral-500"><ShieldCheck className="size-4 text-emerald-700" /> {t("Passwords are hashed on the server. Each business only ever sees its own data.")}</p>
     </div>
   );
 }
@@ -187,19 +187,19 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
           <StepProgress step={step} total={2} label={stepLabel} className="hidden md:flex" />
           <div className="flex items-center gap-3">
             <LanguageMenu />
-            <Link to="/" data-testid="auth-back-home" className="hidden text-xs text-neutral-400 hover:text-neutral-200 sm:inline">{t("Back to home")}</Link>
+            <Link to="/" data-testid="auth-back-home" className="hidden text-xs text-neutral-600 hover:text-neutral-800 sm:inline">{t("Back to home")}</Link>
           </div>
         </header>
         <main className="page-enter mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-4 sm:px-8 lg:grid-cols-[1.12fr_0.88fr] lg:gap-14 lg:pt-10">
           <div className="min-w-0">
             <StepProgress step={step} total={2} label={stepLabel} className="mb-6 md:hidden" />
-            <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl" data-testid="auth-title">{step === 1 ? t("Set up your business") : t("Create your login")}</h1>
-            <p className="mt-2 text-sm text-neutral-400">
+            <h1 className="text-3xl font-semibold tracking-tight text-neutral-900 sm:text-4xl" data-testid="auth-title">{step === 1 ? t("Set up your business") : t("Create your login")}</h1>
+            <p className="mt-2 text-sm text-neutral-600">
               {step === 1 ? `${t("Takes under a minute. You can change all of this later in Settings.")} ` : f.business.trim() ? t("You'll sign in with this to manage {business}.", { business: f.business.trim() }) : t("You'll sign in with this to manage your business.")}
-              {step === 1 && <>{t(copy.prompt)} <Link to={`/login${requestedNext ? `?next=${encodeURIComponent(next)}` : ""}`} data-testid="auth-switch-link" className="text-mint-400 hover:text-mint-300">{t(copy.switchLabel)}</Link></>}
+              {step === 1 && <>{t(copy.prompt)} <Link to={`/login${requestedNext ? `?next=${encodeURIComponent(next)}` : ""}`} data-testid="auth-switch-link" className="text-brand-600 hover:text-brand-700">{t(copy.switchLabel)}</Link></>}
             </p>
             {status?.signups_open === false && (
-              <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2 text-xs text-amber-100" data-testid="signups-paused">{t("New sign-ups are paused for a short while. If a team invited you, you can still create your account with the invited email.")}</p>
+              <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2 text-xs text-amber-900" data-testid="signups-paused">{t("New sign-ups are paused for a short while. If a team invited you, you can still create your account with the invited email.")}</p>
             )}
             <RegisterForm form={f} errors={errors} set={set} onSubmit={onSubmit} pending={auth.isPending} serverError={auth.isError ? errorMessage(auth.error) : null}
               step={step} onBack={() => { setStep(1); setErrors({}); }} catalog={catalog} interestPlan={plan}
@@ -222,22 +222,22 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
           <div className="lg:hidden"><Logo /></div>
           <div className="ml-auto flex items-center gap-3">
             <LanguageMenu />
-            <Link to="/" data-testid="auth-back-home" className="hidden text-xs text-neutral-400 hover:text-neutral-200 sm:inline">{t("Back to home")}</Link>
+            <Link to="/" data-testid="auth-back-home" className="hidden text-xs text-neutral-600 hover:text-neutral-800 sm:inline">{t("Back to home")}</Link>
           </div>
         </div>
         <motion.div initial={pageEnter} animate={pageVisible} transition={pageTransition} className="mx-auto my-auto w-full max-w-md py-10">
           {twoStep ? (
             <>
-              <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="auth-title">{t("Two-step sign-in")}</h1>
-              <p className="mt-2 text-sm text-neutral-400">{t("Open your authenticator app and enter the 6-digit code for MAXIMUMOS.")}</p>
+              <h1 className="text-3xl font-semibold tracking-tight text-neutral-900" data-testid="auth-title">{t("Two-step sign-in")}</h1>
+              <p className="mt-2 text-sm text-neutral-600">{t("Open your authenticator app and enter the 6-digit code for MAXIMUMOS.")}</p>
               <TwoStepLoginForm onSubmit={(body) => verify.mutate(body)} pending={verify.isPending} serverError={verify.isError ? errorMessage(verify.error) : null} onBack={backToPassword} />
             </>
           ) : (
             <>
-              <h1 className="text-3xl font-semibold tracking-tight text-white" data-testid="auth-title">{t(copy.title)}</h1>
-              <p className="mt-2 text-sm text-neutral-400">
+              <h1 className="text-3xl font-semibold tracking-tight text-neutral-900" data-testid="auth-title">{t(copy.title)}</h1>
+              <p className="mt-2 text-sm text-neutral-600">
                 {t(copy.prompt)}{" "}
-                <Link to={`${mode === 'login' ? '/register' : '/login'}${requestedNext ? `?next=${encodeURIComponent(next)}` : ''}`} data-testid="auth-switch-link" className="text-mint-400 hover:text-mint-300">
+                <Link to={`${mode === 'login' ? '/register' : '/login'}${requestedNext ? `?next=${encodeURIComponent(next)}` : ''}`} data-testid="auth-switch-link" className="text-brand-600 hover:text-brand-700">
                   {t(copy.switchLabel)}
                 </Link>
               </p>

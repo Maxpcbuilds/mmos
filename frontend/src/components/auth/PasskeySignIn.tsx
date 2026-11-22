@@ -57,10 +57,10 @@ export function PasskeySignIn({ onSignedIn }: { onSignedIn: (me: MeOut) => void 
 
   return (
     <div className="mt-5 flex flex-col gap-3" data-testid="passkey-sign-in">
-      <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-neutral-500" aria-hidden="true">
-        <span className="h-px flex-1 bg-neutral-800" />
+      <div className="flex items-center gap-3 text-xs text-neutral-500"aria-hidden="true">
+        <span className="h-px flex-1 bg-neutral-200" />
         {t("or")}
-        <span className="h-px flex-1 bg-neutral-800" />
+        <span className="h-px flex-1 bg-neutral-200" />
       </div>
       <Button type="button" variant="outline" className="h-11 gap-2" disabled={busy} onClick={() => void start()} data-testid="passkey-sign-in-button">
         <FingerprintPattern className="size-4" /> {busy ? t("Checking your passkey…") : t("Sign in with a passkey")}

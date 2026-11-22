@@ -229,10 +229,10 @@ export function SalesChart3D({ months, ready = true }: { months: ChartMonth[]; r
           </div>
         </div>
         <div className="sc3-tools">
-          <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5 rounded-full border-neutral-700 bg-canvas/80" onClick={() => setReplays((n) => n + 1)} data-testid="sales-chart-3d-replay">
+          <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5 rounded-full border-neutral-300 bg-canvas/80" onClick={() => setReplays((n) => n + 1)} data-testid="sales-chart-3d-replay">
             <Play className="size-3" /> Replay
           </Button>
-          <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5 rounded-full border-neutral-700 bg-canvas/80" onClick={() => { view.current = { az: AZ, tilt: TILT }; applyView(); }} data-testid="sales-chart-3d-reset">
+          <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5 rounded-full border-neutral-300 bg-canvas/80" onClick={() => { view.current = { az: AZ, tilt: TILT }; applyView(); }} data-testid="sales-chart-3d-reset">
             <RotateCcw className="size-3" /> Reset view
           </Button>
         </div>

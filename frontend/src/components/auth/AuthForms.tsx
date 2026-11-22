@@ -42,7 +42,7 @@ type SetField = (key: keyof AuthFormState) => (value: string | boolean) => void;
 
 export function FormError({ message, testId }: { message: string; testId: string }) {
   return (
-    <div role="alert" className="flex gap-2.5 rounded-xl border border-red-500/40 bg-red-500/[0.08] p-3 text-xs text-red-200" data-testid={testId}>
+    <div role="alert" className="flex gap-2.5 rounded-xl border border-red-500/40 bg-red-500/[0.08] p-3 text-xs text-red-800" data-testid={testId}>
       <AlertCircle className="mt-0.5 size-4 shrink-0" />
       <p>{message}</p>
     </div>
@@ -55,7 +55,7 @@ function PasswordInput({ id, value, onChange, invalid, testId, placeholder, auto
   return (
     <div className="relative">
       <input id={id} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} data-testid={testId} className={cn(inputCls, "pr-10")} placeholder={placeholder} autoComplete={autoComplete} />
-      <button type="button" onClick={() => setShow((visible) => !visible)} data-testid={`${testId}-toggle`} aria-label={t("Toggle password visibility")} className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded text-neutral-500 hover:text-neutral-200">
+      <button type="button" onClick={() => setShow((visible) => !visible)} data-testid={`${testId}-toggle`} aria-label={t("Toggle password visibility")} className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded text-neutral-500 hover:text-neutral-800">
         {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>
     </div>
@@ -64,7 +64,7 @@ function PasswordInput({ id, value, onChange, invalid, testId, placeholder, auto
 
 function SubmitButton({ pending, pendingLabel, label, testId, className }: { pending: boolean; pendingLabel: string; label: string; testId: string; className?: string }) {
   return (
-    <Button type="submit" disabled={pending} data-testid={testId} className={cn("h-11 gap-2 bg-mint-400 text-canvas hover:bg-mint-300", className)}>
+    <Button type="submit" disabled={pending} data-testid={testId} className={cn("h-11 gap-2 bg-brand-600 text-white hover:bg-brand-700", className)}>
       {pending ? pendingLabel : label} <ArrowRight className="size-4" />
     </Button>
   );
@@ -90,7 +90,7 @@ export function LoginForm({ form, errors, set, onSubmit, pending, serverError }:
         <PasswordInput id="password" value={form.password} onChange={(value) => set("password")(value)} invalid={!!errors.password} testId="login-password-input" placeholder={t("Your password")} autoComplete="current-password" />
       </Field>
       <div className="flex justify-end">
-        <Link to="/forgot-password" data-testid="login-forgot-password" className="text-xs text-neutral-400 hover:text-mint-300">{t("Forgot password?")}</Link>
+        <Link to="/forgot-password" data-testid="login-forgot-password" className="text-xs text-neutral-600 hover:text-brand-700">{t("Forgot password?")}</Link>
       </div>
       {serverError && <FormError message={serverError} testId="login-server-error" />}
       <SubmitButton pending={pending} pendingLabel={t("Logging in…")} label={t("Log in")} testId="login-submit-button" />
@@ -119,13 +119,13 @@ export function TwoStepLoginForm({ onSubmit, pending, serverError, onBack }: {
       <Field label={recovery ? t("Recovery code") : t("6-digit code")} htmlFor="two-step-code" error={error}>
         <input id="two-step-code" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }} inputMode={recovery ? "text" : "numeric"}
           autoComplete="one-time-code" maxLength={recovery ? 24 : 8} autoFocus placeholder={recovery ? "abcde-fghjk" : "123 456"} aria-invalid={!!error}
-          className={cn(inputCls, "text-center font-mono text-lg tracking-[0.3em]")} data-testid="two-step-code-input" />
+          className={cn(inputCls, "text-center tabular-nums text-lg tracking-[0.3em]")} data-testid="two-step-code-input" />
       </Field>
       {serverError && <FormError message={serverError} testId="two-step-server-error" />}
       <SubmitButton pending={pending} pendingLabel={t("Checking…")} label={t("Verify and log in")} testId="two-step-submit" />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onClick={onBack} className="text-xs text-neutral-500 hover:text-neutral-300" data-testid="two-step-back">{t("Back")}</button>
-        <button type="button" onClick={() => { setRecovery((v) => !v); setCode(""); setError(""); }} className="text-xs text-neutral-400 hover:text-mint-300" data-testid="two-step-use-recovery">
+        <button type="button" onClick={onBack} className="text-xs text-neutral-500 hover:text-neutral-700" data-testid="two-step-back">{t("Back")}</button>
+        <button type="button" onClick={() => { setRecovery((v) => !v); setCode(""); setError(""); }} className="text-xs text-neutral-600 hover:text-brand-700" data-testid="two-step-use-recovery">
           {recovery ? t("Use my authenticator app instead") : t("Lost your phone? Use a recovery code")}
         </button>
       </div>
@@ -138,11 +138,11 @@ function StrengthMeter({ password }: { password: string }) {
   if (!password) return null;
   const strength = passwordStrength(password);
   const labels = [t("Too weak"), t("Weak"), t("Fair"), t("Good"), t("Strong")];
-  const colors = ["bg-red-400", "bg-red-400", "bg-amber-400", "bg-mint-400", "bg-emerald-400"];
+  const colors = ["bg-red-600", "bg-red-600", "bg-amber-600", "bg-brand-600", "bg-emerald-600"];
   return (
     <div className="flex items-center gap-2" data-testid="password-strength">
       <div className="flex flex-1 gap-1">
-        {[0, 1, 2, 3].map((index) => <span key={index} className={cn("h-1 flex-1 rounded-full transition-colors duration-200", index < strength ? colors[strength] : "bg-neutral-800")} />)}
+        {[0, 1, 2, 3].map((index) => <span key={index} className={cn("h-1 flex-1 rounded-full transition-colors duration-200", index < strength ? colors[strength] : "bg-neutral-200")} />)}
       </div>
       <span data-testid="password-strength-label">{labels[strength]}</span>
     </div>
@@ -168,22 +168,22 @@ export function RegisterForm({ form, errors, set, onSubmit, pending, serverError
           <Question title={t("What kind of business is it?")} error={errors.type}>
             <ChoicePills value={form.type} onChange={(value) => set("type")(value)} options={typeOptions} testId="register-type-select" label={t("Business type")} invalid={!!errors.type} />
           </Question>
-          <div className="rounded-xl border border-mint-500/25 bg-mint-500/[0.06] px-4 py-3" data-testid="register-trial">
-            <p className="flex items-center gap-2 text-sm font-medium text-neutral-100"><Gift className="size-4 text-mint-300" />
+          <div className="rounded-xl border border-brand-500/25 bg-brand-500/[0.06] px-4 py-3" data-testid="register-trial">
+            <p className="flex items-center gap-2 text-sm font-medium text-neutral-900"><Gift className="size-4 text-brand-700" />
               {t("Your {n}-day free trial of {plan} starts today", { n: catalog?.trial_days ?? 14, plan: trial?.name ?? "Starter" })}
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-neutral-400">{t("No card needed. When it ends you move to the Free plan (₹0) unless you choose a paid plan.")}</p>
+            <p className="mt-1 text-xs leading-relaxed text-neutral-600">{t("No card needed. When it ends you move to the Free plan (₹0) unless you choose a paid plan.")}</p>
             {interestPlan?.key === "free" && (
-              <p className="mt-1 text-xs leading-relaxed text-neutral-300" data-testid="registration-interest-note">{t("You picked Free. You get the {plan} trial first, then move to Free on its own.", { plan: trial?.name ?? "Starter" })}</p>
+              <p className="mt-1 text-xs leading-relaxed text-neutral-700" data-testid="registration-interest-note">{t("You picked Free. You get the {plan} trial first, then move to Free on its own.", { plan: trial?.name ?? "Starter" })}</p>
             )}
             {interestPlan && interestPlan.key !== "free" && interestPlan.key !== catalog?.trial_plan && (
-              <p className="mt-1 text-xs leading-relaxed text-neutral-300" data-testid="registration-interest-note">{t("You picked {plan} on the pricing page. Start with the free trial, then switch to {plan} from Settings → Plan & billing.", { plan: interestPlan.name })}</p>
+              <p className="mt-1 text-xs leading-relaxed text-neutral-700" data-testid="registration-interest-note">{t("You picked {plan} on the pricing page. Start with the free trial, then switch to {plan} from Settings → Plan & billing.", { plan: interestPlan.name })}</p>
             )}
           </div>
           <Field label={t("GSTIN (optional)")} htmlFor="gstin" error={errors.gstin} hint={t("Add it to put GST on your invoices. You can add it later in Settings.")}>
-            <input id="gstin" value={form.gstin} onChange={(e) => set("gstin")(e.target.value.toUpperCase())} maxLength={15} aria-invalid={!!errors.gstin} data-testid="register-gstin-input" className={cn(inputCls, "font-mono tracking-wider")} placeholder="29ABCPN1234F1Z5" />
+            <input id="gstin" value={form.gstin} onChange={(e) => set("gstin")(e.target.value.toUpperCase())} maxLength={15} aria-invalid={!!errors.gstin} data-testid="register-gstin-input" className={cn(inputCls, "tabular-nums tracking-wider")} placeholder="29ABCPN1234F1Z5" />
           </Field>
-          <SubmitButton pending={false} pendingLabel="" label={t("Continue")} testId="register-next-button" className="h-12 w-full text-[0.95rem]" />
+          <SubmitButton pending={false} pendingLabel="" label={t("Continue")} testId="register-next-button" className="h-12 w-full text-base" />
         </>
       ) : (
         <>
@@ -202,28 +202,28 @@ export function RegisterForm({ form, errors, set, onSubmit, pending, serverError
             <PasswordInput id="confirm" value={form.confirm} onChange={(value) => set("confirm")(value)} invalid={!!errors.confirm} testId="register-confirm-input" autoComplete="new-password" />
           </Field>
           <div>
-            <label className="flex items-start gap-2.5 text-xs text-neutral-400">
+            <label className="flex items-start gap-2.5 text-xs text-neutral-600">
               <Checkbox checked={form.terms} onCheckedChange={(value) => set("terms")(value === true)} data-testid="register-terms-checkbox" className="mt-0.5" />
               {/* The Terms and Privacy Policy themselves stay in English (the legal text that applies). */}
               <span>
                 {tx("I agree to the {terms} and {privacy}, and I am 18 or older.", {
-                  terms: <a href="/terms" target="_blank" rel="noopener" className="text-mint-300 underline-offset-2 hover:underline" data-testid="register-terms-link">{t("Terms of Service")}</a>,
-                  privacy: <a href="/privacy" target="_blank" rel="noopener" className="text-mint-300 underline-offset-2 hover:underline" data-testid="register-privacy-link">{t("Privacy Policy")}</a>,
+                  terms: <a href="/terms" target="_blank" rel="noopener" className="text-brand-700 underline-offset-2 hover:underline" data-testid="register-terms-link">{t("Terms of Service")}</a>,
+                  privacy: <a href="/privacy" target="_blank" rel="noopener" className="text-brand-700 underline-offset-2 hover:underline" data-testid="register-privacy-link">{t("Privacy Policy")}</a>,
                 })}
               </span>
             </label>
-            {errors.terms && <p className="mt-1 text-xs text-red-300" data-testid="terms-error">{errors.terms}</p>}
+            {errors.terms && <p className="mt-1 text-xs text-red-700" data-testid="terms-error">{errors.terms}</p>}
           </div>
           {botCheck && (
             <div>
               {botCheck}
-              {errors.captcha && <p className="mt-1 text-xs text-red-300" data-testid="captcha-error">{errors.captcha}</p>}
+              {errors.captcha && <p className="mt-1 text-xs text-red-700" data-testid="captcha-error">{errors.captcha}</p>}
             </div>
           )}
           {serverError && <FormError message={serverError} testId="register-server-error" />}
           <div className="flex flex-col-reverse gap-3 sm:flex-row">
             <Button type="button" variant="outline" onClick={onBack} className="h-12 gap-1.5 sm:w-32" data-testid="register-back-button"><ArrowLeft className="size-4" /> {t("Back")}</Button>
-            <SubmitButton pending={pending} pendingLabel={t("Creating account…")} label={t("Create account")} testId="register-submit-button" className="h-12 flex-1 text-[0.95rem]" />
+            <SubmitButton pending={pending} pendingLabel={t("Creating account…")} label={t("Create account")} testId="register-submit-button" className="h-12 flex-1 text-base" />
           </div>
         </>
       )}
@@ -243,11 +243,11 @@ export function SignupSummary({ form, catalog }: { form: AuthFormState; catalog:
   return (
     <SummaryCard
       testId="signup-summary"
-      eyebrow={<span className="inline-flex rounded-full bg-mint-600/10 px-2.5 py-1 text-[11px] font-semibold text-mint-800">{trialBadge(t, plan.trial_days)}</span>}
+      eyebrow={<span className="inline-flex rounded-full bg-brand-400/10 px-2.5 py-1 text-xs font-semibold text-brand-200">{trialBadge(t, plan.trial_days)}</span>}
       title="MAXIMUMOS"
       accent={t("{plan} trial", { plan: plan.name })}
     >
-      <p className="mt-1 text-sm text-neutral-600">{t(plan.tagline)}</p>
+      <p className="mt-1 text-sm text-neutral-400">{t(plan.tagline)}</p>
       <SummaryList items={plan.included.slice(0, 5).map((item) => t(item))} testId="signup-summary-included" />
       <SummaryChips label={t("Your setup")} chips={[form.business.trim() || t("Your business"), type ? t(type) : t("Business type"), form.gstin.trim() ? t("GST invoices") : t("No GSTIN yet")]} />
       <SummaryRows rows={[

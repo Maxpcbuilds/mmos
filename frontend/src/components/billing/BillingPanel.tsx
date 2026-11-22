@@ -18,8 +18,8 @@ import { cn } from "@/lib/utils";
 import { msg, useT } from "@/lib/i18n";
 
 const PHASE_TONE: Record<SubscriptionOut["phase"], string> = {
-  free: "bg-neutral-500/15 text-neutral-300", trial: "bg-teal-500/20 text-teal-200", trial_converting: "bg-amber-500/15 text-amber-200",
-  activating: "bg-mint-500/15 text-mint-200", active: "bg-emerald-500/15 text-emerald-200", past_due: "bg-red-500/15 text-red-200", cancelled: "bg-amber-500/15 text-amber-200", complimentary: "bg-emerald-500/15 text-emerald-200",
+  free: "bg-neutral-500/15 text-neutral-700", trial: "bg-teal-500/20 text-teal-800", trial_converting: "bg-amber-500/15 text-amber-800",
+  activating: "bg-brand-500/15 text-brand-800", active: "bg-emerald-500/15 text-emerald-800", past_due: "bg-red-500/15 text-red-800", cancelled: "bg-amber-500/15 text-amber-800", complimentary: "bg-emerald-500/15 text-emerald-800",
 };
 const EVENT_LABEL: Record<string, string> = {
   "trial.started": msg("Free trial started"), "autopay.checkout_started": msg("Autopay setup opened"), "autopay.authorized": msg("Autopay authorised"),
@@ -34,13 +34,13 @@ function SimulatedCheckout({ checkout, onDone }: { checkout: CheckoutOut | null;
     <Dialog open={!!checkout} onOpenChange={(open) => !open && onDone(null)}>
       <DialogContent className="border-amber-500/40 bg-sunken" data-testid="simulated-checkout">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-neutral-50"><FlaskConical className="size-4 text-amber-300" /> Simulated autopay (local preview)</DialogTitle>
+          <DialogTitle className="flex items-center gap-2 text-neutral-950"><FlaskConical className="size-4 text-amber-700" /> Simulated autopay (local preview)</DialogTitle>
           <DialogDescription>No real payment provider is connected here. In production this step is Razorpay's secure window for UPI Autopay, cards or e-mandate.</DialogDescription>
         </DialogHeader>
-        {checkout && <p className="rounded-lg border border-neutral-800 p-3 text-sm text-neutral-300">{checkout.description}</p>}
+        {checkout && <p className="rounded-lg border border-neutral-200 p-3 text-sm text-neutral-700">{checkout.description}</p>}
         <DialogFooter className="bg-transparent">
           <Button variant="outline" onClick={() => onDone(null)} data-testid="simulated-checkout-cancel">Close</Button>
-          <Button className="bg-amber-400 text-canvas hover:bg-amber-300" data-testid="simulated-checkout-authorise"
+          <Button className="bg-amber-600 text-white hover:bg-amber-700" data-testid="simulated-checkout-authorise"
             onClick={() => checkout && onDone({ razorpay_payment_id: "pay_simulated", razorpay_subscription_id: checkout.subscription_id, razorpay_signature: "simulated" })}>
             Authorise (simulated)
           </Button>
@@ -65,7 +65,7 @@ function SwitchNotice({ sub, onCancelSwitch, busy, planName }: { sub: Subscripti
           ? t("{plan} starts on {date}. You keep {current} until then.", { plan: name, date: formatDate(sw.starts_at), current: sub.plan_name })
           : t("{plan} starts on your next billing date. You keep {current} until then.", { plan: name, current: sub.plan_name });
   return (
-    <div className={cn("mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm", sw.status === "failed" ? "border-red-500/30 bg-red-500/[0.05] text-red-100" : "border-mint-500/30 bg-mint-500/[0.05] text-mint-100")} data-testid="billing-switch">
+    <div className={cn("mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm", sw.status === "failed" ? "border-red-500/30 bg-red-500/[0.05] text-red-900" : "border-brand-500/30 bg-brand-500/[0.05] text-brand-900")} data-testid="billing-switch">
       <span className="flex items-center gap-2">{sw.status === "authorized" && sw.kind === "upgrade" ? <Loader2 className="size-4 animate-spin" /> : <CalendarClock className="size-4" />} {text}</span>
       {sub.can_manage && (
         <Button variant="outline" size="sm" disabled={busy} onClick={onCancelSwitch} data-testid="billing-switch-cancel">{sw.status === "failed" ? t("Dismiss") : t("Cancel change")}</Button>
@@ -91,50 +91,50 @@ function StatusCard({ sub, trialPlan, onTrial, onAutopay, onCancel, onCancelSwit
   return (
     <Panel testId="billing-status" className={cn(sub.phase === "trial" && "border-teal-500/30 bg-gradient-to-br from-teal-500/[0.06] to-surface")}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-base font-semibold text-neutral-100" data-testid="billing-current-plan">{t("{plan} plan", { plan: sub.plan_name })}</h3>
-        <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", PHASE_TONE[sub.phase])} data-testid="billing-phase">{t(PHASE_LABEL[sub.phase])}</span>
-        {autopayOn && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-200" data-testid="billing-autopay-on"><BadgeCheck className="size-3" /> {t("Autopay on")}</span>}
+        <h3 className="text-base font-semibold text-neutral-900" data-testid="billing-current-plan">{t("{plan} plan", { plan: sub.plan_name })}</h3>
+        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", PHASE_TONE[sub.phase])} data-testid="billing-phase">{t(PHASE_LABEL[sub.phase])}</span>
+        {autopayOn && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-800" data-testid="billing-autopay-on"><BadgeCheck className="size-3" /> {t("Autopay on")}</span>}
       </div>
 
-      <div className="mt-3 text-sm text-neutral-300" data-testid="billing-status-body">
+      <div className="mt-3 text-sm text-neutral-700" data-testid="billing-status-body">
         {sub.phase === "free" && sub.can_start_trial && trialPlan && (
-          <p>{tx("Try {plan} free for {n} days — no card needed. When the trial ends, set up autopay to keep it ({price}/month), or do nothing and you'll simply stay on Free.", { plan: <b className="text-white">{trialPlan.name}</b>, n: trialPlan.trial_days, price: trialPrice })}</p>
+          <p>{tx("Try {plan} free for {n} days — no card needed. When the trial ends, set up autopay to keep it ({price}/month), or do nothing and you'll simply stay on Free.", { plan: <b className="text-neutral-900">{trialPlan.name}</b>, n: trialPlan.trial_days, price: trialPrice })}</p>
         )}
         {sub.phase === "free" && !sub.can_start_trial && sub.trial_used && sub.trial_ends_at && <p>{t("Your free trial ended on {date}. You're on Free — upgrade any time.", { date: formatDate(sub.trial_ends_at) })}</p>}
-        {sub.phase === "free" && !sub.can_start_trial && !sub.trial_used && sub.trial_blocker && <p className="text-neutral-400">{t(sub.trial_blocker)}</p>}
+        {sub.phase === "free" && !sub.can_start_trial && !sub.trial_used && sub.trial_blocker && <p className="text-neutral-600">{t(sub.trial_blocker)}</p>}
         {sub.phase === "trial" && sub.trial_ends_at && (
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p>{tx(sub.trial_days_left === 1 ? "{n} day left · ends {date}" : "{n} days left · ends {date}", { n: <b className="font-mono text-lg text-white" data-testid="billing-trial-days">{sub.trial_days_left}</b>, date: formatDate(sub.trial_ends_at) })}</p>
+              <p>{tx(sub.trial_days_left === 1 ? "{n} day left · ends {date}" : "{n} days left · ends {date}", { n: <b className="tabular-nums text-lg text-neutral-900" data-testid="billing-trial-days">{sub.trial_days_left}</b>, date: formatDate(sub.trial_ends_at) })}</p>
             </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-800"><div className="h-full rounded-full bg-gradient-to-r from-teal-400 to-mint-400" style={{ width: `${Math.min(100, (usedDays / Math.max(totalDays, 1)) * 100)}%` }} /></div>
-            <p className="mt-3 text-neutral-400" data-testid="billing-trial-next">
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200"><div className="h-full rounded-full bg-gradient-to-r from-teal-600 to-brand-600" style={{ width: `${Math.min(100, (usedDays / Math.max(totalDays, 1)) * 100)}%` }} /></div>
+            <p className="mt-3 text-neutral-600" data-testid="billing-trial-next">
               {autopayOn
-                ? tx("Autopay is on. Your first charge of {amount} happens on {date}. Cancel before then and you won't be charged.", { amount: <b className="text-neutral-100">{sub.next_charge_paise != null ? formatINR(sub.next_charge_paise) : trialPrice}</b>, date: <b className="text-neutral-100">{formatDate(sub.trial_ends_at)}</b> })
+                ? tx("Autopay is on. Your first charge of {amount} happens on {date}. Cancel before then and you won't be charged.", { amount: <b className="text-neutral-900">{sub.next_charge_paise != null ? formatINR(sub.next_charge_paise) : trialPrice}</b>, date: <b className="text-neutral-900">{formatDate(sub.trial_ends_at)}</b> })
                 : t("To keep {plan} after {date}, set up autopay ({price}/month, first charge on {date}). Without it you'll move to Free automatically — nothing is charged.", { plan: sub.plan_name, date: formatDate(sub.trial_ends_at), price: trialPrice })}
             </p>
-            {sub.autopay_status === "failed" && <p className="mt-2 flex items-center gap-1.5 text-xs text-red-300"><AlertTriangle className="size-3.5" /> {t("The last autopay attempt failed. Please set it up again.")}</p>}
+            {sub.autopay_status === "failed" && <p className="mt-2 flex items-center gap-1.5 text-xs text-red-700"><AlertTriangle className="size-3.5" /> {t("The last autopay attempt failed. Please set it up again.")}</p>}
           </>
         )}
         {sub.phase === "trial_converting" && <p>{sub.next_charge_paise ? t("Your trial has ended and we're collecting the first payment of {amount}. Your plan stays on meanwhile.", { amount: formatINR(sub.next_charge_paise) }) : t("Your trial has ended and we're collecting the first payment. Your plan stays on meanwhile.")}</p>}
-        {sub.phase === "activating" && <p className="flex items-center gap-2"><Loader2 className="size-4 animate-spin text-mint-300" /> {t("Autopay authorised — activating your plan. This usually takes a minute.")}</p>}
-        {sub.phase === "active" && <p>{sub.next_charge_at ? <>{tx("Renews on {date} via autopay.", { date: <b className="text-white">{formatDate(sub.next_charge_at)}</b> })} </> : null}{sub.can_change_plan ? t("To change plan, pick one below — upgrades start now with a refund for unused days; downgrades start on your next billing date.") : null}</p>}
-        {sub.phase === "cancelled" && sub.access_until && !sub.switch && <p>{tx("Cancelled. You keep {plan} until {date}, then move to Free. Your data stays safe.", { plan: sub.plan_name, date: <b className="text-white">{formatDate(sub.access_until)}</b> })} {sub.can_change_plan ? t("Changed your mind? Pick a plan below to continue from that date.") : null}</p>}
-        {sub.phase === "complimentary" && sub.comp_until && <p data-testid="billing-comp">{tx(sub.base_phase === "trial" ? "{plan} is complimentary from MAXIMUMOS until {date}. After that you return to {base} (your trial) — nothing is charged for these months." : "{plan} is complimentary from MAXIMUMOS until {date}. After that you return to {base} — nothing is charged for these months.", { plan: sub.plan_name, date: <b className="text-white">{formatDate(sub.comp_until)}</b>, base: planName(sub.base_plan ?? "free") })}</p>}
+        {sub.phase === "activating" && <p className="flex items-center gap-2"><Loader2 className="size-4 animate-spin text-brand-700" /> {t("Autopay authorised — activating your plan. This usually takes a minute.")}</p>}
+        {sub.phase === "active" && <p>{sub.next_charge_at ? <>{tx("Renews on {date} via autopay.", { date: <b className="text-neutral-900">{formatDate(sub.next_charge_at)}</b> })} </> : null}{sub.can_change_plan ? t("To change plan, pick one below — upgrades start now with a refund for unused days; downgrades start on your next billing date.") : null}</p>}
+        {sub.phase === "cancelled" && sub.access_until && !sub.switch && <p>{tx("Cancelled. You keep {plan} until {date}, then move to Free. Your data stays safe.", { plan: sub.plan_name, date: <b className="text-neutral-900">{formatDate(sub.access_until)}</b> })} {sub.can_change_plan ? t("Changed your mind? Pick a plan below to continue from that date.") : null}</p>}
+        {sub.phase === "complimentary" && sub.comp_until && <p data-testid="billing-comp">{tx(sub.base_phase === "trial" ? "{plan} is complimentary from MAXIMUMOS until {date}. After that you return to {base} (your trial) — nothing is charged for these months." : "{plan} is complimentary from MAXIMUMOS until {date}. After that you return to {base} — nothing is charged for these months.", { plan: sub.plan_name, date: <b className="text-neutral-900">{formatDate(sub.comp_until)}</b>, base: planName(sub.base_plan ?? "free") })}</p>}
         <SwitchNotice sub={sub} onCancelSwitch={onCancelSwitch} busy={busy} planName={planName} />
-        {sub.phase === "past_due" && sub.access_until && <p className="text-red-200">{t("A payment failed. Your bank or card will be retried; {plan} stays on until {date}.", { plan: sub.plan_name, date: formatDate(sub.access_until) })}</p>}
+        {sub.phase === "past_due" && sub.access_until && <p className="text-red-800">{t("A payment failed. Your bank or card will be retried; {plan} stays on until {date}.", { plan: sub.plan_name, date: formatDate(sub.access_until) })}</p>}
       </div>
 
       {sub.can_manage ? (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {sub.phase === "free" && sub.can_start_trial && trialPlan && (
-            <Button onClick={onTrial} disabled={busy} className="gap-1.5 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="billing-start-trial"><Sparkles className="size-4" /> {t("Start {n}-day free trial", { n: trialPlan.trial_days })}</Button>
+            <Button onClick={onTrial} disabled={busy} className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid="billing-start-trial"><Sparkles className="size-4" /> {t("Start {n}-day free trial", { n: trialPlan.trial_days })}</Button>
           )}
           {sub.phase === "trial" && !autopayOn && trialPlan && (
-            <Button onClick={() => onAutopay(trialPlan.key as PaidPlanKey)} disabled={busy || !canPayTrialPlan} className="gap-1.5 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="billing-setup-autopay"><CreditCard className="size-4" /> {t("Set up autopay")}</Button>
+            <Button onClick={() => onAutopay(trialPlan.key as PaidPlanKey)} disabled={busy || !canPayTrialPlan} className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid="billing-setup-autopay"><CreditCard className="size-4" /> {t("Set up autopay")}</Button>
           )}
           {cancellable && (confirmCancel ? (
-            <span className="flex flex-wrap items-center gap-2 text-xs text-neutral-300" data-testid="billing-cancel-confirm">
+            <span className="flex flex-wrap items-center gap-2 text-xs text-neutral-700" data-testid="billing-cancel-confirm">
               {sub.phase === "active" || sub.phase === "past_due"
                 ? sub.access_until ? t("Cancel? You keep {plan} until {date}.", { plan: sub.plan_name, date: formatDate(sub.access_until) }) : t("Cancel? You keep {plan} until the period ends.", { plan: sub.plan_name })
                 : t("Turn off autopay? Your trial continues; you'll move to Free when it ends.")}
@@ -220,11 +220,11 @@ export function BillingPanel() {
       {sub.can_manage && sub.history.length > 0 && (
         <Panel testId="billing-history">
           <PanelTitle title={t("Billing activity")} sub={t("Most recent first")} />
-          <ul className="divide-y divide-neutral-800/80 text-sm">
+          <ul className="divide-y divide-neutral-200/80 text-sm">
             {sub.history.map((h) => (
               <li key={`${h.at}-${h.event}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span className="text-neutral-200">{EVENT_LABEL[h.event] ? t(EVENT_LABEL[h.event]) : h.event}{h.detail ? <span className="text-neutral-500"> · {h.detail}</span> : null}</span>
-                <span className="font-mono text-[11px] text-neutral-500">{formatDate(h.at)}</span>
+                <span className="text-neutral-800">{EVENT_LABEL[h.event] ? t(EVENT_LABEL[h.event]) : h.event}{h.detail ? <span className="text-neutral-500"> · {h.detail}</span> : null}</span>
+                <span className="tabular-nums text-xs text-neutral-500">{formatDate(h.at)}</span>
               </li>
             ))}
           </ul>

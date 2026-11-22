@@ -288,21 +288,21 @@ export function IntroFilm() {
   const playing = status === "playing";
 
   return (
-    <section id="about" className="border-t border-neutral-800/70 py-20 lg:py-28" data-testid="landing-tour">
+    <section id="about" className="border-t border-neutral-200/70 py-20 lg:py-28" data-testid="landing-tour">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
             <p className="eyebrow mb-3">About MAXIMUMOS</p>
-            <h2 className="text-3xl font-semibold tracking-tight text-neutral-50 sm:text-4xl">A day on Market Street</h2>
-            <p className="mt-4 text-neutral-400">Walk down a market street at dusk and see what MAXIMUMOS does for each shop on it: leads, GST invoices, UPI payments, reminders, cash, sales, the AI assistant, reports, your team and your phone.</p>
+            <h2 className="text-3xl font-semibold tracking-tight text-neutral-950 sm:text-4xl">A day on Market Street</h2>
+            <p className="mt-4 text-neutral-600">Walk down a market street at dusk and see what MAXIMUMOS does for each shop on it: leads, GST invoices, UPI payments, reminders, cash, sales, the AI assistant, reports, your team and your phone.</p>
           </div>
-          <p className="font-mono text-xs text-neutral-500">{filmClock(FILM_LENGTH)} · {chapters.length} chapters · silent, with captions</p>
+          <p className="tabular-nums text-xs text-neutral-500">{filmClock(FILM_LENGTH)} · {chapters.length} chapters · silent, with captions</p>
         </div>
 
         <div className="mt-10 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div
             ref={stageRef}
-            className="mxf-stage overflow-hidden rounded-2xl border border-white/[0.07] bg-[#050606] outline-none focus-visible:ring-2 focus-visible:ring-mint-400/70"
+            className="mxf-stage overflow-hidden rounded-2xl border border-neutral-900/[0.07] bg-[#050606] outline-none focus-visible:ring-2 focus-visible:ring-brand-600/70"
             tabIndex={0}
             role="region"
             aria-label="About MAXIMUMOS, a short video. It plays by itself when it comes into view. Space plays or pauses, arrow keys skip five seconds."
@@ -322,39 +322,39 @@ export function IntroFilm() {
               <div ref={overlayRef} className="mxf-overlay" aria-hidden="true" />
 
               {status === "loading" && (
-                <p className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-canvas/75 px-3 py-1.5 text-xs text-neutral-300" role="status" data-testid="tour-loading">
-                  <Loader2 className="size-3.5 animate-spin text-mint-300" /> Loading the video…
+                <p className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-canvas/75 px-3 py-1.5 text-xs text-neutral-700" role="status" data-testid="tour-loading">
+                  <Loader2 className="size-3.5 animate-spin text-brand-700" /> Loading the video…
                 </p>
               )}
               {status === "error" && (
                 <div className="absolute inset-0 grid place-items-center bg-black/30 p-6 text-center">
-                  <div className="max-w-md rounded-2xl bg-canvas/90 p-5 text-sm text-neutral-200" role="alert" data-testid="tour-error">
+                  <div className="max-w-md rounded-2xl bg-canvas/90 p-5 text-sm text-neutral-800" role="alert" data-testid="tour-error">
                     <p>{message}</p>
                     <button type="button" onClick={() => void play()} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-4")}>Try again</button>
                   </div>
                 </div>
               )}
               {status === "poster" && message && (
-                <p className="absolute inset-x-0 bottom-4 mx-auto w-fit max-w-[90%] rounded-full bg-canvas/80 px-4 py-2 text-xs text-neutral-300" role="status">{message}</p>
+                <p className="absolute inset-x-0 bottom-4 mx-auto w-fit max-w-[90%] rounded-full bg-canvas/80 px-4 py-2 text-xs text-neutral-700" role="status">{message}</p>
               )}
 
               {(showEnd || status === "ended") && (
                 <div className="absolute inset-x-0 bottom-[7%] z-10 flex flex-wrap justify-center gap-3 px-4" data-testid="tour-end-actions">
-                  <Link to="/register" className={cn(buttonVariants({ size: "lg" }), "h-11 bg-mint-400 px-6 text-canvas hover:bg-mint-300")} data-testid="tour-start-free">Start free</Link>
-                  <button type="button" onClick={() => void seekTo(0, true)} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 gap-2 border-neutral-600 bg-canvas/70 px-5")} data-testid="tour-replay">
+                  <Link to="/register" className={cn(buttonVariants({ size: "lg" }), "h-11 bg-brand-600 px-6 text-white hover:bg-brand-700")} data-testid="tour-start-free">Start free</Link>
+                  <button type="button" onClick={() => void seekTo(0, true)} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 gap-2 border-neutral-400 bg-canvas/70 px-5")} data-testid="tour-replay">
                     <RotateCcw className="size-4" /> Watch again
                   </button>
                 </div>
               )}
             </div>
 
-            <div className="flex items-center gap-3 border-t border-white/[0.06] bg-canvas px-3 py-2.5 sm:gap-4 sm:px-4">
+            <div className="flex items-center gap-3 border-t border-neutral-900/[0.06] bg-canvas px-3 py-2.5 sm:gap-4 sm:px-4">
               <button
                 type="button"
                 onClick={toggle}
                 aria-label={playing ? "Pause" : "Play"}
                 data-testid="tour-play"
-                className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-200 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-300"
+                className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-800 transition-colors hover:bg-neutral-900/[0.08] hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               >
                 {playing ? <Pause className="size-[18px] fill-current" /> : <Play className="size-[18px] fill-current" />}
               </button>
@@ -373,18 +373,18 @@ export function IntroFilm() {
                 onPointerCancel={onSliderUp}
                 onKeyDown={onSliderKey}
                 data-testid="tour-progress"
-                className="group flex h-8 min-w-0 flex-1 cursor-pointer touch-none items-center gap-[3px] rounded outline-none focus-visible:ring-2 focus-visible:ring-mint-400/70"
+                className="group flex h-8 min-w-0 flex-1 cursor-pointer touch-none items-center gap-[3px] rounded outline-none focus-visible:ring-2 focus-visible:ring-brand-600/70"
               >
                 {chapters.map((c, i) => (
-                  <span key={c.id} ref={(el) => { segmentRefs.current[i] = el; }} style={{ flexGrow: c.len }} className="relative h-1.5 basis-0 overflow-hidden rounded-full bg-white/[0.12] transition-[height] group-hover:h-2" title={`${filmClock(c.at)} ${c.label}`}>
-                    <span ref={(el) => { fillRefs.current[i] = el; }} className="absolute inset-0 origin-left scale-x-0 rounded-full bg-mint-400" />
+                  <span key={c.id} ref={(el) => { segmentRefs.current[i] = el; }} style={{ flexGrow: c.len }} className="relative h-1.5 basis-0 overflow-hidden rounded-full bg-neutral-900/[0.12] transition-[height] group-hover:h-2" title={`${filmClock(c.at)} ${c.label}`}>
+                    <span ref={(el) => { fillRefs.current[i] = el; }} className="absolute inset-0 origin-left scale-x-0 rounded-full bg-brand-600" />
                   </span>
                 ))}
               </div>
-              <span ref={timeRef} className="shrink-0 font-mono text-xs tabular-nums text-neutral-400" data-testid="tour-time">0:00 / {filmClock(FILM_LENGTH)}</span>
-              <span className="hidden max-w-[11rem] shrink-0 truncate text-xs text-neutral-300 md:block" data-testid="tour-chapter-now">{chapters[active].label}</span>
+              <span ref={timeRef} className="shrink-0 tabular-nums text-xs tabular-nums text-neutral-600" data-testid="tour-time">0:00 / {filmClock(FILM_LENGTH)}</span>
+              <span className="hidden max-w-[11rem] shrink-0 truncate text-xs text-neutral-700 md:block" data-testid="tour-chapter-now">{chapters[active].label}</span>
               {canFullscreen && (
-                <button type="button" onClick={toggleFullscreen} aria-label={fullscreen ? "Exit full screen" : "Full screen"} className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-300 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-mint-300" data-testid="tour-fullscreen">
+                <button type="button" onClick={toggleFullscreen} aria-label={fullscreen ? "Exit full screen" : "Full screen"} className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-700 transition-colors hover:bg-neutral-900/[0.06] hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-brand-700" data-testid="tour-fullscreen">
                   {fullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
                 </button>
               )}
@@ -392,8 +392,8 @@ export function IntroFilm() {
           </div>
 
           <div className="relative min-h-0">
-            <div className="flex h-full max-h-[28rem] flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-surface lg:absolute lg:inset-0 lg:max-h-none">
-              <p className="border-b border-white/[0.06] px-4 py-3 text-sm font-medium text-neutral-200">Chapters</p>
+            <div className="flex h-full max-h-[28rem] flex-col overflow-hidden rounded-2xl border border-neutral-900/[0.07] bg-surface lg:absolute lg:inset-0 lg:max-h-none">
+              <p className="border-b border-neutral-900/[0.06] px-4 py-3 text-sm font-medium text-neutral-800">Chapters</p>
               <ol ref={listRef} className="relative flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-2" data-testid="tour-chapters">
                 {chapters.map((c, i) => {
                   const current = started && i === active;
@@ -405,12 +405,12 @@ export function IntroFilm() {
                         onPointerEnter={prefetchEngine}
                         aria-current={current ? "true" : undefined}
                         data-testid={`tour-chapter-${c.id}`}
-                        className={cn("grid w-full grid-cols-[3rem_minmax(0,1fr)] gap-x-2 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-mint-300", current && "bg-raised")}
+                        className={cn("grid w-full grid-cols-[3rem_minmax(0,1fr)] gap-x-2 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-brand-700", current && "bg-raised")}
                       >
-                        <span className={cn("pt-px font-mono text-xs tabular-nums", current ? "text-mint-300" : "text-neutral-500")}>{filmClock(c.at)}</span>
+                        <span className={cn("pt-px tabular-nums text-xs tabular-nums", current ? "text-brand-700" : "text-neutral-500")}>{filmClock(c.at)}</span>
                         <span className="min-w-0">
-                          <span className="block text-sm font-medium text-neutral-100">{c.label}</span>
-                          <span className="block text-[13px] leading-snug text-neutral-400">{c.title}</span>
+                          <span className="block text-sm font-medium text-neutral-900">{c.label}</span>
+                          <span className="block text-sm leading-snug text-neutral-600">{c.title}</span>
                         </span>
                       </button>
                     </li>

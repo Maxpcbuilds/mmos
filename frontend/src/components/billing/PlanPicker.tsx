@@ -99,22 +99,22 @@ export function PlanPicker({ catalog, sub, busy, onStartTrial, onAutopay, onChan
       <PanelTitle title={t("Choose your plan")} sub={catalog.gst_rate_pct > 0
         ? t("Prices are per month; {rate}% GST is added at checkout. Your data stays exactly as it is when you change plan.", { rate: catalog.gst_rate_pct })
         : t("Prices are per month, and the price you see is what you pay. Your data stays exactly as it is when you change plan.")} />
-      <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="min-w-0">
           <ChoicePills value={selected} onChange={setSelected} options={options} testId="plan-picker" label={t("Plan")} />
           <PlanCard3D plan={plan} catalog={catalog} sub={sub} className="mt-5" />
-          <p className="mt-5 text-sm text-neutral-400">{t(plan.tagline)}</p>
+          <p className="mt-5 text-sm text-neutral-600">{t(plan.tagline)}</p>
           <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid={`plan-limits-${plan.key}`}>
             {LIMITS.map(({ key, label, icon: Icon, monthly }) => (
-              <div key={key} className="rounded-xl border border-neutral-800 bg-sunken px-3 py-2.5">
-                <dt className="flex items-center gap-1.5 text-[11px] text-neutral-500"><Icon className="size-3.5" />{t(label)}</dt>
-                <dd className="mt-1 font-mono text-sm text-neutral-100">{limitText(t, plan.limits[key], monthly)}</dd>
+              <div key={key} className="rounded-xl border border-neutral-200 bg-sunken px-3 py-2.5">
+                <dt className="flex items-center gap-1.5 text-xs text-neutral-500"><Icon className="size-3.5" />{t(label)}</dt>
+                <dd className="mt-1 tabular-nums text-sm text-neutral-900">{limitText(t, plan.limits[key], monthly)}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-6 text-[11px] font-medium uppercase tracking-wider text-neutral-500">{t("Everything in {plan}", { plan: plan.name })}</p>
-          <ul className="mt-2 grid gap-x-6 gap-y-1.5 text-sm text-neutral-300 sm:grid-cols-2" data-testid={`plan-included-${plan.key}`}>
-            {plan.included.map((f) => <li key={f} className="flex gap-2"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-mint-400" />{t(f)}</li>)}
+          <p className="mt-6 text-xs font-medium text-neutral-500">{t("Everything in {plan}", { plan: plan.name })}</p>
+          <ul className="mt-2 grid gap-x-6 gap-y-1.5 text-sm text-neutral-700 sm:grid-cols-2" data-testid={`plan-included-${plan.key}`}>
+            {plan.included.map((f) => <li key={f} className="flex gap-2"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-600" />{t(f)}</li>)}
           </ul>
           <PlanComparison catalog={catalog} current={sub.plan} />
         </div>
@@ -124,15 +124,15 @@ export function PlanPicker({ catalog, sub, busy, onStartTrial, onAutopay, onChan
             testId="plan-summary"
             eyebrow={
               <div className="flex flex-wrap gap-1.5">
-                {plan.key === sub.plan && sub.phase !== "free" && <span className="rounded-full bg-neutral-200 px-2.5 py-1 text-[11px] font-semibold text-neutral-700">{t("Current plan")}</span>}
-                {plan.popular && <span className="rounded-full bg-mint-600/10 px-2.5 py-1 text-[11px] font-semibold text-mint-800">{t("Most popular")}</span>}
-                {plan.trial_days > 0 && sub.can_start_trial && <span className="rounded-full bg-mint-600/10 px-2.5 py-1 text-[11px] font-semibold text-mint-800">{trialBadge(t, plan.trial_days)}</span>}
+                {plan.key === sub.plan && sub.phase !== "free" && <span className="rounded-full bg-neutral-200 px-2.5 py-1 text-xs font-semibold text-neutral-700">{t("Current plan")}</span>}
+                {plan.popular && <span className="rounded-full bg-brand-600/10 px-2.5 py-1 text-xs font-semibold text-brand-800">{t("Most popular")}</span>}
+                {plan.trial_days > 0 && sub.can_start_trial && <span className="rounded-full bg-brand-600/10 px-2.5 py-1 text-xs font-semibold text-brand-800">{trialBadge(t, plan.trial_days)}</span>}
               </div>
             }
             title="MAXIMUMOS"
             accent={plan.name}
           >
-            <p className="mt-3 text-[11px] font-medium uppercase tracking-wider text-neutral-600">{previous ? t("Everything in {plan}, plus", { plan: previous.name }) : t("Includes")}</p>
+            <p className="mt-3 text-xs font-medium text-neutral-600">{previous ? t("Everything in {plan}, plus", { plan: previous.name }) : t("Includes")}</p>
             <SummaryList items={extras.slice(0, 5).map((f) => t(f))} testId="plan-summary-extras" />
             <SummaryChips label={t("Limits")} chips={LIMITS.map(({ key, chip, unlimited }) => { const value = plan.limits[key]; return value == null ? t(unlimited) : t(chip, { n: value.toLocaleString("en-IN") }); })} />
             {plan.price_inr > 0 ? (
@@ -147,14 +147,14 @@ export function PlanPicker({ catalog, sub, busy, onStartTrial, onAutopay, onChan
               <SummaryTotal label={t("Per month")} value="₹0" testId="plan-summary-total" note={action.note} />
             )}
             {sub.can_manage ? (
-              <Button className="mt-5 h-12 w-full text-[0.95rem] disabled:bg-neutral-300 disabled:text-neutral-600 disabled:opacity-100"
+              <Button className="mt-5 h-12 w-full text-base disabled:bg-neutral-300 disabled:text-neutral-600 disabled:opacity-100"
                 disabled={action.disabled || !action.run} onClick={action.run} data-testid={`billing-cta-${plan.key}`}>
                 {action.label}
               </Button>
             ) : (
               <p className="mt-5 rounded-xl bg-neutral-200/70 p-3 text-xs text-neutral-700" data-testid="billing-owner-only-picker">{t("Only the business owner can change the plan or payment settings.")}</p>
             )}
-            <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-neutral-600"><CalendarClock className="mt-0.5 size-3.5 shrink-0" /> {t("Autopay runs through Razorpay (UPI Autopay, cards or bank e-mandate). You get a notice before every charge and can cancel any time.")}</p>
+            <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-neutral-600"><CalendarClock className="mt-0.5 size-3.5 shrink-0" /> {t("Autopay runs through Razorpay (UPI Autopay, cards or bank e-mandate). You get a notice before every charge and can cancel any time.")}</p>
           </SummaryCard>
         </div>
       </div>

@@ -28,13 +28,13 @@ export default function Bill() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">{bill.tax_invoice ? "Original for recipient" : "MAXIMUMOS subscription"}</p>
             <h1 className="mt-1 text-2xl font-bold" data-testid="bill-title">{bill.title}</h1>
-            <p className="mt-1 font-mono text-sm text-neutral-600" data-testid="bill-number">{bill.number}</p>
+            <p className="mt-1 tabular-nums text-sm text-neutral-600" data-testid="bill-number">{bill.number}</p>
           </div>
           <dl className="grid grid-cols-[auto_auto] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-neutral-500">Date</dt><dd className="font-mono">{formatDate(bill.issue_date)}</dd>
-            {bill.original_number && <><dt className="text-neutral-500">Against</dt><dd className="font-mono">{bill.original_number}</dd></>}
-            {bill.payment_id && <><dt className="text-neutral-500">Payment ref.</dt><dd className="font-mono text-xs">{bill.payment_id}</dd></>}
-            {bill.sac && <><dt className="text-neutral-500">SAC</dt><dd className="font-mono">{bill.sac}</dd></>}
+            <dt className="text-neutral-500">Date</dt><dd className="tabular-nums">{formatDate(bill.issue_date)}</dd>
+            {bill.original_number && <><dt className="text-neutral-500">Against</dt><dd className="tabular-nums">{bill.original_number}</dd></>}
+            {bill.payment_id && <><dt className="text-neutral-500">Payment ref.</dt><dd className="tabular-nums text-xs">{bill.payment_id}</dd></>}
+            {bill.sac && <><dt className="text-neutral-500">SAC</dt><dd className="tabular-nums">{bill.sac}</dd></>}
           </dl>
         </header>
 
@@ -52,14 +52,14 @@ export default function Bill() {
                   <td className="py-3 pr-4">
                     <p className="font-medium">{bill.description}</p>
                   </td>
-                  <td className="py-3 text-right font-mono">{formatINR(bill.taxable_paise)}</td>
+                  <td className="py-3 text-right tabular-nums">{formatINR(bill.taxable_paise)}</td>
                 </tr>
                 {bill.tax_invoice && bill.cgst_paise > 0 && <TaxRow label={`CGST @ ${bill.rate_pct / 2}%`} paise={bill.cgst_paise} />}
                 {bill.tax_invoice && bill.sgst_paise > 0 && <TaxRow label={`SGST @ ${bill.rate_pct / 2}%`} paise={bill.sgst_paise} />}
                 {bill.tax_invoice && bill.igst_paise > 0 && <TaxRow label={`IGST @ ${bill.rate_pct}%`} paise={bill.igst_paise} />}
               </tbody>
               <tfoot>
-                <tr><td className="pt-4 text-right font-semibold">{credit ? "Total refunded" : "Total paid"}</td><td className="pt-4 text-right font-mono text-lg font-bold" data-testid="bill-total">{formatINR(bill.total_paise)}</td></tr>
+                <tr><td className="pt-4 text-right font-semibold">{credit ? "Total refunded" : "Total paid"}</td><td className="pt-4 text-right tabular-nums text-lg font-bold" data-testid="bill-total">{formatINR(bill.total_paise)}</td></tr>
               </tfoot>
             </table>
           </div>
@@ -84,13 +84,13 @@ function Party({ heading, party, name }: { heading: string; party: BillParty; na
       {party.trade_name && party.trade_name !== name && <p className="text-neutral-600">{party.trade_name}</p>}
       {party.address && <p className="text-neutral-600">{party.address}</p>}
       {party.state_name && <p className="text-neutral-600">{party.state_name}{party.state_code ? ` (${party.state_code})` : ""}</p>}
-      {party.gstin && <p className="font-mono text-neutral-700">GSTIN {party.gstin}</p>}
+      {party.gstin && <p className="tabular-nums text-neutral-700">GSTIN {party.gstin}</p>}
     </div>
   );
 }
 
 function TaxRow({ label, paise }: { label: string; paise: number }) {
-  return <tr className="border-b border-neutral-100"><td className="py-2 pr-4 text-neutral-600">{label}</td><td className="py-2 text-right font-mono">{formatINR(paise)}</td></tr>;
+  return <tr className="border-b border-neutral-100"><td className="py-2 pr-4 text-neutral-600">{label}</td><td className="py-2 text-right tabular-nums">{formatINR(paise)}</td></tr>;
 }
 
 function Shell({ children }: { children: ReactNode }) {

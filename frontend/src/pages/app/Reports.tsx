@@ -5,7 +5,7 @@ import { Clock4, FileBarChart, FileSpreadsheet, Landmark, Loader2, Lock, Printer
 import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { PageHeader, Panel, PanelTitle, fadeUp, stagger } from "@/components/common";
+import { PageHeader, Panel, PanelTitle, ReportsTabs, fadeUp, stagger } from "@/components/common";
 import { SimpleSelect } from "@/components/fields";
 import { ReportView } from "@/components/reports/ReportView";
 import { errorMessage, useMe } from "@/lib/auth";
@@ -24,7 +24,7 @@ const REPORTS: ReportDef[] = [
 ];
 const KEYS = REPORTS.map((r) => r.key);
 const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-const inputCls = "h-9 rounded-md border border-neutral-700 bg-sunken px-2.5 text-sm text-neutral-100 [color-scheme:dark]";
+const inputCls = "h-9 rounded-md border border-neutral-300 bg-sunken px-2.5 text-sm text-neutral-900 [color-scheme:dark]";
 
 export default function Reports() {
   const me = useMe().data;
@@ -38,12 +38,13 @@ export default function Reports() {
   if (me?.user.role === "staff") {
     return (
       <div>
-        <PageHeader eyebrow="Reports" title="Report library" />
+        <ReportsTabs />
+        <PageHeader title="Report library" />
         <Panel testId="reports-role-restricted" className="flex items-start gap-3">
-          <Lock className="mt-0.5 size-4 text-neutral-400" />
+          <Lock className="mt-0.5 size-4 text-neutral-600" />
           <div>
-            <p className="text-sm font-medium text-neutral-100">Reports need finance access</p>
-            <p className="mt-1 text-xs text-neutral-400">Your Staff role covers customers and follow-ups. Ask an owner, admin or accountant for these figures.</p>
+            <p className="text-sm font-medium text-neutral-900">Reports need finance access</p>
+            <p className="mt-1 text-xs text-neutral-600">Your Staff role covers customers and follow-ups. Ask an owner, admin or accountant for these figures.</p>
           </div>
         </Panel>
       </div>
@@ -60,7 +61,8 @@ export default function Reports() {
 
   return (
     <div>
-      <PageHeader eyebrow="Reports" title="Report library" description="Live reports from your own invoices, payments and expenses. Download for Excel or print to PDF for your CA." />
+      <ReportsTabs />
+        <PageHeader title="Report library" description="Live reports from your own invoices, payments and expenses. Download for Excel or print to PDF for your CA." />
       <motion.div variants={stagger} initial="hidden" animate="show" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {REPORTS.map((r) => (
           <motion.button
@@ -70,11 +72,11 @@ export default function Reports() {
             onClick={() => setParams({ report: r.key }, { replace: true })}
             data-testid={`report-card-${r.key}`}
             data-active={active === r.key}
-            className={cn("panel panel-hover p-4 text-left", active === r.key && "border-mint-500/40 bg-mint-500/[0.06]")}
+            className={cn("panel panel-hover p-4 text-left", active === r.key && "border-brand-500/40 bg-brand-500/[0.06]")}
           >
-            <r.icon className="size-5 text-mint-300" />
-            <h3 className="mt-3 text-sm font-semibold text-neutral-100">{r.name}</h3>
-            <p className="mt-1 line-clamp-3 text-xs text-neutral-400">{r.desc}</p>
+            <r.icon className="size-5 text-brand-700" />
+            <h3 className="mt-3 text-sm font-semibold text-neutral-900">{r.name}</h3>
+            <p className="mt-1 line-clamp-3 text-xs text-neutral-600">{r.desc}</p>
           </motion.button>
         ))}
       </motion.div>
@@ -84,15 +86,15 @@ export default function Reports() {
         <div className="mb-5 flex flex-wrap items-end gap-3">
           {!isOutstanding && (
             <div className="w-48">
-              <label className="mb-1 block text-[11px] uppercase tracking-wide text-neutral-500" htmlFor="report-period">Period</label>
+              <label className="mb-1 block text-xs text-neutral-500"htmlFor="report-period">Period</label>
               <SimpleSelect id="report-period" value={choice.period} onChange={setPeriod} options={PERIOD_OPTIONS} testId="report-period" className="h-9" />
             </div>
           )}
           {!isOutstanding && choice.period === "custom" && (
             <>
-              <div><label className="mb-1 block text-[11px] uppercase tracking-wide text-neutral-500" htmlFor="report-start">From</label>
+              <div><label className="mb-1 block text-xs text-neutral-500"htmlFor="report-start">From</label>
                 <input id="report-start" type="date" value={choice.start ?? ""} max={today()} onChange={(e) => setChoice((c) => ({ ...c, start: e.target.value }))} className={inputCls} data-testid="report-start" /></div>
-              <div><label className="mb-1 block text-[11px] uppercase tracking-wide text-neutral-500" htmlFor="report-end">To</label>
+              <div><label className="mb-1 block text-xs text-neutral-500"htmlFor="report-end">To</label>
                 <input id="report-end" type="date" value={choice.end ?? ""} onChange={(e) => setChoice((c) => ({ ...c, end: e.target.value }))} className={inputCls} data-testid="report-end" /></div>
             </>
           )}
@@ -101,13 +103,13 @@ export default function Reports() {
               {downloading ? <Loader2 className="size-3.5 animate-spin" /> : <FileSpreadsheet className="size-3.5" />} Excel (CSV)
             </Button>
             <a href={printUrl} target="_blank" rel="noopener" aria-disabled={!report.data}
-              className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border border-neutral-700 px-3 text-sm text-neutral-200 hover:bg-neutral-800", !report.data && "pointer-events-none opacity-50")} data-testid="report-export-pdf">
+              className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border border-neutral-300 px-3 text-sm text-neutral-800 hover:bg-neutral-200", !report.data && "pointer-events-none opacity-50")} data-testid="report-export-pdf">
               <Printer className="size-3.5" /> Print / PDF
             </a>
           </div>
         </div>
         {report.isPending && <p className="flex items-center gap-2 text-sm text-neutral-500" data-testid="report-loading"><Loader2 className="size-4 animate-spin" /> Building report…</p>}
-        {report.isError && <p className="text-sm text-red-300" data-testid="report-error">{errorMessage(report.error, "Couldn't build this report.")}</p>}
+        {report.isError && <p className="text-sm text-red-700" data-testid="report-error">{errorMessage(report.error, "Couldn't build this report.")}</p>}
         {report.data && <ReportView report={report.data} />}
       </Panel>
     </div>

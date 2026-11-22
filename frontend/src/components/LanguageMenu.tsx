@@ -48,26 +48,26 @@ export function LanguageMenu({ className, align = "end" }: { className?: string;
         data-testid="language-menu-button"
         aria-label={`${label}: ${current.name}`}
         title={label}
-        className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-800 px-2.5 text-xs text-neutral-300 transition-colors hover:border-neutral-600 hover:text-white", className)}
+        className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900", className)}
       >
         <Languages className="size-4 shrink-0" />
         <span className="hidden sm:inline" data-testid="language-menu-current">{current.name}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} className="w-64 border-neutral-800 bg-sunken" data-testid="language-menu">
+      <DropdownMenuContent align={align} className="w-64 border-neutral-200 bg-sunken" data-testid="language-menu">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="text-xs text-neutral-400">{label}</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs text-neutral-600">{label}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={lang} onValueChange={(value) => { if (isLang(value)) void change(value); }}>
             {LANGUAGES.map((l) => (
               <DropdownMenuRadioItem key={l.code} value={l.code} lang={l.code} closeOnClick className="py-1.5" data-testid={`language-option-${l.code}`}>
-                <span className="text-neutral-100">{l.name}</span>
+                <span className="text-neutral-900">{l.name}</span>
                 {l.code !== "en" && <span className="text-xs text-neutral-500" lang="en">{l.english}</span>}
-                {l.beta && <span className="ml-auto rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-px text-[10px] font-medium text-amber-200" lang="en" data-testid={`language-beta-${l.code}`}>Beta</span>}
+                {l.beta && <span className="ml-auto rounded-full border border-amber-600/30 bg-amber-600/10 px-1.5 py-px text-xs font-medium text-amber-800" lang="en" data-testid={`language-beta-${l.code}`}>Beta</span>}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <p className="px-2 pb-1.5 pt-0.5 text-[11px] leading-snug text-neutral-500" data-testid="language-menu-note">
+        <p className="px-2 pb-1.5 pt-0.5 text-xs leading-snug text-neutral-500" data-testid="language-menu-note">
           {t("Beta: the wording is still being checked. Pages not yet translated stay in English. Amounts, dates and GST details look the same in every language.")}
         </p>
       </DropdownMenuContent>

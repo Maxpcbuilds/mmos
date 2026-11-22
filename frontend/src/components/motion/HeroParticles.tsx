@@ -37,7 +37,7 @@ export function HeroParticles({ pointerArea, fallback }: { pointerArea: RefObjec
   if (!allowed || failed) return <>{fallback}</>;
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[480px]" data-testid="hero-particles" data-state={ready ? "ready" : "loading"} aria-hidden="true">
-      <div className={cn("absolute inset-[24%] grid place-items-center rounded-full bg-[radial-gradient(circle,rgba(61,219,170,0.2),rgba(61,219,170,0.06)_55%,transparent_72%)] transition-opacity duration-1000", ready && "opacity-0")}>
+      <div className={cn("absolute inset-[24%] grid place-items-center rounded-full bg-[radial-gradient(circle,rgba(12,150,156,0.1),rgba(12,150,156,0.03)_55%,transparent_72%)] transition-opacity duration-1000", ready && "opacity-0")}>
         <BrandMark className="size-16 opacity-90" />
       </div>
       {/* Larger than the space the shapes fill, so the points have room to fly without hitting an edge. */}

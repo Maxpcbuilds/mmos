@@ -43,19 +43,19 @@ export function ChangePlanDialog({ plan, currentName, onClose, runCheckout, onDo
 
   return (
     <Dialog open={!!plan} onOpenChange={(open) => !open && !change.isPending && onClose()}>
-      <DialogContent className="border-neutral-800 bg-sunken" data-testid="change-plan-dialog">
+      <DialogContent className="border-neutral-200 bg-sunken" data-testid="change-plan-dialog">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-neutral-50">
-            {p?.kind === "upgrade" ? <ArrowUpRight className="size-4 text-emerald-300" /> : <ArrowDownRight className="size-4 text-mint-300" />}
+          <DialogTitle className="flex items-center gap-2 text-neutral-950">
+            {p?.kind === "upgrade" ? <ArrowUpRight className="size-4 text-emerald-700" /> : <ArrowDownRight className="size-4 text-brand-700" />}
             {p ? `${currentName} → ${p.plan_name}` : t("Change plan")}
           </DialogTitle>
           <DialogDescription>{t("Razorpay will ask you to approve autopay for the new plan. Your data and settings stay exactly as they are.")}</DialogDescription>
         </DialogHeader>
-        {preview.isPending && <p className="flex items-center gap-2 text-sm text-neutral-400"><Loader2 className="size-4 animate-spin" /> {t("Working out the details…")}</p>}
-        {preview.isError && <p className="text-sm text-red-300">{errorMessage(preview.error)}</p>}
-        {p?.blocker && <p className="rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-3 text-sm text-amber-100" data-testid="change-plan-blocker">{t(p.blocker)}</p>}
+        {preview.isPending && <p className="flex items-center gap-2 text-sm text-neutral-600"><Loader2 className="size-4 animate-spin" /> {t("Working out the details…")}</p>}
+        {preview.isError && <p className="text-sm text-red-700">{errorMessage(preview.error)}</p>}
+        {p?.blocker && <p className="rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-3 text-sm text-amber-900" data-testid="change-plan-blocker">{t(p.blocker)}</p>}
         {p && !p.blocker && (
-          <dl className="divide-y divide-neutral-800 rounded-xl border border-neutral-800 text-sm" data-testid="change-plan-terms">
+          <dl className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 text-sm" data-testid="change-plan-terms">
             {p.kind === "upgrade" ? (
               <>
                 <Row label={t("Pay now")} value={formatINR(p.charge_now_paise)} strong testId="change-charge-now" />
@@ -72,7 +72,7 @@ export function ChangePlanDialog({ plan, currentName, onClose, runCheckout, onDo
           </dl>
         )}
         {p && !p.blocker && (
-          <p className="text-xs leading-relaxed text-neutral-400" data-testid="change-plan-explainer">
+          <p className="text-xs leading-relaxed text-neutral-600" data-testid="change-plan-explainer">
             {p.kind === "upgrade"
               ? t("{plan} switches on as soon as Razorpay confirms the payment. The unused part of your {current} payment goes back to your original payment method within 5–7 working days, with a refund receipt.", { plan: p.plan_name, current: currentName })
               : t("You keep {current} until {date}; your {current} autopay stops then and {plan} begins. Razorpay may show a small refundable check while you approve the new autopay.", { current: currentName, date: p.starts_at ? formatDate(p.starts_at) : t("your billing date"), plan: p.plan_name })}
@@ -80,7 +80,7 @@ export function ChangePlanDialog({ plan, currentName, onClose, runCheckout, onDo
         )}
         <DialogFooter className="bg-transparent">
           <Button variant="outline" onClick={onClose} disabled={change.isPending} data-testid="change-plan-cancel">{t("Keep {plan}", { plan: currentName })}</Button>
-          <Button disabled={!p || !!p.blocker || change.isPending} onClick={() => change.mutate()} className="gap-1.5 bg-mint-400 text-canvas hover:bg-mint-300" data-testid="change-plan-confirm">
+          <Button disabled={!p || !!p.blocker || change.isPending} onClick={() => change.mutate()} className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid="change-plan-confirm">
             {change.isPending && <Loader2 className="size-4 animate-spin" />}
             {p?.kind === "upgrade" ? t("Upgrade & pay {amount}", { amount: formatINR(p.charge_now_paise) }) : t("Switch on {date}", { date: p?.starts_at ? formatDate(p.starts_at) : t("billing date") })}
           </Button>
@@ -93,8 +93,8 @@ export function ChangePlanDialog({ plan, currentName, onClose, runCheckout, onDo
 function Row({ label, value, strong, testId }: { label: string; value: string; strong?: boolean; testId?: string }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
-      <dt className="text-neutral-400">{label}</dt>
-      <dd className={strong ? "font-mono font-semibold text-white" : "font-mono text-neutral-200"} data-testid={testId}>{value}</dd>
+      <dt className="text-neutral-600">{label}</dt>
+      <dd className={strong ? "tabular-nums font-semibold text-neutral-900" : "tabular-nums text-neutral-800"} data-testid={testId}>{value}</dd>
     </div>
   );
 }

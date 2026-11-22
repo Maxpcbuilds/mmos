@@ -37,22 +37,22 @@ export function NotificationBell() {
     <DropdownMenu>
       <DropdownMenuTrigger
         data-testid="notifications-button"
-        className="relative grid size-9 place-items-center rounded-lg border border-neutral-800 text-neutral-300 transition-colors hover:border-neutral-600 hover:text-white"
+        className="relative grid size-9 place-items-center rounded-lg border border-neutral-200 text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900"
         aria-label={unread ? t("Notifications, {n} unread", { n: unread }) : t("Notifications")}
       >
         <Bell className="size-4" />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-mint-500 px-1 font-mono text-[10px] font-semibold text-canvas" data-testid="notifications-unread">
+          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand-500 px-1 tabular-nums text-xs font-semibold text-white" data-testid="notifications-unread">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[min(22rem,calc(100vw-2rem))] border-neutral-800 bg-sunken p-0" data-testid="notifications-menu">
+      <DropdownMenuContent align="end" className="w-[min(22rem,calc(100vw-2rem))] border-neutral-200 bg-sunken p-0" data-testid="notifications-menu">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs text-neutral-400">
+          <DropdownMenuLabel className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs text-neutral-600">
             <span>{t("Notifications")}{unread ? ` · ${t("{n} new", { n: unread })}` : ""}</span>
             {unread > 0 && (
-              <button type="button" onClick={(e) => { e.preventDefault(); markAll.mutate(); }} className="inline-flex items-center gap-1 text-mint-300 hover:text-mint-200" data-testid="notifications-read-all">
+              <button type="button" onClick={(e) => { e.preventDefault(); markAll.mutate(); }} className="inline-flex items-center gap-1 text-brand-700 hover:text-brand-800" data-testid="notifications-read-all">
                 <CheckCheck className="size-3.5" /> {t("Mark all read")}
               </button>
             )}
@@ -65,19 +65,19 @@ export function NotificationBell() {
           ) : items.map((n) => {
             const Icon = categoryIcon[n.category] ?? Bell;
             return (
-              <DropdownMenuItem key={n.id} onClick={() => open(n)} data-testid={`notification-item-${n.id}`} className={cn("flex items-start gap-2.5 rounded-none px-3 py-2.5", !n.read && "bg-mint-500/[0.06]")}>
-                <Icon className={cn("mt-0.5 size-4 shrink-0", n.category === "overdue" || n.category === "system" ? "text-red-300" : n.category === "payments" || n.category === "claims" ? "text-emerald-300" : "text-mint-300")} />
+              <DropdownMenuItem key={n.id} onClick={() => open(n)} data-testid={`notification-item-${n.id}`} className={cn("flex items-start gap-2.5 rounded-none px-3 py-2.5", !n.read && "bg-brand-500/[0.06]")}>
+                <Icon className={cn("mt-0.5 size-4 shrink-0", n.category === "overdue" || n.category === "system" ? "text-red-700" : n.category === "payments" || n.category === "claims" ? "text-emerald-700" : "text-brand-700")} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex items-center gap-2 text-sm text-neutral-100">{n.title}{!n.read && <span className="size-1.5 shrink-0 rounded-full bg-mint-400" aria-label={t("unread")} />}</span>
-                  <span className="break-words text-xs text-neutral-400">{n.detail}</span>
-                  <span className="text-[11px] text-neutral-500">{timeAgo(n.created_at)}</span>
+                  <span className="flex items-center gap-2 text-sm text-neutral-900">{n.title}{!n.read && <span className="size-1.5 shrink-0 rounded-full bg-brand-600" aria-label={t("unread")} />}</span>
+                  <span className="break-words text-xs text-neutral-600">{n.detail}</span>
+                  <span className="text-xs text-neutral-500">{timeAgo(n.created_at)}</span>
                 </span>
               </DropdownMenuItem>
             );
           })}
         </div>
         <DropdownMenuSeparator className="m-0" />
-        <DropdownMenuItem onClick={() => navigate("/app/settings?tab=notifications")} className="gap-2 rounded-none px-3 py-2.5 text-xs text-neutral-400" data-testid="notifications-settings-link">
+        <DropdownMenuItem onClick={() => navigate("/app/settings?tab=notifications")} className="gap-2 rounded-none px-3 py-2.5 text-xs text-neutral-600" data-testid="notifications-settings-link">
           <Settings2 className="size-3.5" /> {t("Notification settings")}
         </DropdownMenuItem>
       </DropdownMenuContent>

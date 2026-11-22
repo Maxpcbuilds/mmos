@@ -21,7 +21,7 @@ type Step =
   | { kind: "codes"; codes: string[] }
   | { kind: "protected"; action: "disable" | "recovery-codes" };
 
-const codeCls = cn(inputCls, "text-center font-mono text-lg tracking-[0.3em]");
+const codeCls = cn(inputCls, "text-center tabular-nums text-lg tracking-[0.3em]");
 
 export function TwoStepSignIn() {
   const qc = useQueryClient();
@@ -36,38 +36,38 @@ export function TwoStepSignIn() {
     <Panel testId="security-two-step">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-mint-500/30 bg-mint-500/10"><ShieldCheck className="size-4 text-mint-300" /></span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-brand-500/30 bg-brand-500/10"><ShieldCheck className="size-4 text-brand-700" /></span>
           <div className="min-w-0">
-            <h3 className="text-base font-semibold text-neutral-100">Two-step sign-in</h3>
-            <p className="mt-0.5 max-w-2xl text-sm text-neutral-400">
+            <h3 className="text-base font-semibold text-neutral-900">Two-step sign-in</h3>
+            <p className="mt-0.5 max-w-2xl text-sm text-neutral-600">
               Each time you log in, MAXIMUMOS also asks for a 6-digit code from an authenticator app on your phone, so a stolen password alone can't open your business.
             </p>
           </div>
         </div>
         {status && (status.enabled
-          ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] text-emerald-300" data-testid="two-step-status-on"><Check className="size-3" /> On</span>
-          : <span className="rounded-full border border-neutral-700 px-2 py-0.5 font-mono text-[10.5px] text-neutral-400" data-testid="two-step-status-off">Off</span>)}
+          ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 tabular-nums text-xs text-emerald-700" data-testid="two-step-status-on"><Check className="size-3" /> On</span>
+          : <span className="rounded-full border border-neutral-300 px-2 py-0.5 tabular-nums text-xs text-neutral-600" data-testid="two-step-status-off">Off</span>)}
       </div>
 
-      <div className="mt-4 border-t border-neutral-800/80 pt-4">
+      <div className="mt-4 border-t border-neutral-200/80 pt-4">
         {isPending && <p className="text-sm text-neutral-500">Loading…</p>}
         {status && step.kind === "idle" && (status.enabled ? (
           <div className="flex flex-wrap items-center justify-between gap-3" data-testid="two-step-enabled">
             <div className="text-sm">
-              <p className="text-neutral-200">On since {status.enabled_at ? formatDate(status.enabled_at) : "—"}</p>
-              <p className={cn("mt-0.5 text-xs", status.recovery_codes_left <= 2 ? "text-amber-300" : "text-neutral-500")} data-testid="two-step-codes-left">
+              <p className="text-neutral-800">On since {status.enabled_at ? formatDate(status.enabled_at) : "—"}</p>
+              <p className={cn("mt-0.5 text-xs", status.recovery_codes_left <= 2 ? "text-amber-700" : "text-neutral-500")} data-testid="two-step-codes-left">
                 {status.recovery_codes_left} of 8 recovery codes left{status.recovery_codes_left <= 2 ? ". Make new ones so you don't get locked out." : ""}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => setStep({ kind: "protected", action: "recovery-codes" })} data-testid="two-step-new-codes">New recovery codes</Button>
-              <Button variant="outline" size="sm" className="border-red-500/40 text-red-200 hover:bg-red-500/10" onClick={() => setStep({ kind: "protected", action: "disable" })} data-testid="two-step-turn-off">Turn off</Button>
+              <Button variant="outline" size="sm" className="border-red-500/40 text-red-800 hover:bg-red-500/10" onClick={() => setStep({ kind: "protected", action: "disable" })} data-testid="two-step-turn-off">Turn off</Button>
             </div>
           </div>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-neutral-400">You'll need a free authenticator app: Google Authenticator, Microsoft Authenticator or Authy.</p>
-            <Button size="sm" className="bg-mint-400 text-canvas hover:bg-mint-300" onClick={() => setStep({ kind: "password" })} data-testid="two-step-turn-on">Turn on two-step sign-in</Button>
+            <p className="text-sm text-neutral-600">You'll need a free authenticator app: Google Authenticator, Microsoft Authenticator or Authy.</p>
+            <Button size="sm" className="bg-brand-600 text-white hover:bg-brand-700" onClick={() => setStep({ kind: "password" })} data-testid="two-step-turn-on">Turn on two-step sign-in</Button>
           </div>
         ))}
         {step.kind === "password" && <PasswordStep onCancel={() => setStep({ kind: "idle" })} onNext={(setup) => setStep({ kind: "scan", setup })} />}
@@ -100,7 +100,7 @@ function useSubmit<T>(run: () => Promise<T>, onOk: (out: T) => void) {
 function Actions({ busy, ready, label, onCancel, testId }: { busy: boolean; ready: boolean; label: string; onCancel: () => void; testId: string }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <Button type="submit" size="sm" disabled={busy || !ready} className="gap-1.5 bg-mint-400 text-canvas hover:bg-mint-300" data-testid={testId}>{busy && <Loader2 className="size-3.5 animate-spin" />} {label}</Button>
+      <Button type="submit" size="sm" disabled={busy || !ready} className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid={testId}>{busy && <Loader2 className="size-3.5 animate-spin" />} {label}</Button>
       <Button type="button" size="sm" variant="ghost" onClick={onCancel} data-testid={`${testId}-cancel`}>Cancel</Button>
     </div>
   );
@@ -134,13 +134,13 @@ function ScanStep({ setup, onDone, onCancel }: { setup: MfaSetupOut; onDone: (ou
         <div className="rounded-xl bg-white p-2" data-testid="two-step-qr">
           {qr ? <img src={qr} alt="QR code to scan with your authenticator app" className="size-[180px]" /> : <div className="grid size-[180px] place-items-center text-xs text-neutral-500">Loading QR…</div>}
         </div>
-        <a href={setup.otpauth_uri} className="inline-flex items-center gap-1.5 text-xs text-mint-300 hover:text-mint-200 md:hidden" data-testid="two-step-open-app"><Smartphone className="size-3.5" /> On this phone? Open in authenticator app</a>
+        <a href={setup.otpauth_uri} className="inline-flex items-center gap-1.5 text-xs text-brand-700 hover:text-brand-800 md:hidden" data-testid="two-step-open-app"><Smartphone className="size-3.5" /> On this phone? Open in authenticator app</a>
       </div>
       <div className="grid max-w-md gap-3">
-        <ol className="grid list-decimal gap-1.5 pl-4 text-sm text-neutral-300">
+        <ol className="grid list-decimal gap-1.5 pl-4 text-sm text-neutral-700">
           <li>Open your authenticator app and add an account (usually the + button).</li>
           <li>Scan this QR code. Can't scan? Type this key instead:
-            <span className="mt-1 block select-all break-all rounded-lg border border-neutral-800 bg-sunken px-2.5 py-1.5 font-mono text-xs text-neutral-100" data-testid="two-step-secret">{setup.secret.replace(/(.{4})/g, "$1 ").trim()}</span>
+            <span className="mt-1 block select-all break-all rounded-lg border border-neutral-200 bg-sunken px-2.5 py-1.5 tabular-nums text-xs text-neutral-900" data-testid="two-step-secret">{setup.secret.replace(/(.{4})/g, "$1 ").trim()}</span>
           </li>
           <li>Enter the 6-digit code the app shows for MAXIMUMOS.</li>
         </ol>
@@ -165,18 +165,18 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   return (
     <div className="grid max-w-lg gap-3" data-testid="two-step-recovery-codes">
       <div>
-        <p className="text-sm font-medium text-neutral-100">Save your recovery codes</p>
-        <p className="mt-1 text-sm text-neutral-400">If you lose your phone, each code lets you log in once. They are shown only now. Keep them somewhere safe, like a password manager or a printed copy.</p>
+        <p className="text-sm font-medium text-neutral-900">Save your recovery codes</p>
+        <p className="mt-1 text-sm text-neutral-600">If you lose your phone, each code lets you log in once. They are shown only now. Keep them somewhere safe, like a password manager or a printed copy.</p>
       </div>
-      <ul className="grid grid-cols-2 gap-2 rounded-xl border border-neutral-800 bg-sunken p-3 font-mono text-sm text-neutral-100">
+      <ul className="grid grid-cols-2 gap-2 rounded-xl border border-neutral-200 bg-sunken p-3 tabular-nums text-sm text-neutral-900">
         {codes.map((c) => <li key={c} data-testid="two-step-recovery-code">{c}</li>)}
       </ul>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" className="gap-1.5" onClick={() => void navigator.clipboard?.writeText(text).then(() => toast.success("Recovery codes copied"))} data-testid="two-step-copy-codes"><Copy className="size-3.5" /> Copy</Button>
         <Button variant="outline" size="sm" className="gap-1.5" onClick={download} data-testid="two-step-download-codes"><Download className="size-3.5" /> Download</Button>
       </div>
-      <label className="flex items-center gap-2 text-sm text-neutral-300"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-mint-400" data-testid="two-step-codes-saved" /> I've saved these codes</label>
-      <div><Button size="sm" disabled={!saved} className="bg-mint-400 text-canvas hover:bg-mint-300" onClick={onDone} data-testid="two-step-codes-done">Done</Button></div>
+      <label className="flex items-center gap-2 text-sm text-neutral-700"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-brand-600" data-testid="two-step-codes-saved" /> I've saved these codes</label>
+      <div><Button size="sm" disabled={!saved} className="bg-brand-600 text-white hover:bg-brand-700" onClick={onDone} data-testid="two-step-codes-done">Done</Button></div>
     </div>
   );
 }
@@ -190,14 +190,14 @@ function ProtectedStep({ action, onDone, onCancel }: { action: "disable" | "reco
   const disable = action === "disable";
   return (
     <form onSubmit={submit} className="grid max-w-sm gap-3" data-testid={`two-step-${action}-step`}>
-      <p className="text-sm text-neutral-300">{disable ? "Turning it off means only your password protects your account." : "Your current recovery codes will stop working."} Confirm it's you:</p>
+      <p className="text-sm text-neutral-700">{disable ? "Turning it off means only your password protects your account." : "Your current recovery codes will stop working."} Confirm it's you:</p>
       <Field label="Your password" htmlFor="two-step-confirm-password">
         <input id="two-step-confirm-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} autoFocus data-testid="two-step-confirm-password" />
       </Field>
       <Field label={recovery ? "Recovery code" : "6-digit code from your app"} htmlFor="two-step-confirm-code" error={error}>
         <input id="two-step-confirm-code" value={code} onChange={(e) => setCode(e.target.value)} inputMode={recovery ? "text" : "numeric"} autoComplete="one-time-code" maxLength={recovery ? 24 : 8} placeholder={recovery ? "abcde-fghjk" : "123 456"} className={codeCls} data-testid="two-step-confirm-code" />
       </Field>
-      <button type="button" onClick={() => { setRecovery((v) => !v); setCode(""); }} className="justify-self-start text-xs text-neutral-400 hover:text-mint-300" data-testid="two-step-confirm-use-recovery">
+      <button type="button" onClick={() => { setRecovery((v) => !v); setCode(""); }} className="justify-self-start text-xs text-neutral-600 hover:text-brand-700" data-testid="two-step-confirm-use-recovery">
         {recovery ? "Use my authenticator app instead" : "Lost your phone? Use a recovery code"}
       </button>
       <Actions busy={busy} ready={!!password && !!code.trim()} label={disable ? "Turn off two-step sign-in" : "Make new codes"} onCancel={onCancel} testId={`two-step-${action}-confirm`} />

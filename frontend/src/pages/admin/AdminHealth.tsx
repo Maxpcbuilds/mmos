@@ -29,17 +29,17 @@ function BackupsBox() {
         </div>
       ) : undefined}>
       {!data.config.configured && (
-        <p className="text-sm text-amber-200" data-testid="backups-not-configured">{data.config.problems.join(" · ")}. See the Launch checklist for how to set them up.</p>
+        <p className="text-sm text-amber-800" data-testid="backups-not-configured">{data.config.problems.join(" · ")}. See the Launch checklist for how to set them up.</p>
       )}
       {data.runs.length > 0 && (
         <Table head={["Started", "What", "Result", "Size", "Records", "By"]} testId="backup-runs" minWidth={620}>
           {data.runs.slice(0, 10).map((r) => (
-            <tr key={r.id} className="text-neutral-300">
+            <tr key={r.id} className="text-neutral-700">
               <td className="px-3 py-2 text-xs">{formatDateTimeIST(r.started_at)}</td>
               <td className="px-3 py-2 text-xs">{r.kind === "backup" ? "Backup" : "Restore test"}</td>
-              <td className="px-3 py-2"><Pill value={r.status} />{r.error && <p className="mt-1 max-w-xs text-[11px] text-red-300">{r.error}</p>}</td>
-              <td className="px-3 py-2 font-mono text-xs">{r.kind === "backup" ? size(r.size_bytes) : "—"}</td>
-              <td className="px-3 py-2 font-mono text-xs">{r.documents ?? "—"}</td>
+              <td className="px-3 py-2"><Pill value={r.status} />{r.error && <p className="mt-1 max-w-xs text-xs text-red-700">{r.error}</p>}</td>
+              <td className="px-3 py-2 tabular-nums text-xs">{r.kind === "backup" ? size(r.size_bytes) : "—"}</td>
+              <td className="px-3 py-2 tabular-nums text-xs">{r.documents ?? "—"}</td>
               <td className="px-3 py-2 text-xs text-neutral-500">{r.by}</td>
             </tr>
           ))}
@@ -65,16 +65,16 @@ export default function AdminHealth() {
       {data && (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <div className="rounded-2xl border border-neutral-800 bg-surface p-4"><p className="text-[11px] uppercase tracking-wide text-neutral-500">Overall</p><p className="mt-2"><Pill value={data.status} testId="admin-health-status" /></p><p className="mt-1 text-[11px] text-neutral-500">{formatDateTimeIST(data.as_of)}</p></div>
+            <div className="rounded-2xl border border-neutral-200 bg-surface p-4"><p className="text-xs text-neutral-500">Overall</p><p className="mt-2"><Pill value={data.status} testId="admin-health-status" /></p><p className="mt-1 text-xs text-neutral-500">{formatDateTimeIST(data.as_of)}</p></div>
             <Kpi label="API requests (24 h)" value={data.traffic_24h.requests.toLocaleString("en-IN")} testId="health-requests" />
             <Kpi label="Server errors (24 h)" value={`${data.traffic_24h.errors_5xx} · ${data.traffic_24h.error_rate_pct}%`} hint={`${data.traffic_24h.errors_4xx} refused requests (4xx)`} testId="health-errors" />
             <Kpi label="Slow responses (> 2 s)" value={String(data.traffic_24h.slow)} testId="health-slow" />
           </div>
           <Box title="Checks" className="mt-6" testId="admin-health-checks">
-            <ul className="divide-y divide-neutral-800">
+            <ul className="divide-y divide-neutral-200">
               {data.checks.map((c) => (
                 <li key={c.key} className="flex flex-wrap items-start justify-between gap-3 py-3" data-testid={`health-${c.key}`}>
-                  <div className="min-w-0"><p className="text-sm font-medium text-neutral-100">{c.label}</p><p className="text-xs text-neutral-400 [overflow-wrap:anywhere]">{c.detail}</p></div>
+                  <div className="min-w-0"><p className="text-sm font-medium text-neutral-900">{c.label}</p><p className="text-xs text-neutral-600 [overflow-wrap:anywhere]">{c.detail}</p></div>
                   <Pill value={c.status} />
                 </li>
               ))}
@@ -85,12 +85,12 @@ export default function AdminHealth() {
             {data.recent_errors.length === 0 ? <p className="text-sm text-neutral-500" data-testid="no-recent-errors">None in the last 14 days.</p> : (
               <Table head={["When", "Reference", "Request", "Error", "Where"]} minWidth={640}>
                 {data.recent_errors.map((e) => (
-                  <tr key={e.request_id + e.at} className="text-neutral-300">
+                  <tr key={e.request_id + e.at} className="text-neutral-700">
                     <td className="px-3 py-2 text-xs">{formatDateTimeIST(e.at)}</td>
-                    <td className="px-3 py-2 font-mono text-xs">{e.request_id}</td>
-                    <td className="px-3 py-2 font-mono text-xs">{e.method} {e.path}</td>
-                    <td className="px-3 py-2 text-xs text-red-200">{e.error}</td>
-                    <td className="px-3 py-2 font-mono text-xs text-neutral-500">{e.where}</td>
+                    <td className="px-3 py-2 tabular-nums text-xs">{e.request_id}</td>
+                    <td className="px-3 py-2 tabular-nums text-xs">{e.method} {e.path}</td>
+                    <td className="px-3 py-2 text-xs text-red-800">{e.error}</td>
+                    <td className="px-3 py-2 tabular-nums text-xs text-neutral-500">{e.where}</td>
                   </tr>
                 ))}
               </Table>

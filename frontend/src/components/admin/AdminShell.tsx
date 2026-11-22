@@ -31,10 +31,10 @@ export default function AdminShell() {
   const qc = useQueryClient();
   useEffect(() => { document.title = "Admin console · MAXIMUMOS"; }, []);
 
-  if (me.isPending) return <div className="grid min-h-screen place-items-center bg-app"><Loader2 className="size-6 animate-spin text-amber-300" /></div>;
+  if (me.isPending) return <div className="grid min-h-screen place-items-center bg-app"><Loader2 className="size-6 animate-spin text-amber-700" /></div>;
   if (me.isError) {
     const blocked = me.error instanceof ApiError && me.error.status === 403;
-    return <div className="min-h-screen bg-app p-8 text-sm text-neutral-300" data-testid="admin-unavailable">{blocked ? "The admin console is not available from this network." : "The admin console couldn't load. Please refresh."}</div>;
+    return <div className="min-h-screen bg-app p-8 text-sm text-neutral-700" data-testid="admin-unavailable">{blocked ? "The admin console is not available from this network." : "The admin console couldn't load. Please refresh."}</div>;
   }
   if (!me.data) return <Navigate to="/admin/login" replace />;
   const admin = me.data;
@@ -47,27 +47,27 @@ export default function AdminShell() {
 
   return (
     <div className="flex min-h-screen flex-col bg-app md:flex-row" data-testid="admin-shell">
-      <aside className="border-b border-neutral-800 bg-sidebar md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
+      <aside className="border-b border-neutral-200 bg-sidebar md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
         <div className="flex items-center gap-2 px-4 py-4">
           <BrandMark tone="amber" className="size-8" />
           <div>
-            <p className="font-heading text-sm font-semibold text-white">MAXIMUMOS</p>
-            <p className="text-[10px] uppercase tracking-widest text-amber-300">Admin console</p>
+            <p className="font-heading text-sm font-semibold text-neutral-900">MAXIMUMOS</p>
+            <p className="text-xs text-amber-700">Admin console</p>
           </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:overflow-visible" data-testid="admin-nav">
           {items.map((i) => (
             <NavLink key={i.id} to={i.to} end={i.to === "/admin"} data-testid={`admin-nav-${i.id}`}
-              className={({ isActive }) => cn("flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors", isActive ? "bg-amber-400/10 text-amber-100" : "text-neutral-400 hover:bg-raised hover:text-neutral-100")}>
+              className={({ isActive }) => cn("flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors", isActive ? "bg-amber-600/10 text-amber-900" : "text-neutral-600 hover:bg-raised hover:text-neutral-900")}>
               <i.icon className="size-4" /> {i.label}
             </NavLink>
           ))}
         </nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 px-4 py-3 sm:px-6">
-          <p className="text-xs text-neutral-400">Signed in as <b className="text-neutral-200" data-testid="admin-who">{admin.name || admin.email}</b> · <span className="text-amber-200" data-testid="admin-role">{admin.role_label}</span> · session ends {formatDateTimeIST(admin.expires_at)}</p>
-          <button type="button" onClick={() => void signOut()} className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-neutral-100" data-testid="admin-signout"><LogOut className="size-3.5" /> Sign out</button>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3 sm:px-6">
+          <p className="text-xs text-neutral-600">Signed in as <b className="text-neutral-800" data-testid="admin-who">{admin.name || admin.email}</b> · <span className="text-amber-800" data-testid="admin-role">{admin.role_label}</span> · session ends {formatDateTimeIST(admin.expires_at)}</p>
+          <button type="button" onClick={() => void signOut()} className="inline-flex items-center gap-1.5 text-xs text-neutral-600 hover:text-neutral-900" data-testid="admin-signout"><LogOut className="size-3.5" /> Sign out</button>
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6">
           <Outlet context={admin} />

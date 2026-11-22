@@ -50,32 +50,32 @@ export function PaymentClaims() {
   return (
     <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
       <Panel className="p-0" testId="payment-claims">
-        <div className="border-b border-neutral-800 p-4"><PanelTitle title="Payments to confirm" sub="Customers who said they paid by UPI, bank transfer or cash. Check your bank, then confirm." /></div>
+        <div className="border-b border-neutral-200 p-4"><PanelTitle title="Payments to confirm" sub="Customers who said they paid by UPI, bank transfer or cash. Check your bank, then confirm." /></div>
         {claims.isPending ? <p className="p-8 text-center text-sm text-neutral-500">Loading…</p> : pending.length === 0 ? (
           <p className="p-8 text-center text-sm text-neutral-500" data-testid="payment-claims-empty">Nothing to confirm. When a customer taps “I've paid” on their payment page, it shows up here.</p>
         ) : (
-          <div className="divide-y divide-neutral-800/80">
+          <div className="divide-y divide-neutral-200/80">
             {pending.map((c) => (
               <div key={c.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center" data-testid={`claim-${c.id}`}>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm text-neutral-100">{c.customer_name} <span className="font-mono text-[11px] text-neutral-500">· {c.number}</span></p>
-                  <p className="text-xs text-neutral-400">
-                    <b className="font-mono text-neutral-100">{formatINR(c.amount_paise)}</b> by {CLAIM_METHOD_LABEL[c.method]} on {formatDate(c.paid_on)}
-                    {c.reference && <> · ref <span className="font-mono text-neutral-300">{c.reference}</span></>}
+                  <p className="text-sm text-neutral-900">{c.customer_name} <span className="tabular-nums text-xs text-neutral-500">· {c.number}</span></p>
+                  <p className="text-xs text-neutral-600">
+                    <b className="tabular-nums text-neutral-900">{formatINR(c.amount_paise)}</b> by {CLAIM_METHOD_LABEL[c.method]} on {formatDate(c.paid_on)}
+                    {c.reference && <> · ref <span className="tabular-nums text-neutral-700">{c.reference}</span></>}
                     {c.invoice_balance_paise != null && <> · balance {formatINR(c.invoice_balance_paise)}</>}
                   </p>
                   {c.note && <p className="mt-0.5 break-words text-xs text-neutral-500">“{c.note}”</p>}
-                  <p className="text-[11px] text-neutral-500">{timeAgo(c.created_at)}</p>
+                  <p className="text-xs text-neutral-500">{timeAgo(c.created_at)}</p>
                 </div>
                 {rejecting === c.id ? (
                   <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); reject.mutate({ id: c.id, why: reason.trim() }); }}>
-                    <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="Reason (optional)" className="h-8 min-w-0 flex-1 basis-40 rounded-md border border-neutral-800 bg-canvas px-2 text-xs text-neutral-200" data-testid={`claim-reject-reason-${c.id}`} />
+                    <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="Reason (optional)" className="h-8 min-w-0 flex-1 basis-40 rounded-md border border-neutral-200 bg-canvas px-2 text-xs text-neutral-800" data-testid={`claim-reject-reason-${c.id}`} />
                     <Button size="sm" variant="outline" type="submit" disabled={reject.isPending} data-testid={`claim-reject-confirm-${c.id}`}>Not received</Button>
                     <Button size="sm" variant="ghost" type="button" onClick={() => setRejecting(null)}>Back</Button>
                   </form>
                 ) : (
                   <div className="flex shrink-0 gap-2">
-                    <Button size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate(c)} className="gap-1.5 bg-emerald-400 text-canvas hover:bg-emerald-300" data-testid={`claim-confirm-${c.id}`}><CheckCircle2 className="size-3.5" /> Received</Button>
+                    <Button size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate(c)} className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700" data-testid={`claim-confirm-${c.id}`}><CheckCircle2 className="size-3.5" /> Received</Button>
                     <Button size="sm" variant="outline" onClick={() => setRejecting(c.id)} data-testid={`claim-reject-${c.id}`}>Not received</Button>
                   </div>
                 )}
@@ -90,8 +90,8 @@ export function PaymentClaims() {
           <ul className="flex flex-col gap-2 text-xs">
             {done.map((c) => (
               <li key={c.id} className="flex items-start gap-2">
-                {c.status === "confirmed" ? <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> : <XCircle className="mt-0.5 size-3.5 shrink-0 text-neutral-500" />}
-                <span className={cn("min-w-0", c.status === "rejected" ? "text-neutral-500" : "text-neutral-300")}>
+                {c.status === "confirmed" ? <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-700" /> : <XCircle className="mt-0.5 size-3.5 shrink-0 text-neutral-500" />}
+                <span className={cn("min-w-0", c.status === "rejected" ? "text-neutral-500" : "text-neutral-700")}>
                   {c.customer_name} · {formatINR(c.amount_paise)} · {c.status === "confirmed" ? "recorded" : `not received${c.reason ? ` (${c.reason})` : ""}`}
                 </span>
               </li>

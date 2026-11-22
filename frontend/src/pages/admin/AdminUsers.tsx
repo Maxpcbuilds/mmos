@@ -38,10 +38,10 @@ export default function AdminUsers() {
           <Table head={["Person", "Status", "Businesses", "Joined", ""]} testId="admin-user-table">
             {data.items.map((u) => (
               <tr key={u.id} data-testid={`admin-user-${u.id}`}>
-                <td className="px-3 py-2.5 text-neutral-100">{u.name}<p className="font-mono text-[11px] text-neutral-500">{u.email}</p></td>
+                <td className="px-3 py-2.5 text-neutral-900">{u.name}<p className="tabular-nums text-xs text-neutral-500">{u.email}</p></td>
                 <td className="px-3 py-2.5"><div className="flex flex-wrap gap-1">{u.disabled ? <Pill value="failed" label="disabled" /> : <Pill value="ok" label="active" />}{!u.email_verified && <Pill value="pending" label="unverified" />}{u.is_admin && <Pill value="waiting" label="admin" />}{u.two_step && <Pill value="ok" label="2-step" />}</div></td>
-                <td className="px-3 py-2.5 font-mono text-neutral-300">{u.businesses}</td>
-                <td className="px-3 py-2.5 font-mono text-xs text-neutral-400">{u.created_at ? formatDate(u.created_at) : "—"}</td>
+                <td className="px-3 py-2.5 tabular-nums text-neutral-700">{u.businesses}</td>
+                <td className="px-3 py-2.5 tabular-nums text-xs text-neutral-600">{u.created_at ? formatDate(u.created_at) : "—"}</td>
                 <td className="px-3 py-2.5 text-right">
                   {can(admin.role, "suspend") && u.id !== admin.user_id && (
                     <div className="flex justify-end gap-1.5">
@@ -51,7 +51,7 @@ export default function AdminUsers() {
                         ? <Button size="sm" variant="outline" onClick={() => setAct({ user: u, kind: "enable" })} data-testid={`admin-user-enable-${u.id}`}>Enable</Button>
                         : <Button size="sm" variant="destructive" onClick={() => setAct({ user: u, kind: "disable" })} data-testid={`admin-user-disable-${u.id}`}>Disable</Button>}
                       {admin.role === "super_admin" && !u.is_admin && u.name !== "Erased user" && (
-                        <Button size="sm" variant="outline" className="border-red-500/40 text-red-200" onClick={() => setAct({ user: u, kind: "erase" })} data-testid={`admin-user-erase-${u.id}`}>Erase…</Button>
+                        <Button size="sm" variant="outline" className="border-red-500/40 text-red-800" onClick={() => setAct({ user: u, kind: "erase" })} data-testid={`admin-user-erase-${u.id}`}>Erase…</Button>
                       )}
                     </div>
                   )}

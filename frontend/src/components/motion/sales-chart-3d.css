@@ -3,53 +3,53 @@
 @property --h { syntax: "<length>"; inherits: true; initial-value: 0px; }
 
 .sc3 { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 420px; overflow: hidden; border-radius: 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.06); touch-action: pan-y; cursor: grab; user-select: none; outline: none;
-  background: radial-gradient(ellipse 70% 60% at 50% 62%, #101917, #0B0D0D 75%); }
-.sc3:focus-visible { box-shadow: 0 0 0 3px rgba(61, 219, 170, 0.4); }
+  border: 1px solid var(--color-neutral-200); touch-action: pan-y; cursor: grab; user-select: none; outline: none;
+  background: radial-gradient(ellipse 70% 60% at 50% 62%, #FFFFFF, #F1F6F6 75%); }
+.sc3:focus-visible { box-shadow: 0 0 0 3px rgba(10, 112, 117, 0.35); }
 .sc3.is-dragging { cursor: grabbing; }
 .sc3-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 0; }
 .sc3-readout { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.sc3-readout small { font-size: 12px; font-weight: 600; color: #A3A3A3; }
-.sc3-readout strong { font-family: var(--font-heading); font-size: clamp(26px, 3.2vw, 36px); font-weight: 600; line-height: 1.15; color: #F5F5F4;
+.sc3-readout small { font-size: 13px; font-weight: 600; color: var(--color-neutral-500); }
+.sc3-readout strong { font-family: var(--font-heading); font-size: clamp(26px, 3.2vw, 36px); font-weight: 600; line-height: 1.15; color: var(--color-neutral-900);
   font-variant-numeric: tabular-nums; }
-.sc3-readout em { font-style: normal; font-size: 12.5px; color: var(--color-mint-300); }
-.sc3-key { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 12px; color: #A3A3A3; }
-.sc3-key i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; border-radius: 3px; background: var(--color-mint-400); }
-.sc3-key i.fc { background: rgba(61, 219, 170, 0.12); border: 1.5px dashed var(--color-mint-300); }
+.sc3-readout em { font-style: normal; font-size: 13px; color: var(--color-brand-700); }
+.sc3-key { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 13px; color: var(--color-neutral-600); }
+.sc3-key i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; border-radius: 3px; background: var(--color-brand-500); }
+.sc3-key i.fc { background: rgba(12, 150, 156, 0.1); border: 1.5px dashed var(--color-brand-500); }
 
 .sc3-view { position: relative; min-height: 0; overflow: hidden; }
 .sc3-scene { position: absolute; left: 50%; top: 50%; height: 330px; perspective: 1300px; display: grid; place-items: center;
   transform: translate(-50%, -50%) scale(var(--fit, 1)); }
 .sc3-board { position: relative; height: 120px; transform-style: preserve-3d;
   transform: translateY(60px) rotateX(var(--tilt, 62deg)) rotateZ(var(--az, -28deg)); }
-.sc3-floor { position: absolute; inset: -14px; border-radius: 10px; border: 1px solid rgba(210, 255, 238, 0.09);
-  background: repeating-linear-gradient(90deg, rgba(210, 255, 238, 0.05) 0 1px, transparent 1px 54px), #121615; }
+.sc3-floor { position: absolute; inset: -14px; border-radius: 10px; border: 1px solid var(--color-neutral-200);
+  background: repeating-linear-gradient(90deg, rgba(16, 32, 31, 0.05) 0 1px, transparent 1px 54px), #F6F9F9; }
 .sc3-wall { position: absolute; left: -14px; right: -14px; bottom: 100%; height: 200px; transform-origin: bottom; transform: rotateX(-90deg);
-  border-bottom: 1px solid rgba(210, 255, 238, 0.09); pointer-events: none; }
-.sc3-wall div { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(210, 255, 238, 0.12); }
-.sc3-wall span { position: absolute; left: 4px; bottom: 3px; font-family: var(--font-mono); font-size: 11px; color: #737373; }
+  border-bottom: 1px solid var(--color-neutral-200); pointer-events: none; }
+.sc3-wall div { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--color-neutral-300); }
+.sc3-wall span { position: absolute; left: 4px; bottom: 3px; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--color-neutral-500); }
 
 .sc3-bar { position: absolute; top: 40px; width: 34px; height: 40px; transform-style: preserve-3d; cursor: pointer;
   transition: --h 1s cubic-bezier(0.2, 0.85, 0.25, 1); }
 .sc3-bar.is-inner { top: 43px; width: 28px; height: 34px; margin-left: 3px; }
 .sc3-bar > i { position: absolute; left: 0; top: 0; display: block; backface-visibility: visible; }
-.sc3-bar .top { width: 100%; height: 100%; transform: translateZ(var(--h)); background: var(--color-mint-300); }
-.sc3-bar .front { top: 100%; width: 100%; height: var(--h); transform-origin: top; transform: rotateX(-90deg) scaleY(-1); background: var(--color-mint-400); }
-.sc3-bar .back { width: 100%; height: var(--h); transform-origin: top; transform: rotateX(-90deg) scaleY(-1); background: var(--color-mint-800); }
-.sc3-bar .left { width: var(--h); height: 100%; transform-origin: left; transform: rotateY(-90deg); background: var(--color-mint-700); }
-.sc3-bar .right { left: 100%; width: var(--h); height: 100%; transform-origin: left; transform: rotateY(-90deg); background: var(--color-mint-600); }
+.sc3-bar .top { width: 100%; height: 100%; transform: translateZ(var(--h)); background: var(--color-brand-300); }
+.sc3-bar .front { top: 100%; width: 100%; height: var(--h); transform-origin: top; transform: rotateX(-90deg) scaleY(-1); background: var(--color-brand-500); }
+.sc3-bar .back { width: 100%; height: var(--h); transform-origin: top; transform: rotateX(-90deg) scaleY(-1); background: var(--color-brand-800); }
+.sc3-bar .left { width: var(--h); height: 100%; transform-origin: left; transform: rotateY(-90deg); background: var(--color-brand-700); }
+.sc3-bar .right { left: 100%; width: var(--h); height: 100%; transform-origin: left; transform: rotateY(-90deg); background: var(--color-brand-600); }
 /* Forecast: an outline of the expected month. */
-.sc3-bar.is-forecast > i { background: rgba(61, 219, 170, 0.06); border: 1.5px dashed rgba(107, 235, 193, 0.7); }
-.sc3-bar.is-forecast .top { background: rgba(61, 219, 170, 0.14); }
+.sc3-bar.is-forecast > i { background: rgba(12, 150, 156, 0.05); border: 1.5px dashed rgba(10, 112, 117, 0.55); }
+.sc3-bar.is-forecast .top { background: rgba(12, 150, 156, 0.12); }
 /* This month so far: a quieter block inside its forecast outline. */
-.sc3-bar.is-partial .top { background: var(--color-mint-200); }
-.sc3-bar.is-partial .front { background: var(--color-mint-500); }
-.sc3-bar.is-selected .top { background: #D8FFF0; }
-.sc3-bar.is-forecast.is-selected .top { background: rgba(162, 245, 215, 0.4); }
-.sc3-label { position: absolute; top: 92px; width: 60px; margin-left: -13px; text-align: center; font-size: 11px; font-weight: 600; color: #A3A3A3;
+.sc3-bar.is-partial .top { background: var(--color-brand-200); }
+.sc3-bar.is-partial .front { background: var(--color-brand-400); }
+.sc3-bar.is-selected .top { background: var(--color-brand-100); }
+.sc3-bar.is-forecast.is-selected .top { background: rgba(12, 150, 156, 0.25); }
+.sc3-label { position: absolute; top: 92px; width: 60px; margin-left: -13px; text-align: center; font-size: 12px; font-weight: 600; color: var(--color-neutral-500);
   white-space: nowrap; pointer-events: none; }
-.sc3-label.is-forecast { color: var(--color-mint-300); }
-.sc3-label.is-selected { color: #F5F5F4; }
+.sc3-label.is-forecast { color: var(--color-brand-700); }
+.sc3-label.is-selected { color: var(--color-neutral-900); }
 .sc3-tools { position: absolute; right: 14px; bottom: 14px; z-index: 1; display: flex; gap: 8px; }
 
 @media (max-width: 640px) {

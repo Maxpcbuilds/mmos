@@ -67,7 +67,7 @@ export async function createHero({ host, pointerArea, reduce = false, signal }) 
     uSize: { value: coarse ? 2.3 : 2.6 }, uDpr: { value: 1 }, uMouse: { value: new THREE.Vector3(99, 99, 0) }, uMouseOn: { value: 0 },
   };
   const material = new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: U, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
     vertexShader: /* glsl */ `
       uniform float uTime, uT, uSize, uDpr, uMouseOn, uFade; uniform vec4 uFrom, uTo; uniform vec3 uMouse;
       attribute vec3 aP0, aP1, aP2, aP3; attribute vec4 aR;
@@ -99,19 +99,20 @@ export async function createHero({ host, pointerArea, reduce = false, signal }) 
       void main() {
         vec2 c = gl_PointCoord - .5; float r = length(c);
         float a = smoothstep(.5, 0., r); a *= a * uFade;
-        vec3 deep = vec3(.071, .627, .478), mint = vec3(.239, .859, .667), pale = vec3(.635, .961, .843), white = vec3(.93, 1., .97);
-        vec3 col = mix(deep, mint, smoothstep(0., .55, vMix));
-        col = mix(col, pale, smoothstep(.6, .92, vMix));
-        col = mix(col, white * 1.5 * vTw, step(.965, vMix));
-        col += vGlow * .25;
-        gl_FragColor = vec4(col * a * .8, a);
+        // Drawn on the light page (normal blending): deep teal to brand teal, with a few copper sparks that twinkle.
+        vec3 deep = vec3(.024, .239, .251), brand = vec3(.039, .439, .459), mid = vec3(.047, .588, .612), spark = vec3(.788, .506, .227);
+        vec3 col = mix(deep, brand, smoothstep(0., .55, vMix));
+        col = mix(col, mid, smoothstep(.6, .92, vMix));
+        col = mix(col, spark, step(.965, vMix) * vTw);
+        col = mix(col, mid, min(vGlow, 1.) * .35);
+        gl_FragColor = vec4(col, a * .85);
       }`,
   });
   const points = new THREE.Points(geo, material); points.frustumCulled = false; rig.add(points);
 
-  const nebulaMat = new THREE.MeshBasicMaterial({ map: glowTexture("rgba(61,219,170,.5)", "rgba(61,219,170,0)"), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const nebulaMat = new THREE.MeshBasicMaterial({ map: glowTexture("rgba(12,150,156,.16)", "rgba(12,150,156,0)"), transparent: true, opacity: 0, depthWrite: false, blending: THREE.NormalBlending });
   const nebula = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), nebulaMat); nebula.position.z = -3; rig.add(nebula);
-  const dust = motes(coarse ? 160 : 360, 3.4, 3, 0xCFFBEA, 0.03); rig.add(dust);
+  const dust = motes(coarse ? 160 : 360, 3.4, 3, 0x46B0B5, 0.03, THREE.NormalBlending); rig.add(dust);
 
   const oneHot = (v, i) => v.set(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0, i === 3 ? 1 : 0);
   let to = 0, mt = 0, morphing = false, hold = 0, fade = 0;

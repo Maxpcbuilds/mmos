@@ -22,21 +22,21 @@ export function NotificationPreferences() {
   return (
     <Panel testId="settings-notifications">
       <PanelTitle title="Notifications" sub="Your own choices for this business. Other members choose theirs." />
-      {!data ? <p className="text-sm text-neutral-400">{prefs.isError ? errorMessage(prefs.error) : "Loading…"}</p> : (
+      {!data ? <p className="text-sm text-neutral-600">{prefs.isError ? errorMessage(prefs.error) : "Loading…"}</p> : (
         <>
           {(["in_app", "email"] as const).map((channel) => {
             const rows = data.items.filter((i) => i.channel === channel);
             if (!rows.length) return null;
             return (
               <div key={channel} className="mt-2">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">{channel === "in_app" ? "In the app (bell)" : "By email"}</p>
+                <p className="text-xs font-medium text-neutral-500">{channel === "in_app" ? "In the app (bell)" : "By email"}</p>
                 {rows.map((row) => (
-                  <div key={row.key} className="flex items-center justify-between gap-4 border-b border-neutral-800/80 py-3 last:border-0">
+                  <div key={row.key} className="flex items-center justify-between gap-4 border-b border-neutral-200/80 py-3 last:border-0">
                     <div className="min-w-0">
-                      <p className="text-sm text-neutral-200">{row.label}</p>
+                      <p className="text-sm text-neutral-800">{row.label}</p>
                       {row.key === "weekly_summary" && (
                         <p className="text-xs text-neutral-500" data-testid="notif-weekly-note">
-                          {data.weekly_summary_active ? "Mondays at 9:00 AM IST." : <>Only sent when the business switches on the <Link to="/app/automations" className="text-mint-300 hover:text-mint-200">weekly summary automation</Link>.</>}
+                          {data.weekly_summary_active ? "Mondays at 9:00 AM IST." : <>Only sent when the business switches on the <Link to="/app/automations" className="text-brand-700 hover:text-brand-800">weekly summary automation</Link>.</>}
                         </p>
                       )}
                     </div>

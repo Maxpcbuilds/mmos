@@ -37,23 +37,23 @@ export function SignedInDevices() {
           </Button>
         )}
       />
-      {error && <p role="alert" className="text-sm text-red-300">{errorMessage(error)}</p>}
+      {error && <p role="alert" className="text-sm text-red-700">{errorMessage(error)}</p>}
       {isPending ? <p className="text-sm text-neutral-500">Loading…</p> : (
-        <ul className="divide-y divide-neutral-800/80">
+        <ul className="divide-y divide-neutral-200/80">
           {(data ?? []).map((s, i) => {
             const Icon = isPhone(s.device) ? Smartphone : Laptop;
             return (
               <li key={s.id || `old-${i}`} className="flex items-center gap-3 py-3" data-testid={s.current ? "device-current" : "device-other"}>
-                <Icon className="size-5 shrink-0 text-neutral-400" />
+                <Icon className="size-5 shrink-0 text-neutral-600" />
                 <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 text-sm text-neutral-100">
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-neutral-900">
                     {s.device}
-                    {s.current && <span className="rounded-full border border-mint-500/30 bg-mint-500/10 px-2 py-0.5 text-[10.5px] font-medium text-mint-300">This device</span>}
+                    {s.current && <span className="rounded-full border border-brand-500/30 bg-brand-500/10 px-2 py-0.5 text-xs font-medium text-brand-700">This device</span>}
                   </p>
                   <p className="text-xs text-neutral-500">{[s.ip, `Signed in ${when(s.signed_in_at)}`].filter(Boolean).join(" · ")}</p>
                 </div>
                 {!s.current && s.id && (
-                  <Button variant="ghost" size="sm" className="shrink-0 text-neutral-300" disabled={signOut.isPending} onClick={() => signOut.mutate({ id: s.id })} data-testid="device-sign-out">
+                  <Button variant="ghost" size="sm" className="shrink-0 text-neutral-700" disabled={signOut.isPending} onClick={() => signOut.mutate({ id: s.id })} data-testid="device-sign-out">
                     Sign out
                   </Button>
                 )}

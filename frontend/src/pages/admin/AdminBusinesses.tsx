@@ -32,7 +32,7 @@ export default function AdminBusinesses() {
           <div className="flex flex-wrap gap-1">
             {FILTERS.map((f) => (
               <button key={f.value} type="button" onClick={() => { setStatus(f.value); setPage(1); }} data-testid={`admin-org-filter-${f.value}`}
-                className={cn("rounded-full border px-3 py-1 text-xs", status === f.value ? "border-amber-400/60 bg-amber-400/10 text-amber-100" : "border-neutral-700 text-neutral-400 hover:text-neutral-200")}>{f.label}</button>
+                className={cn("rounded-full border px-3 py-1 text-xs", status === f.value ? "border-amber-600/60 bg-amber-600/10 text-amber-900" : "border-neutral-300 text-neutral-600 hover:text-neutral-800")}>{f.label}</button>
             ))}
           </div>
         </form>
@@ -42,21 +42,21 @@ export default function AdminBusinesses() {
             <p className="mb-2 text-xs text-neutral-500" data-testid="admin-org-total">{data.total} business{data.total === 1 ? "" : "es"}</p>
             <Table head={["Business", "Plan", "Owner", "Team", "Joined"]} testId="admin-org-table">
               {data.items.map((o) => (
-                <tr key={o.id} className="hover:bg-neutral-800/30">
-                  <td className="px-3 py-2.5"><Link to={`/admin/businesses/${o.id}`} className="font-medium text-neutral-100 hover:text-amber-200" data-testid={`admin-org-${o.id}`}>{o.name}</Link>
-                    {o.suspended && <span className="ml-2"><Pill value="suspended" /></span>}<p className="text-[11px] text-neutral-500">{o.business_type}</p></td>
-                  <td className="px-3 py-2.5"><span className="mr-1.5 capitalize text-neutral-200">{o.plan}</span><Pill value={o.phase} /></td>
-                  <td className="px-3 py-2.5 text-neutral-300">{o.owner_name}<p className="font-mono text-[11px] text-neutral-500">{o.owner_email}</p></td>
-                  <td className="px-3 py-2.5 font-mono text-neutral-300">{o.members}</td>
-                  <td className="px-3 py-2.5 font-mono text-xs text-neutral-400">{o.created_at ? formatDate(o.created_at) : "—"}</td>
+                <tr key={o.id} className="hover:bg-neutral-200/30">
+                  <td className="px-3 py-2.5"><Link to={`/admin/businesses/${o.id}`} className="font-medium text-neutral-900 hover:text-amber-800" data-testid={`admin-org-${o.id}`}>{o.name}</Link>
+                    {o.suspended && <span className="ml-2"><Pill value="suspended" /></span>}<p className="text-xs text-neutral-500">{o.business_type}</p></td>
+                  <td className="px-3 py-2.5"><span className="mr-1.5 capitalize text-neutral-800">{o.plan}</span><Pill value={o.phase} /></td>
+                  <td className="px-3 py-2.5 text-neutral-700">{o.owner_name}<p className="tabular-nums text-xs text-neutral-500">{o.owner_email}</p></td>
+                  <td className="px-3 py-2.5 tabular-nums text-neutral-700">{o.members}</td>
+                  <td className="px-3 py-2.5 tabular-nums text-xs text-neutral-600">{o.created_at ? formatDate(o.created_at) : "—"}</td>
                 </tr>
               ))}
             </Table>
             {pages > 1 && (
-              <div className="mt-3 flex items-center justify-end gap-2 text-xs text-neutral-400">
-                <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded border border-neutral-700 px-2 py-1 disabled:opacity-40">Previous</button>
+              <div className="mt-3 flex items-center justify-end gap-2 text-xs text-neutral-600">
+                <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded border border-neutral-300 px-2 py-1 disabled:opacity-40">Previous</button>
                 <span>Page {page} of {pages}</span>
-                <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="rounded border border-neutral-700 px-2 py-1 disabled:opacity-40">Next</button>
+                <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="rounded border border-neutral-300 px-2 py-1 disabled:opacity-40">Next</button>
               </div>
             )}
           </>

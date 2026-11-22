@@ -51,7 +51,7 @@ const AdminAudit = page(() => import("@/pages/admin/AdminAudit"));
 function PageLoading() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-app" role="status" aria-label="Loading" data-testid="page-loading">
-      <span className="size-6 animate-spin rounded-full border-2 border-neutral-700 border-t-mint-400" />
+      <span className="size-6 animate-spin rounded-full border-2 border-neutral-300 border-t-brand-600" />
     </div>
   );
 }

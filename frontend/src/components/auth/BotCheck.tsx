@@ -43,7 +43,7 @@ export function BotCheck({ siteKey, onToken, round }: { siteKey: string; onToken
       widgetRef.current = turnstile.render(hostRef.current, {
         sitekey: siteKey,
         action: "signup",
-        theme: "dark",
+        theme: "light",
         size: "flexible",
         appearance: "interaction-only",
         callback: (token: string) => tokenRef.current(token),

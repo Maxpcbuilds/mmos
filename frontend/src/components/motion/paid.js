@@ -61,19 +61,19 @@ function paintInvoice(g, f) {
 }
 
 function paintPaid(g, f) {
-  const bg = g.createRadialGradient(TW / 2, 300, 20, TW / 2, 420, 700); bg.addColorStop(0, "#0C5A48"); bg.addColorStop(1, "#032F27");
+  const bg = g.createRadialGradient(TW / 2, 300, 20, TW / 2, 420, 700); bg.addColorStop(0, "#0A7075"); bg.addColorStop(1, "#063D40");
   g.fillStyle = bg; roundRect(g, 0, 0, TW, TH, 40); g.fill();
-  g.strokeStyle = "rgba(61,219,170,.45)"; g.lineWidth = 3; roundRect(g, 2, 2, TW - 4, TH - 4, 38); g.stroke();
-  const glow = g.createRadialGradient(TW / 2, 300, 0, TW / 2, 300, 230); glow.addColorStop(0, "rgba(162,245,215,.32)"); glow.addColorStop(1, "rgba(162,245,215,0)");
+  g.strokeStyle = "rgba(133,203,206,.5)"; g.lineWidth = 3; roundRect(g, 2, 2, TW - 4, TH - 4, 38); g.stroke();
+  const glow = g.createRadialGradient(TW / 2, 300, 0, TW / 2, 300, 230); glow.addColorStop(0, "rgba(181,224,225,.28)"); glow.addColorStop(1, "rgba(181,224,225,0)");
   g.fillStyle = glow; g.fillRect(0, 60, TW, 480);
   g.textAlign = "center";
-  g.fillStyle = "#A2F5D7"; g.font = `600 24px ${FONT_BODY}`;
+  g.fillStyle = "#DAF0F0"; g.font = `600 24px ${FONT_BODY}`;
   if ("letterSpacing" in g) g.letterSpacing = "4px";
   g.fillText(f.headline, TW / 2, 560);
   if ("letterSpacing" in g) g.letterSpacing = "0px";
   g.fillStyle = "#F2F6F4"; fitFont(g, f.amount, 600, 76, FONT_HEAD, TW - 2 * PAD, 40); g.fillText(f.amount, TW / 2, 648);
-  g.fillStyle = "#A2F5D7"; fitFont(g, f.meta, 500, 30, FONT_BODY, TW - 2 * PAD, 18); g.fillText(f.meta, TW / 2, 706);
-  g.fillStyle = "#96A49F"; fitFont(g, f.ref, 500, 26, FONT_MONO, TW - 2 * PAD, 16); g.fillText(f.ref, TW / 2, 760);
+  g.fillStyle = "#DAF0F0"; fitFont(g, f.meta, 500, 30, FONT_BODY, TW - 2 * PAD, 18); g.fillText(f.meta, TW / 2, 706);
+  g.fillStyle = "#B5E0E1"; fitFont(g, f.ref, 500, 26, FONT_MONO, TW - 2 * PAD, 16); g.fillText(f.ref, TW / 2, 760);
   if (f.balance) {
     g.font = `600 24px ${FONT_BODY}`; const w = g.measureText(f.balance).width + 40;
     g.fillStyle = "rgba(242,184,75,.16)"; roundRect(g, (TW - w) / 2, 800, w, 46, 23); g.fill();
@@ -86,7 +86,7 @@ export async function createPaid({ host, face, reduce = false, signal }) {
   const check = () => { if (signal?.aborted) throw new DOMException("Closed before the scene was ready", "AbortError"); };
   await fontsReady(APP_FONTS);
   check();
-  const stage = makeStage({ host, clear: 0x080A0A });
+  const stage = makeStage({ host, clear: 0xF1F6F6 });
   const { renderer } = stage;
   const scene = new THREE.Scene();
   const CZ = 8.5, camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100); camera.position.set(0, 0.1, CZ);
@@ -105,26 +105,27 @@ export async function createPaid({ host, face, reduce = false, signal }) {
   const plane = new THREE.PlaneGeometry(CW, CH);
   card.add(new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: front, transparent: true })));
   const backMesh = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: back, transparent: true })); backMesh.rotation.y = Math.PI; card.add(backMesh);
-  const haloMat = new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending });
+  // Light stage: tints and rings are drawn normally (added light would vanish on the pale background).
+  const haloMat = new THREE.MeshBasicMaterial({ map: glowTexture("rgba(12,150,156,.35)", "rgba(12,150,156,0)"), transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.NormalBlending });
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), haloMat); halo.position.z = -1.2; group.add(halo);
 
   // The one rupee: mint metal with a clear coat, lit by a soft studio reflection.
   const RY = 0.62, RZ = 0.6, RS = 0.5;
-  const flashMat = new THREE.MeshBasicMaterial({ map: glowTexture("rgba(190,255,230,1)", "rgba(61,219,170,0)"), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const flashMat = new THREE.MeshBasicMaterial({ map: glowTexture("rgba(181,224,225,1)", "rgba(12,150,156,0)"), transparent: true, opacity: 0, depthWrite: false, blending: THREE.NormalBlending });
   const flash = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), flashMat); flash.position.set(0, RY, 0.2); group.add(flash);
-  const ringMat = new THREE.MeshBasicMaterial({ color: 0x6BEBC1, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x0C969C, transparent: true, opacity: 0, depthWrite: false, blending: THREE.NormalBlending, side: THREE.DoubleSide });
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 96), ringMat); ring.position.set(0, RY, 0.35); group.add(ring);
-  const dust = motes(stage.tier ? 120 : 260, 3.2, 9, 0x6BEBC1, 0.035); group.add(dust);
+  const dust = motes(stage.tier ? 80 : 160, 3.2, 9, 0x46B0B5, 0.03, THREE.NormalBlending); group.add(dust);
   await yieldToMain(); check();
   const rupeeGeo = new THREE.ExtrudeGeometry(rupeeShape(), { depth: 0.22, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.03, bevelSegments: 5 });
   rupeeGeo.center();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment(renderer);
   const env = pmrem.fromScene(room, 0.04).texture; pmrem.dispose(); disposeTree(room);
-  const rupee = new THREE.Mesh(rupeeGeo, new THREE.MeshPhysicalMaterial({ color: 0x3DDBAA, metalness: 0.6, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env, envMapIntensity: 1.15 }));
+  const rupee = new THREE.Mesh(rupeeGeo, new THREE.MeshPhysicalMaterial({ color: 0x0C969C, metalness: 0.6, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env, envMapIntensity: 1.15 }));
   rupee.position.set(0, RY, RZ); rupee.scale.setScalar(0.001); group.add(rupee);
   const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(2, 3, 5); scene.add(key);
-  const rim = new THREE.PointLight(0x6BEBC1, 12, 8); rim.position.set(-2.2, 1.6, 2); scene.add(rim);
+  const rim = new THREE.PointLight(0x85CBCE, 12, 8); rim.position.set(-2.2, 1.6, 2); scene.add(rim);
 
   stage.resize = (w, h) => {
     camera.aspect = w / h; camera.updateProjectionMatrix();
