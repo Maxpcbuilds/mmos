@@ -45,7 +45,7 @@ function NewTicket({ onCreated, onCancel, initialCategory = "question" }: { onCr
         </label>
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" onClick={onCancel} data-testid="support-new-cancel">Cancel</Button>
-          <Button type="submit" disabled={create.isPending || subject.trim().length < 5 || message.trim().length < 10} className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid="support-submit">
+          <Button type="submit" disabled={create.isPending || subject.trim().length < 5 || message.trim().length < 10} className="gap-1.5 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="support-submit">
             {create.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Send to support
           </Button>
         </div>
@@ -92,7 +92,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
             <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} maxLength={4000} className={cn(inputCls, "resize-y")} placeholder={t.status === "closed" ? "Write to reopen this request" : "Write a reply"} data-testid="support-reply" />
             <div className="flex flex-wrap justify-end gap-2">
               {t.status !== "closed" && <Button type="button" variant="outline" size="sm" disabled={close.isPending} onClick={() => close.mutate()} data-testid="support-close">Mark as solved</Button>}
-              <Button type="submit" size="sm" disabled={!reply.trim() || send.isPending} className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid="support-reply-send"><Send className="size-3.5" /> Send</Button>
+              <Button type="submit" size="sm" disabled={!reply.trim() || send.isPending} className="gap-1.5 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="support-reply-send"><Send className="size-3.5" /> Send</Button>
             </div>
           </form>
         </>
@@ -114,8 +114,8 @@ export default function Support() {
 
   return (
     <div>
-      <PageHeader title="Help & support" description="Ask MAXIMUMOS support about billing, problems or ideas. Replies arrive here, in the bell and by email."
-        actions={!creating && !open ? <Button onClick={() => setCreating(true)} className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid="support-new-button"><MessageSquarePlus className="size-4" /> New request</Button> : undefined} />
+      <PageHeader eyebrow="Help" title="Help & support" description="Ask MAXIMUMOS support about billing, problems or ideas. Replies arrive here, in the bell and by email."
+        actions={!creating && !open ? <Button onClick={() => setCreating(true)} className="gap-1.5 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="support-new-button"><MessageSquarePlus className="size-4" /> New request</Button> : undefined} />
       {creating && <NewTicket initialCategory={preset} onCancel={() => setCreating(false)} onCreated={(t) => { setCreating(false); show(t.id); }} />}
       {open && !creating && <Thread id={open} onBack={() => show(null)} />}
       {!open && !creating && (

@@ -75,7 +75,7 @@ export function PaymentClaims() {
                   </form>
                 ) : (
                   <div className="flex shrink-0 gap-2">
-                    <Button size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate(c)} className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700" data-testid={`claim-confirm-${c.id}`}><CheckCircle2 className="size-3.5" /> Received</Button>
+                    <Button size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate(c)} className="gap-1.5 bg-emerald-600 text-on-fill hover:bg-emerald-700" data-testid={`claim-confirm-${c.id}`}><CheckCircle2 className="size-3.5" /> Received</Button>
                     <Button size="sm" variant="outline" onClick={() => setRejecting(c.id)} data-testid={`claim-reject-${c.id}`}>Not received</Button>
                   </div>
                 )}

@@ -80,13 +80,12 @@ function SidePanel({ mode }: { mode: "login" | "register" }) {
   const { t } = useT();
   const copy = authCopy[mode];
   return (
-    <div className="relative hidden overflow-hidden border-r border-neutral-200 bg-sidebar lg:flex lg:flex-col lg:justify-between lg:p-12">
-      <div className="grid-bg absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_80%_70%_at_30%_30%,black,transparent)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_20%_10%,rgba(12,150,156,0.06),transparent_60%),radial-gradient(ellipse_60%_50%_at_90%_90%,rgba(12,150,156,0.048),transparent_60%)]" />
-      <div className="relative"><Logo /></div>
+    // The Lagoon sign-in: a dark teal side panel (the same colour as the app's menu) beside a light form.
+    <div className="relative hidden overflow-hidden bg-abyss text-menu-text lg:flex lg:flex-col lg:justify-between lg:p-12">
+      <div className="relative"><Logo onDark /></div>
       <div className="relative">
-        <p className="eyebrow mb-4">{t(copy.eyebrow)}</p>
-        <h2 className="max-w-md text-4xl font-semibold leading-tight tracking-tight text-neutral-900">
+        <p className="eyebrow mb-4 !text-menu-muted">{t(copy.eyebrow)}</p>
+        <h2 className="max-w-md text-[2.75rem] leading-[1.12] text-white">
           {t(copy.heading)}
         </h2>
         <div className="mt-8 flex flex-col gap-3">
@@ -96,18 +95,18 @@ function SidePanel({ mode }: { mode: "login" | "register" }) {
               initial={sidePanelItemEnter}
               animate={sidePanelItemVisible}
               transition={sidePanelItemTransition(i)}
-              className="glass flex max-w-md items-center gap-3 rounded-xl p-3"
+              className="flex max-w-md items-center gap-3 rounded-xl border border-[#103A3A] bg-[#072626] px-3.5 py-3"
             >
-              <AgentIcon agent={a.key} />
+              <AgentIcon agent={a.key} className="border-0 bg-lagoon [&_svg]:!text-menu-icon" />
               <div>
-                <p className="text-sm font-medium text-neutral-900">AI {t(a.name)}</p>
-                <p className="text-xs text-neutral-500">{a.skills.map((skill) => t(skill)).join(" · ")}</p>
+                <p className="text-sm font-semibold text-white">AI {t(a.name)}</p>
+                <p className="text-xs text-menu-muted">{a.skills.map((skill) => t(skill)).join(" · ")}</p>
               </div>
             </motion.div>
           ))}
         </div>
       </div>
-      <p className="relative flex items-center gap-2 text-xs text-neutral-500"><ShieldCheck className="size-4 text-emerald-700" /> {t("Passwords are hashed on the server. Each business only ever sees its own data.")}</p>
+      <p className="relative flex items-center gap-2 text-xs text-menu-muted"><ShieldCheck className="size-4 text-menu-icon" /> {t("Passwords are hashed on the server. Each business only ever sees its own data.")}</p>
     </div>
   );
 }

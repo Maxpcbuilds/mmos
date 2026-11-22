@@ -9,6 +9,7 @@ import type { AdminRole } from "@/lib/admin";
 import { formatDateTimeIST } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/common";
+import { useLimeNight } from "@/lib/theme";
 
 interface Item { to: string; label: string; icon: LucideIcon; id: string; show: (role: AdminRole) => boolean }
 const ITEMS: Item[] = [
@@ -26,6 +27,7 @@ const ITEMS: Item[] = [
 
 /** Layout of the admin console: amber accents so it is never mistaken for a business's own app. */
 export default function AdminShell() {
+  useLimeNight();
   const me = useAdminMe();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -47,11 +49,11 @@ export default function AdminShell() {
 
   return (
     <div className="flex min-h-screen flex-col bg-app md:flex-row" data-testid="admin-shell">
-      <aside className="border-b border-neutral-200 bg-sidebar md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
+      <aside className="border-b border-neutral-200 bg-surface md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
         <div className="flex items-center gap-2 px-4 py-4">
           <BrandMark tone="amber" className="size-8" />
           <div>
-            <p className="font-heading text-sm font-semibold text-neutral-900">MAXIMUMOS</p>
+            <p className="text-sm font-semibold text-neutral-900">MAXIMUMOS</p>
             <p className="text-xs text-amber-700">Admin console</p>
           </div>
         </div>

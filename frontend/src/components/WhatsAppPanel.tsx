@@ -61,7 +61,7 @@ function SimulatedSignupDialog({ keepsApp, onClose, onConnect, busy }: { keepsAp
         </label>
         <DialogFooter className="bg-transparent">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={!PHONE_REGEX.test(digits) || busy} className="bg-brand-600 text-white hover:bg-brand-700" data-testid="whatsapp-sim-connect"
+          <Button disabled={!PHONE_REGEX.test(digits) || busy} className="bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="whatsapp-sim-connect"
             onClick={() => onConnect({ code: `simulated:${digits.slice(-10)}`, waba_id: `sim-waba-${digits.slice(-10)}`, phone_number_id: `sim-${digits.slice(-10)}`, keeps_app: !!keepsApp })}>
             {busy ? "Connecting…" : "Connect"}
           </Button>
@@ -106,7 +106,7 @@ function ConnectButtons({ data, busy, onStart }: { data: WhatsAppOut; busy: bool
   return (
     <div className="mt-4">
       <div className="flex flex-wrap gap-2">
-        <Button disabled={busy} onClick={() => onStart(true)} className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid="whatsapp-connect-app">
+        <Button disabled={busy} onClick={() => onStart(true)} className="gap-1.5 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="whatsapp-connect-app">
           <Smartphone className="size-4" /> Use my WhatsApp Business app number
         </Button>
         <Button variant="outline" disabled={busy} onClick={() => onStart(false)} data-testid="whatsapp-connect-new">Use a new number</Button>

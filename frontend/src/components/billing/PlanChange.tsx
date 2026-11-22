@@ -80,7 +80,7 @@ export function ChangePlanDialog({ plan, currentName, onClose, runCheckout, onDo
         )}
         <DialogFooter className="bg-transparent">
           <Button variant="outline" onClick={onClose} disabled={change.isPending} data-testid="change-plan-cancel">{t("Keep {plan}", { plan: currentName })}</Button>
-          <Button disabled={!p || !!p.blocker || change.isPending} onClick={() => change.mutate()} className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid="change-plan-confirm">
+          <Button disabled={!p || !!p.blocker || change.isPending} onClick={() => change.mutate()} className="gap-1.5 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="change-plan-confirm">
             {change.isPending && <Loader2 className="size-4 animate-spin" />}
             {p?.kind === "upgrade" ? t("Upgrade & pay {amount}", { amount: formatINR(p.charge_now_paise) }) : t("Switch on {date}", { date: p?.starts_at ? formatDate(p.starts_at) : t("billing date") })}
           </Button>

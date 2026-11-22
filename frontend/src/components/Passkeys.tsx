@@ -82,7 +82,7 @@ export function Passkeys() {
                 ? "Signing in with a passkey skips the 6-digit code: it already checks both your device and you."
                 : "Add one on each phone or computer you use. Your password keeps working too."}
             </p>
-            <Button size="sm" className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" disabled={passkeys.length >= MAX_PASSKEYS}
+            <Button size="sm" className="gap-1.5 bg-brand-600 text-on-fill hover:bg-brand-700" disabled={passkeys.length >= MAX_PASSKEYS}
               onClick={() => setStep({ kind: "add" })} data-testid="passkey-add">
               <Plus className="size-3.5" /> Add a passkey
             </Button>
@@ -143,7 +143,7 @@ function PasswordStep({ testId, title, hint, label, danger, run, problem, onDone
       </Field>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={busy || !password} data-testid={`${testId}-submit`}
-          className={cn("gap-1.5", danger ? "bg-red-500 text-white hover:bg-red-600" : "bg-brand-600 text-white hover:bg-brand-700")}>
+          className={cn("gap-1.5", danger ? "bg-red-500 text-on-fill hover:bg-red-600" : "bg-brand-600 text-on-fill hover:bg-brand-700")}>
           {busy && <Loader2 className="size-3.5 animate-spin" />} {label}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel} data-testid={`${testId}-cancel`}>Cancel</Button>

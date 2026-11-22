@@ -53,7 +53,7 @@ function Thread({ id }: { id: string }) {
         <div className="mt-2 flex flex-wrap justify-end gap-2">
           <Button variant="outline" size="sm" disabled={busy || !text.trim()} onClick={() => void send(true)} className="gap-1.5" data-testid="admin-ticket-note"><StickyNote className="size-3.5" /> Internal note</Button>
           <Button size="sm" variant="outline" disabled={busy || !text.trim()} onClick={() => void send(false, "closed")} data-testid="admin-ticket-reply-close">Reply & close</Button>
-          <Button size="sm" disabled={busy || !text.trim()} onClick={() => void send(false)} className="gap-1.5 bg-amber-600 text-white hover:bg-amber-700" data-testid="admin-ticket-reply"><Send className="size-3.5" /> Reply</Button>
+          <Button size="sm" disabled={busy || !text.trim()} onClick={() => void send(false)} className="gap-1.5 bg-amber-600 text-on-fill hover:bg-amber-700" data-testid="admin-ticket-reply"><Send className="size-3.5" /> Reply</Button>
         </div>
       </Box>
     </div>

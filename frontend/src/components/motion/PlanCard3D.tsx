@@ -7,7 +7,7 @@ import { msg, useT } from "@/lib/i18n";
 import type { Translate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { trialBadge } from "@/components/billing/Plans";
-import { motionAllowed, prefersReducedMotion, sceneFailed } from "./support";
+import { prefersReducedMotion, sceneAllowedHere, sceneFailed } from "./support";
 import type { CardFace, CardTheme, PlanCardScene } from "./plan-card.js";
 
 const CARD_LIMITS: { key: keyof PlanLimits; label: string; monthly?: boolean }[] = [
@@ -57,7 +57,7 @@ function cardFace(t: Translate, plan: PlanOut, catalog: Catalog, sub: Subscripti
 export function PlanCard3D({ plan, catalog, sub, className }: { plan: PlanOut; catalog: Catalog; sub: SubscriptionOut; className?: string }) {
   const { t } = useT();
   const org = useMe().data?.organization;
-  const [allowed] = useState(motionAllowed);
+  const [allowed] = useState(sceneAllowedHere);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<PlanCardScene | null>(null);

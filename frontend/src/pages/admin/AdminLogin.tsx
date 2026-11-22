@@ -57,7 +57,7 @@ export default function AdminLogin() {
         <div className="flex items-center gap-2">
           <BrandMark tone="amber" className="size-9" />
           <div>
-            <p className="font-heading text-sm font-semibold tracking-wide text-neutral-900">MAXIMUMOS</p>
+            <p className="text-sm font-semibold tracking-wide text-neutral-900">MAXIMUMOS</p>
             <p className="text-xs text-amber-700">Admin console</p>
           </div>
         </div>
@@ -74,7 +74,7 @@ export default function AdminLogin() {
               <Button variant="outline" size="sm" className="gap-1.5" onClick={() => void navigator.clipboard?.writeText(recovery.join("\n"))} data-testid="admin-recovery-copy"><Copy className="size-3.5" /> Copy</Button>
             </div>
             <label className="mt-4 flex items-center gap-2 text-sm text-neutral-700"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} data-testid="admin-recovery-saved" /> I've saved these codes</label>
-            <Button disabled={!saved} onClick={() => navigate("/admin", { replace: true })} className="mt-4 w-full bg-amber-600 text-white hover:bg-amber-700" data-testid="admin-recovery-continue">Open the admin console</Button>
+            <Button disabled={!saved} onClick={() => navigate("/admin", { replace: true })} className="mt-4 w-full bg-amber-600 text-on-fill hover:bg-amber-700" data-testid="admin-recovery-continue">Open the admin console</Button>
           </div>
         ) : !step ? (
           <form onSubmit={signIn} className="mt-6 grid gap-4">
@@ -83,7 +83,7 @@ export default function AdminLogin() {
             <label className="text-xs text-neutral-600">Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputCls} mt-1`} data-testid="admin-email" /></label>
             <label className="text-xs text-neutral-600">Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputCls} mt-1`} data-testid="admin-password" /></label>
             {error && <p className="text-xs text-red-700" data-testid="admin-login-error" role="alert">{error}</p>}
-            <Button type="submit" disabled={busy || !email || !password} className="bg-amber-600 text-white hover:bg-amber-700" data-testid="admin-login-submit">{busy && <Loader2 className="size-4 animate-spin" />} Continue</Button>
+            <Button type="submit" disabled={busy || !email || !password} className="bg-amber-600 text-on-fill hover:bg-amber-700" data-testid="admin-login-submit">{busy && <Loader2 className="size-4 animate-spin" />} Continue</Button>
           </form>
         ) : (
           <form onSubmit={verify} className="mt-6 grid gap-4">
@@ -105,7 +105,7 @@ export default function AdminLogin() {
             <input value={code} onChange={(e) => setCode(e.target.value)} inputMode={useRecovery ? "text" : "numeric"} autoComplete="one-time-code" maxLength={useRecovery ? 20 : 8}
               placeholder={useRecovery ? "abcde-fghjk" : "123 456"} className={`${inputCls} text-center tabular-nums text-lg tracking-widest`} data-testid="admin-code" autoFocus />
             {error && <p className="text-xs text-red-700" data-testid="admin-code-error" role="alert">{error}</p>}
-            <Button type="submit" disabled={busy || code.trim().length < 6} className="bg-amber-600 text-white hover:bg-amber-700" data-testid="admin-code-submit">{busy && <Loader2 className="size-4 animate-spin" />} Verify</Button>
+            <Button type="submit" disabled={busy || code.trim().length < 6} className="bg-amber-600 text-on-fill hover:bg-amber-700" data-testid="admin-code-submit">{busy && <Loader2 className="size-4 animate-spin" />} Verify</Button>
             {step.step === "verify" && (
               <button type="button" onClick={() => { setUseRecovery((v) => !v); setCode(""); setError(""); }} className="text-xs text-neutral-600 hover:text-neutral-800" data-testid="admin-use-recovery">
                 {useRecovery ? "Use my authenticator app instead" : "Lost your phone? Use a recovery code"}

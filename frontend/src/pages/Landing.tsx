@@ -86,7 +86,7 @@ function LandingHeader({ open, onToggle, onClose }: { open: boolean; onToggle: (
         </nav>
         <div className="ml-auto hidden items-center gap-3 md:flex">
           <Link to="/login" data-testid="nav-landing-login" className={buttonVariants({ variant: "ghost", size: "sm" })}>Log in</Link>
-          <Link to="/register" data-testid="nav-landing-get-started" className={cn(buttonVariants({ size: "sm" }), "bg-brand-600 text-white hover:bg-brand-700")}>Get started</Link>
+          <Link to="/register" data-testid="nav-landing-get-started" className={cn(buttonVariants({ size: "sm" }), "bg-brand-600 text-on-fill hover:bg-brand-700")}>Get started</Link>
         </div>
         <button className="ml-auto text-neutral-700 md:hidden" onClick={onToggle} data-testid="landing-mobile-menu-button" aria-label="Menu">
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -99,7 +99,7 @@ function LandingHeader({ open, onToggle, onClose }: { open: boolean; onToggle: (
             <Link to="/blueprint" className="text-sm text-neutral-700">Blueprint</Link>
             <div className="flex gap-2 pt-2">
               <Link to="/login" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "flex-1")}>Log in</Link>
-              <Link to="/register" className={cn(buttonVariants({ size: "sm" }), "flex-1 bg-brand-500 text-white")}>Get started</Link>
+              <Link to="/register" className={cn(buttonVariants({ size: "sm" }), "flex-1 bg-brand-500 text-on-fill")}>Get started</Link>
             </div>
           </div>
         </div>
@@ -131,7 +131,7 @@ function HeroSection() {
               MAXIMUMOS brings invoices, customers, sales and reminders into one calm dashboard — with five specialised AI agents that explain your numbers and handle the follow-ups.
             </p>
             <div style={{ animationDelay: "120ms" }} className="rise mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/register" data-testid="hero-cta-get-started" className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 bg-brand-600 px-6 text-white transition-transform duration-200 hover:-translate-y-0.5 hover:bg-brand-700")}>
+              <Link to="/register" data-testid="hero-cta-get-started" className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 bg-brand-600 px-6 text-on-fill transition-transform duration-200 hover:-translate-y-0.5 hover:bg-brand-700")}>
                 Start free <ArrowRight className="size-4" />
               </Link>
               <Link to="/login" data-testid="hero-cta-login" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 border-neutral-300 px-6")}>
@@ -150,7 +150,7 @@ function HeroSection() {
             <div style={{ animationDelay: "160ms" }} className="rise mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-neutral-200 pt-6">
               {proofPoints.map(([v, l]) => (
                 <div key={l}>
-                  <p className="font-heading text-2xl font-semibold text-neutral-900">{v}</p>
+                  <p className="text-2xl font-semibold tabular-nums text-neutral-900">{v}</p>
                   <p className="text-xs text-neutral-500">{l}</p>
                 </div>
               ))}
@@ -269,7 +269,7 @@ function PricingSection() {
                         <Link
                           to={`/register?plan=${p.key}`}
                           data-testid={`pricing-cta-${p.key}`}
-                          className={cn(buttonVariants({ variant: p.trial_days || p.popular ? "default" : "outline" }), "w-full", p.trial_days ? "bg-brand-600 text-white hover:bg-brand-700" : p.popular && "bg-brand-600 text-white hover:bg-brand-700")}
+                          className={cn(buttonVariants({ variant: p.trial_days || p.popular ? "default" : "outline" }), "w-full", p.trial_days ? "bg-brand-600 text-on-fill hover:bg-brand-700" : p.popular && "bg-brand-600 text-on-fill hover:bg-brand-700")}
                         >
                           {p.price_inr === 0 ? "Start free" : p.trial_days ? `Start ${p.trial_days}-day free trial` : `Choose ${p.name}`}
                         </Link>
@@ -320,7 +320,7 @@ function LandingFooter() {
                 <p className="mt-2 text-neutral-600">Free to start. No card needed.</p>
               </div>
               <div className="flex flex-wrap gap-3">
-                <Link to="/register" data-testid="footer-cta-get-started" className={cn(buttonVariants({ size: "lg" }), "h-11 bg-brand-600 px-6 text-white hover:bg-brand-700")}>Create free account</Link>
+                <Link to="/register" data-testid="footer-cta-get-started" className={cn(buttonVariants({ size: "lg" }), "h-11 bg-brand-600 px-6 text-on-fill hover:bg-brand-700")}>Create free account</Link>
                 <Link to="/blueprint" data-testid="footer-cta-blueprint" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 gap-2 border-neutral-300 px-6")}><BookOpen className="size-4" /> Read the blueprint</Link>
               </div>
             </div>

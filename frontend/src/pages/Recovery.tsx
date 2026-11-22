@@ -62,7 +62,7 @@ export function ForgotPassword() {
             <input id="fp-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!error} className={inputCls} placeholder="you@business.in" data-testid="forgot-email-input" autoComplete="email" />
           </Field>
           {send.isError && <FormError message={errorMessage(send.error)} testId="forgot-server-error" />}
-          <Button type="submit" disabled={send.isPending} className="h-11 bg-brand-600 text-white hover:bg-brand-700" data-testid="forgot-submit-button">
+          <Button type="submit" disabled={send.isPending} className="h-11 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="forgot-submit-button">
             {send.isPending ? "Sending…" : "Send reset link"}
           </Button>
         </form>
@@ -116,7 +116,7 @@ export function ResetPassword() {
           <input id="rp-confirm" type="password" value={f.confirm} onChange={(e) => setF((s) => ({ ...s, confirm: e.target.value }))} aria-invalid={!!errors.confirm} className={inputCls} data-testid="reset-confirm-input" autoComplete="new-password" />
         </Field>
         {reset.isError && <FormError message={errorMessage(reset.error)} testId="reset-server-error" />}
-        <Button type="submit" disabled={reset.isPending} className="h-11 bg-brand-600 text-white hover:bg-brand-700" data-testid="reset-submit-button">
+        <Button type="submit" disabled={reset.isPending} className="h-11 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="reset-submit-button">
           {reset.isPending ? "Saving…" : "Save new password"}
         </Button>
         {reset.isError && <Link to="/forgot-password" className="text-xs text-brand-600 hover:text-brand-700" data-testid="reset-request-new">Request a new reset link</Link>}
@@ -150,7 +150,7 @@ export function VerifyEmail() {
           <Link to="/app/overview" className="text-sm text-brand-600 hover:text-brand-700" data-testid="verify-continue">Continue to your dashboard</Link>
         </div>
       ) : (
-        <Button disabled={verify.isPending} onClick={() => verify.mutate()} className="bg-brand-600 text-white hover:bg-brand-700" data-testid="verify-confirm-button">{verify.isPending ? 'Verifying…' : 'Verify my email'}</Button>
+        <Button disabled={verify.isPending} onClick={() => verify.mutate()} className="bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="verify-confirm-button">{verify.isPending ? 'Verifying…' : 'Verify my email'}</Button>
       )}
     </Shell>
   );

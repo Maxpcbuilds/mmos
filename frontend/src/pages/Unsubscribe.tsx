@@ -43,7 +43,7 @@ export default function Unsubscribe() {
               {data.unsubscribed ? (
                 <Button variant="outline" disabled={change.isPending} onClick={() => change.mutate(false)} data-testid="unsubscribe-undo">Subscribe again</Button>
               ) : (
-                <Button disabled={change.isPending} onClick={() => change.mutate(true)} className="bg-brand-600 text-white hover:bg-brand-700" data-testid="unsubscribe-confirm">
+                <Button disabled={change.isPending} onClick={() => change.mutate(true)} className="bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="unsubscribe-confirm">
                   {change.isPending ? "Unsubscribing…" : "Unsubscribe"}
                 </Button>
               )}

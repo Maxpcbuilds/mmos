@@ -7,6 +7,12 @@ export const prefersReducedMotion = () =>
 /** Not for people who ask their device for less motion, nor on Data Saver or 2G (three.js is a large download). */
 export const motionAllowed = () => !prefersReducedMotion() && canPrefetch();
 
+/** Lime Night's motion rule (22 Nov 2026): 3D lives on the landing page only, never inside the signed-in app. The
+ *  app's scenes (the plan card, the payment moment, the turning sales chart) stay in the code but don't start there;
+ *  the plan's details written out below the card, the usual "Payment recorded" toast and the flat chart take over. */
+export const inSignedInApp = () => typeof window !== "undefined" && /^\/(app|admin)(\/|$)/.test(window.location.pathname);
+export const sceneAllowedHere = () => motionAllowed() && !inSignedInApp();
+
 /** Runs `fn` once the page has finished loading and the browser is idle. Returns a cancel function. */
 export function afterLoadIdle(fn: () => void, timeout = 2000): () => void {
   let cancelled = false, idle = 0, timer = 0;

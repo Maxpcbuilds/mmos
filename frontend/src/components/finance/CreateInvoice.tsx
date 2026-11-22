@@ -108,7 +108,7 @@ export function CreateInvoiceDialog({ open, onOpenChange, today }: { open: boole
         <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr]">
           <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-7 p-5 sm:p-7" data-testid="create-invoice-form">
             <div>
-              <DialogTitle className="font-heading text-2xl font-semibold tracking-tight text-neutral-950">{t("Create invoice")}</DialogTitle>
+              <DialogTitle className="font-heading text-2xl font-medium text-neutral-950">{t("Create invoice")}</DialogTitle>
               <DialogDescription className="mt-1">{t("Saved as a draft. Numbering, GST and totals are worked out on the server — the summary shows exactly what you'll get.")}</DialogDescription>
             </div>
 
@@ -185,7 +185,7 @@ export function CreateInvoiceDialog({ open, onOpenChange, today }: { open: boole
             {save.isError && <p className="text-xs text-red-700" data-testid="create-invoice-server-error" role="alert">{errorMessage(save.error)}</p>}
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               <Button type="button" variant="outline" className="h-12 sm:w-32" onClick={() => onOpenChange(false)} data-testid="create-invoice-cancel">{t("Cancel")}</Button>
-              <Button type="submit" disabled={save.isPending} className="h-12 flex-1 bg-brand-600 text-base text-white hover:bg-brand-700" data-testid="create-invoice-submit">
+              <Button type="submit" disabled={save.isPending} className="h-12 flex-1 bg-brand-600 text-base text-on-fill hover:bg-brand-700" data-testid="create-invoice-submit">
                 {save.isPending ? t("Creating…") : `${t("Create draft")} · ${formatINR(totals.total)}`}
               </Button>
             </div>

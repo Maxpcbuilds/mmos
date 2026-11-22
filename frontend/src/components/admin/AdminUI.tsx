@@ -108,7 +108,7 @@ export function ReasonDialog({ open, title, description, confirm, danger, fields
         </div>
         <DialogFooter className="bg-transparent">
           <Button variant="outline" onClick={close} disabled={busy} data-testid="reason-cancel">Cancel</Button>
-          <Button onClick={() => void submit()} disabled={busy || reason.trim().length < 10} className={danger ? "bg-red-500 text-white hover:bg-red-600" : "bg-amber-600 text-white hover:bg-amber-700"} data-testid="reason-confirm">
+          <Button onClick={() => void submit()} disabled={busy || reason.trim().length < 10} className={danger ? "bg-red-500 text-on-fill hover:bg-red-600" : "bg-amber-600 text-on-fill hover:bg-amber-700"} data-testid="reason-confirm">
             {busy && <Loader2 className="size-4 animate-spin" />} {confirm}
           </Button>
         </DialogFooter>

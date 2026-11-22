@@ -67,7 +67,7 @@ export function TwoStepSignIn() {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-neutral-600">You'll need a free authenticator app: Google Authenticator, Microsoft Authenticator or Authy.</p>
-            <Button size="sm" className="bg-brand-600 text-white hover:bg-brand-700" onClick={() => setStep({ kind: "password" })} data-testid="two-step-turn-on">Turn on two-step sign-in</Button>
+            <Button size="sm" className="bg-brand-600 text-on-fill hover:bg-brand-700" onClick={() => setStep({ kind: "password" })} data-testid="two-step-turn-on">Turn on two-step sign-in</Button>
           </div>
         ))}
         {step.kind === "password" && <PasswordStep onCancel={() => setStep({ kind: "idle" })} onNext={(setup) => setStep({ kind: "scan", setup })} />}
@@ -100,7 +100,7 @@ function useSubmit<T>(run: () => Promise<T>, onOk: (out: T) => void) {
 function Actions({ busy, ready, label, onCancel, testId }: { busy: boolean; ready: boolean; label: string; onCancel: () => void; testId: string }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <Button type="submit" size="sm" disabled={busy || !ready} className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid={testId}>{busy && <Loader2 className="size-3.5 animate-spin" />} {label}</Button>
+      <Button type="submit" size="sm" disabled={busy || !ready} className="gap-1.5 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid={testId}>{busy && <Loader2 className="size-3.5 animate-spin" />} {label}</Button>
       <Button type="button" size="sm" variant="ghost" onClick={onCancel} data-testid={`${testId}-cancel`}>Cancel</Button>
     </div>
   );
@@ -176,7 +176,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
         <Button variant="outline" size="sm" className="gap-1.5" onClick={download} data-testid="two-step-download-codes"><Download className="size-3.5" /> Download</Button>
       </div>
       <label className="flex items-center gap-2 text-sm text-neutral-700"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-brand-600" data-testid="two-step-codes-saved" /> I've saved these codes</label>
-      <div><Button size="sm" disabled={!saved} className="bg-brand-600 text-white hover:bg-brand-700" onClick={onDone} data-testid="two-step-codes-done">Done</Button></div>
+      <div><Button size="sm" disabled={!saved} className="bg-brand-600 text-on-fill hover:bg-brand-700" onClick={onDone} data-testid="two-step-codes-done">Done</Button></div>
     </div>
   );
 }

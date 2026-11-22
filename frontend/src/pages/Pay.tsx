@@ -42,7 +42,7 @@ function UpiBlock({ upi, amount }: { upi: NonNullable<PayPageOut["upi"]>; amount
         {qr && <img src={qr} alt={`UPI QR code to pay ${formatINR(amount)} to ${upi.payee_name}`} className="size-44 shrink-0 rounded-xl bg-white p-2" data-testid="pay-upi-qr" />}
         <div className="flex min-w-0 flex-1 flex-col gap-3 text-sm">
           <p className="text-neutral-600">Scan with any UPI app (GPay, PhonePe, Paytm, BHIM…) — the amount is filled in for you. On this phone? Tap the button instead.</p>
-          <a href={upi.link} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 font-medium text-white hover:bg-brand-700" data-testid="pay-upi-app">
+          <a href={upi.link} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 font-medium text-on-fill hover:bg-brand-700" data-testid="pay-upi-app">
             <Smartphone className="size-4" /> Open UPI app · {formatINR(amount)}
           </a>
           <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-canvas px-3 py-2">
@@ -111,7 +111,7 @@ function ClaimForm({ token, page, onDone }: { token: string; page: PayPageOut; o
       </div>
       {(error || send.isError) && <p className="mt-3 text-xs text-red-700" data-testid="pay-claim-error">{error || errorMessage(send.error)}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="submit" disabled={send.isPending} className="bg-emerald-600 text-white hover:bg-emerald-700" data-testid="pay-claim-submit">{send.isPending ? "Sending…" : `Tell ${page.business.name}`}</Button>
+        <Button type="submit" disabled={send.isPending} className="bg-emerald-600 text-on-fill hover:bg-emerald-700" data-testid="pay-claim-submit">{send.isPending ? "Sending…" : `Tell ${page.business.name}`}</Button>
         <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
       </div>
     </form>
@@ -129,7 +129,7 @@ function SimulatedPay({ order, onDone, onCancel }: { order: OrderOut | null; onD
         {order && <p className="text-sm text-neutral-700">{order.description} · <b className="text-neutral-900">{formatINR(order.amount_paise)}</b> to {order.business_name}</p>}
         <DialogFooter className="bg-transparent">
           <Button variant="outline" onClick={onCancel}>Cancel</Button>
-          <Button className="bg-brand-600 text-white hover:bg-brand-700" data-testid="pay-simulated-confirm"
+          <Button className="bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="pay-simulated-confirm"
             onClick={() => order && onDone({ razorpay_order_id: order.order_id, razorpay_payment_id: `pay_sim_${order.order_id.slice(-12)}`, razorpay_signature: "simulated" })}>
             Pay {order ? formatINR(order.amount_paise) : ""} (simulated)
           </Button>
@@ -237,7 +237,7 @@ export default function Pay() {
                   <section className="rounded-2xl border border-brand-500/30 bg-brand-500/[0.05] p-4" data-testid="pay-online">
                     <h2 className="flex items-center gap-2 text-sm font-semibold text-neutral-900"><CreditCard className="size-4 text-brand-700" /> Pay online</h2>
                     <p className="mt-1 text-xs text-neutral-600">UPI, cards or net banking through Razorpay. {data.business.name} sees it straight away.</p>
-                    <Button className="mt-3 h-11 w-full gap-2 bg-brand-600 text-white hover:bg-brand-700 sm:w-auto" disabled={payNow.isPending || verify.isPending} onClick={() => { setNotice(null); payNow.mutate(); }} data-testid="pay-online-button">
+                    <Button className="mt-3 h-11 w-full gap-2 bg-brand-600 text-on-fill hover:bg-brand-700 sm:w-auto" disabled={payNow.isPending || verify.isPending} onClick={() => { setNotice(null); payNow.mutate(); }} data-testid="pay-online-button">
                       {payNow.isPending || verify.isPending ? "Opening…" : `Pay ${formatINR(inv.balance_paise)} now`}
                     </Button>
                   </section>

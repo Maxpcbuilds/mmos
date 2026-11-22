@@ -86,7 +86,7 @@ function ReminderDialog({ item, onClose }: { item: ReminderItem | null; onClose:
             <Field label="Tone" htmlFor="reminder-tone" className="min-w-44 flex-1">
               <SimpleSelect id="reminder-tone" value={tone} onChange={(value) => setTone(value as ReminderTone)} options={TONE_OPTIONS} testId="reminder-tone-select" />
             </Field>
-            <Button type="button" onClick={() => generate.mutate({ tone })} disabled={generate.isPending} className="h-10 gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid="reminder-generate-button">
+            <Button type="button" onClick={() => generate.mutate({ tone })} disabled={generate.isPending} className="h-10 gap-1.5 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="reminder-generate-button">
               <Wand2 className="size-4" /> {generate.isPending ? "Drafting…" : draft ? "Redraft" : "Draft message"}
             </Button>
           </div>
@@ -108,7 +108,7 @@ function ReminderDialog({ item, onClose }: { item: ReminderItem | null; onClose:
               <section className="flex flex-col gap-2 rounded-xl border border-brand-600/25 bg-brand-600/[0.04] p-3" aria-labelledby="reminder-send-title" data-testid="reminder-send">
                 <h3 id="reminder-send-title" className="text-sm font-medium text-neutral-900">Send it from MAXIMUMOS</h3>
                 <Button type="button" disabled={!item.email || canEmail !== true || sendEmail.isPending || text.trim().length < 20}
-                  onClick={() => sendEmail.mutate({ text })} className="h-10 self-start bg-brand-600 text-white hover:bg-brand-700" data-testid="reminder-email-now-button">
+                  onClick={() => sendEmail.mutate({ text })} className="h-10 self-start bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="reminder-email-now-button">
                   <Send className="size-4" /> {sendEmail.isPending ? "Sending…" : "Email it now"}
                 </Button>
                 <p className="text-xs leading-relaxed text-neutral-600" data-testid="reminder-email-now-hint">

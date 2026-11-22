@@ -14,6 +14,7 @@ import type { AnalyticsKpis, AtRiskCustomer, ForecastOut } from "@/lib/analytics
 import { formatDate, formatINR0, formatINRCompact, initials } from "@/lib/format";
 import { SalesChart3D } from "@/components/motion/SalesChart3D";
 import type { ChartMonth } from "@/components/motion/SalesChart3D";
+import { inSignedInApp } from "@/components/motion/support";
 import { cn } from "@/lib/utils";
 
 type TooltipProps = {
@@ -198,7 +199,7 @@ export default function Analytics() {
     return (
       <div>
         <ReportsTabs />
-        <PageHeader title="Sales analytics" />
+        <PageHeader eyebrow="Reports" title="Sales analytics" />
         <Panel testId="analytics-role-restricted" className="flex items-start gap-3">
           <Lock className="mt-0.5 size-4 text-neutral-600" />
           <div>
@@ -214,7 +215,7 @@ export default function Analytics() {
     return (
       <div>
         <ReportsTabs />
-        <PageHeader title="Sales analytics" />
+        <PageHeader eyebrow="Reports" title="Sales analytics" />
         <PlanLocked feature="analytics" title="Sales analytics" testId="analytics-plan-locked"
           description="12-month trends against last year, a forecast tested on your own history, what's selling, lead-source conversion and customers at risk of slipping. Your invoices and payments stay in Finance and Reports on every plan." />
       </div>
@@ -246,7 +247,7 @@ export default function Analytics() {
   return (
     <div>
       <ReportsTabs />
-      <PageHeader
+      <PageHeader eyebrow="Reports"
         title="Sales analytics"
         description="Trends, comparisons and what's selling — calculated from your own invoices, payments and customers."
         actions={
@@ -282,7 +283,7 @@ export default function Analytics() {
           )}
           <KpiCards k={data.kpis} />
 
-          {!empty && (
+          {!empty && !inSignedInApp() && (
             <Panel className="mt-6" testId="analytics-3d">
               <PanelTitle title="Billing, month by month" sub={`${forecastMonths.length ? "Dashed blocks are the forecast. " : ""}Drag to turn the chart, and tap a month to read it.`} />
               <SalesChart3D months={months3d} ready={!forecastQuery.isPending} />
@@ -299,7 +300,7 @@ export default function Analytics() {
                     <XAxis dataKey="month" stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={11} />
                     <YAxis stroke={chartColors.axis} tickLine={false} axisLine={false} fontSize={11} tickFormatter={axisTick} width={60} />
                     <Tooltip cursor={CHART_CURSOR} content={rupeeTooltip} />
-                    {hasPreviousYear && <Bar animationDuration={450} dataKey="previous" name="Same month last year" fill="#C9D2D2" radius={BAR_RADIUS} maxBarSize={16} />}
+                    {hasPreviousYear && <Bar animationDuration={450} dataKey="previous" name="Same month last year" fill={chartColors.previous} radius={BAR_RADIUS} maxBarSize={16} />}
                     <Bar animationDuration={450} dataKey="billed" name="Billed" fill={chartColors.revenue} radius={BAR_RADIUS} maxBarSize={16} />
                     <Line animationDuration={450} dataKey="collected" name="Collected" stroke={chartColors.profit} strokeWidth={2} dot={LINE_DOT} />
                   </ComposedChart>

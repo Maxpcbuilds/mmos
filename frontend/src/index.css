@@ -2,49 +2,86 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/jetbrains-mono";
-@import "@fontsource-variable/noto-sans";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/source-serif-4/opsz.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/inter";
 @import "@fontsource-variable/noto-sans-tamil";
 @import "@fontsource-variable/noto-sans-malayalam";
 @import "@fontsource-variable/noto-sans-devanagari";
+@import "@fontsource-variable/noto-serif-tamil";
+@import "@fontsource-variable/noto-serif-malayalam";
+@import "@fontsource-variable/noto-serif-devanagari";
 
 @custom-variant dark (&:is(.dark *));
 
-/* Design tokens (20 Nov 2026): light and calm, for owners of every age (many are older and read on a phone).
-   White cards on a soft grey-teal page, dark text, and ONE colour — the brand teal from the founders' palette —
-   for buttons, links and the selected menu item. Status colours (paid, overdue …) are separate from the brand.
-   Screens use these names (bg-canvas, bg-surface, text-brand-700 …) instead of raw hex.
-   The neutral ramp leans very slightly toward the teal; 500 and darker pass 5:1 on the page, for older eyes. */
+/* Design tokens: the "Lagoon" design (founders' six-colour palette, approved 22 Nov 2026).
+   Light pages and white cards, the darkest teal (#031716) for the menu, and one teal (#0A7075) for buttons and links.
+   Every text colour passes 4.5:1 — older eyes and bright shop counters need it most.
+   Screens use these names (bg-canvas, bg-surface, text-brand-700 …) instead of raw hex. */
 @theme {
-    --color-canvas: #F4F7F7;   /* page background */
+    --color-canvas: #F2F6F6;   /* page background */
     --color-surface: #FFFFFF;  /* cards and panels */
-    --color-sunken: #F7FAFA;   /* inputs, wells and rows inside a card */
-    --color-raised: #EAF0F0;   /* hover and selected rows */
+    --color-sunken: #F6F9F9;   /* rows and wells inside a card */
+    --color-raised: #E8F0F0;   /* hover and selected rows */
     --color-paper: #FFFFFF;    /* summary cards beside a form */
-    --color-ink: #10201F;      /* strongest text */
+    --color-ink: #031716;      /* headings and amounts ("Abyss") */
 
-    --color-brand-50: #EFF8F8;
-    --color-brand-100: #DAF0F0;
+    /* The menu (and the sign-in side panel): dark teal with light text. */
+    --color-abyss: #031716;          /* menu background */
+    --color-lagoon: #032F30;         /* selected menu item, plan card in the menu */
+    --color-lagoon-line: #0E4446;
+    --color-menu-line: #0F2C2C;
+    --color-menu-text: #B9CECF;      /* 11:1 on the menu */
+    --color-menu-muted: #86A5A7;     /* 7:1 */
+    --color-menu-icon: #3DB3B8;      /* the selected item's icon, the "OS" in the logo */
+    --color-sky: #6BA3BE;            /* the logo's dot */
+    --color-slate: #274D60;
+
+    --color-brand-50: #EEF7F7;
+    --color-brand-100: #E0EFEF;      /* tint behind brand icons and the avatar */
     --color-brand-200: #B5E0E1;
     --color-brand-300: #85CBCE;
-    --color-brand-400: #46B0B5;
-    --color-brand-500: #0C969C;
-    --color-brand-600: #0A7075;  /* buttons and the brand mark: white text on it is 5.9:1 */
-    --color-brand-700: #095D62;  /* brand-coloured text and links */
-    --color-brand-800: #084B4F;
-    --color-brand-900: #063D40;
+    --color-brand-400: #3DB3B8;
+    --color-brand-500: #0C969C;      /* bright teal: logo, charts, progress bars */
+    --color-brand-600: #0A7075;      /* main buttons and links: white text on it is 5.9:1 */
+    --color-brand-700: #075A5E;      /* teal text on tints */
+    --color-brand-800: #064A4D;
+    --color-brand-900: #053B3E;
     --color-brand-950: #032F30;
 
-    --color-neutral-50: #F6F8F8;
-    --color-neutral-100: #EEF2F2;
-    --color-neutral-200: #E0E6E6;
-    --color-neutral-300: #C9D2D2;
-    --color-neutral-400: #889696;  /* icons and input borders (3:1) */
-    --color-neutral-500: #5F6D6D;  /* quiet text, 5:1 on the page */
-    --color-neutral-600: #4A5757;
-    --color-neutral-700: #3D4949;
-    --color-neutral-800: #283333;
-    --color-neutral-900: #172121;  /* body text */
-    --color-neutral-950: #0C1414;
+    --color-neutral-50: #F6F9F9;
+    --color-neutral-100: #EEF3F3;
+    --color-neutral-200: #DCE6E6;    /* lines */
+    --color-neutral-300: #C4D4D5;    /* stronger lines, outline buttons */
+    --color-neutral-400: #7B9597;    /* icons and text-box borders (3.2:1) */
+    --color-neutral-500: #587275;    /* small labels and dates (5.2:1) */
+    --color-neutral-600: #4A6366;    /* descriptions (6.4:1) */
+    --color-neutral-700: #3A5254;
+    --color-neutral-800: #1C3436;
+    --color-neutral-900: #031716;    /* body text, headings, amounts */
+    --color-neutral-950: #021110;
+
+    /* Invoice and task states: always shown with a word, never colour alone. */
+    --color-ok: #146C43;    --color-ok-bg: #E4F4EB;    --color-ok-line: #BFE3CE;
+    --color-warn: #8A5300;  --color-warn-bg: #FDF2DC;  --color-warn-line: #F1D49C;
+    --color-bad: #B42318;   --color-bad-bg: #FDEDEB;   --color-bad-line: #F4C7C1;
+    --color-info: #274D60;  --color-info-bg: #E5EFF4;  --color-info-line: #C3D9E4;
+    --color-neu: #4A6366;   --color-neu-bg: #EEF3F3;   --color-neu-line: #D5E0E0;
+
+    /* Text on a solid coloured fill (main buttons, count badges): white on Lagoon's teal, near-black on Lime Night's lime. */
+    --color-on-fill: #FFFFFF;
+
+    /* Lagoon type: a calm serif (Source Serif 4) for page and section titles, and an open sans (Figtree) for
+       everything people read and tap, with equal-width digits so ₹ amounts line up. Tamil, Malayalam and Hindi use
+       the matching Noto Serif / Noto Sans. Each font is split by script, so a phone downloads only what's on screen.
+       Here (not in @theme inline) so Lime Night below can swap them: utilities then read var(--font-…).
+       font-display is the face for the wordmark and big figures. */
+    --font-heading: 'Source Serif 4 Variable', 'Noto Serif Tamil Variable', 'Noto Serif Malayalam Variable', 'Noto Serif Devanagari Variable', 'Figtree Variable', Georgia, serif;
+    --font-sans: 'Figtree Variable', 'Noto Sans Tamil Variable', 'Noto Sans Malayalam Variable', 'Noto Sans Devanagari Variable', 'Nirmala UI', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+    --font-display: 'Figtree Variable', 'Noto Sans Tamil Variable', 'Noto Sans Malayalam Variable', 'Noto Sans Devanagari Variable', 'Nirmala UI', system-ui, sans-serif;
 
     /* A larger type scale than Tailwind's default: the smallest text is 13px and body text 15–17px. */
     --text-xs: 0.8125rem;
@@ -60,12 +97,6 @@
 }
 
 @theme inline {
-    /* Noto Sans for everything, in all four languages (its Tamil, Malayalam and Devanagari members share one design,
-       so a screen looks the same whichever language is on). Plain zeros and same-width digits, so ₹ amounts line up
-       in columns. Each script is split into its own files: a phone downloads one only when that language is shown. */
-    --font-heading: 'Noto Sans Variable', 'Noto Sans Tamil Variable', 'Noto Sans Malayalam Variable', 'Noto Sans Devanagari Variable', 'Nirmala UI', system-ui, sans-serif;
-    --font-sans: 'Noto Sans Variable', 'Noto Sans Tamil Variable', 'Noto Sans Malayalam Variable', 'Noto Sans Devanagari Variable', 'Nirmala UI', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -141,38 +172,143 @@
 
 /* Light only for now (a dark mode can come later as a .dark block with its own values). */
 :root {
-    --background: #F4F7F7;
-    --foreground: #172121;
+    --background: #F2F6F6;
+    --foreground: #031716;
     --card: #FFFFFF;
-    --card-foreground: #172121;
+    --card-foreground: #031716;
     --popover: #FFFFFF;
-    --popover-foreground: #172121;
+    --popover-foreground: #031716;
     --primary: #0A7075;
     --primary-foreground: #FFFFFF;
-    --secondary: #EEF2F2;
-    --secondary-foreground: #172121;
-    --muted: #EEF2F2;
-    --muted-foreground: #4A5757;
-    --accent: #EAF0F0;
-    --accent-foreground: #172121;
-    --destructive: #B91C1C;
-    --border: #E0E6E6;
-    --input: #889696;
+    --secondary: #EEF3F3;
+    --secondary-foreground: #031716;
+    --muted: #EEF3F3;
+    --muted-foreground: #4A6366;
+    --accent: #E8F0F0;
+    --accent-foreground: #031716;
+    --destructive: #B42318;
+    --border: #DCE6E6;
+    --input: #7B9597;
     --ring: #0A7075;
-    --chart-1: #0A7075;
+    --chart-1: #0C969C;
     --chart-2: #2563EB;
-    --chart-3: #C2410C;
+    --chart-3: #C9813A;
     --chart-4: #7C3AED;
-    --chart-5: #B91C1C;
-    --radius: 0.75rem;
-    --sidebar: #FFFFFF;
-    --sidebar-foreground: #172121;
+    --chart-5: #B42318;
+    --radius: 0.625rem;
+    --sidebar: #031716;
+    --sidebar-foreground: #B9CECF;
     --sidebar-primary: #0A7075;
     --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: #EAF0F0;
-    --sidebar-accent-foreground: #172121;
-    --sidebar-border: #E0E6E6;
+    --sidebar-accent: #032F30;
+    --sidebar-accent-foreground: #FFFFFF;
+    --sidebar-border: #0F2C2C;
     --sidebar-ring: #0A7075;
+}
+
+/* Lime Night (approved 22 Nov 2026): near-black surfaces, one lime accent for the main action, Geist for titles and
+   big figures, Inter for everything people read. html.dark is set by the signed-in app (AppShell, AdminShell); the
+   public pages keep the Lagoon values above until they move over too. Screens keep using the same names
+   (bg-surface, text-neutral-900, bg-brand-600 …), so these values re-skin every screen at once. Every text colour
+   passes 4.5:1 on the card colour (#0C110D). Unlayered and more specific than :root, so it wins over the values above. */
+html.dark {
+    color-scheme: dark;
+    --color-canvas: #050705;                    /* Night: the page */
+    --color-surface: #0C110D;                   /* Card: panels */
+    --color-sunken: #090D09;                    /* Graphite: text boxes, wells, the menu */
+    --color-raised: rgb(255 255 255 / 0.05);    /* hover and selected rows */
+    --color-paper: #0C110D;
+    --color-ink: #F5F7F2;
+    --color-on-fill: #0A0F05;                   /* text on lime, green, amber and coral fills */
+
+    --color-abyss: #090D09;                     /* menu background */
+    --color-lagoon: rgb(198 255 53 / 0.08);     /* selected menu item */
+    --color-lagoon-line: rgb(198 255 53 / 0.16);
+    --color-menu-line: rgb(255 255 255 / 0.06);
+    --color-menu-text: #A0A69C;
+    --color-menu-muted: #838B7F;
+    --color-menu-icon: #C6FF35;                 /* the selected item's icon, the "OS" in the logo */
+    --color-sky: #F5F7F2;                       /* the logo's dot */
+    --color-slate: #A0A69C;
+
+    --color-brand-50: rgb(198 255 53 / 0.05);
+    --color-brand-100: rgb(198 255 53 / 0.12);  /* "lime line": tints behind lime icons */
+    --color-brand-200: rgb(198 255 53 / 0.22);
+    --color-brand-300: rgb(198 255 53 / 0.38);
+    --color-brand-400: #C6FF35;
+    --color-brand-500: #C6FF35;                 /* Lime: the logo, progress, the one main button */
+    --color-brand-600: #C6FF35;                 /* main buttons and links */
+    --color-brand-700: #A8E62A;                 /* Lime deep: hover, lime text on tints */
+    --color-brand-800: #C6FF35;
+    --color-brand-900: #F5F7F2;
+    --color-brand-950: #F5F7F2;
+
+    /* Lines and fills are white at low strength, so they sit right on the page, cards and the menu alike. */
+    --color-neutral-50: rgb(255 255 255 / 0.03);
+    --color-neutral-100: rgb(255 255 255 / 0.05);
+    --color-neutral-200: rgb(255 255 255 / 0.08);  /* lines */
+    --color-neutral-300: rgb(255 255 255 / 0.14);  /* stronger lines, outline buttons */
+    --color-neutral-400: #6E776A;                  /* icons and text-box borders (3.4:1) */
+    --color-neutral-500: #838B7F;                  /* Text 3: small labels and dates (5.3:1) */
+    --color-neutral-600: #A0A69C;                  /* Text 2: descriptions (7.6:1) */
+    --color-neutral-700: #C4C9BF;
+    --color-neutral-800: #E1E4DD;
+    --color-neutral-900: #F5F7F2;                  /* Text: body, headings, amounts */
+    --color-neutral-950: #F5F7F2;
+
+    --color-ok: #5FD99A;    --color-ok-bg: rgb(95 217 154 / 0.10);    --color-ok-line: rgb(95 217 154 / 0.30);
+    --color-warn: #F2B950;  --color-warn-bg: rgb(242 185 80 / 0.10);  --color-warn-line: rgb(242 185 80 / 0.30);
+    --color-bad: #FF7A6B;   --color-bad-bg: rgb(255 122 107 / 0.10);  --color-bad-line: rgb(255 122 107 / 0.32);
+    --color-info: #8DC2F7;  --color-info-bg: rgb(141 194 247 / 0.10); --color-info-line: rgb(141 194 247 / 0.30);
+    --color-neu: #A0A69C;   --color-neu-bg: rgb(255 255 255 / 0.05);  --color-neu-line: rgb(255 255 255 / 0.14);
+
+    /* Screens that name Tailwind's own colours (an amber banner, a red error) get their dark-ground versions:
+       the 500/600 steps are the status colours, the 700–900 text steps get lighter so they stay readable. */
+    --color-emerald-500: #5FD99A; --color-emerald-600: #5FD99A; --color-emerald-700: #7BE3AE; --color-emerald-800: #9AEBC1; --color-emerald-900: #B8F2D3;
+    --color-amber-100: rgb(242 185 80 / 0.12); --color-amber-500: #F2B950; --color-amber-600: #F2B950; --color-amber-700: #F5C56E; --color-amber-800: #F8D290; --color-amber-900: #FADDA6;
+    --color-red-500: #FF7A6B; --color-red-600: #FF7A6B; --color-red-700: #FF8A7D; --color-red-800: #FFA397; --color-red-900: #FFC0B8;
+    --color-rose-500: #D46A9E; --color-rose-700: #E58BB6;
+    --color-sky-50: rgb(141 194 247 / 0.10); --color-sky-400: rgb(141 194 247 / 0.5); --color-sky-500: #8DC2F7; --color-sky-700: #A8D1F9; --color-sky-800: #BCDBFA;
+    --color-teal-500: #C6FF35; --color-teal-600: #C6FF35; --color-teal-700: #C6FF35; --color-teal-800: #C6FF35; --color-teal-900: #E1E4DD;
+    --color-violet-500: #A078E6; --color-violet-700: #B898EE;
+
+    --font-heading: 'Geist Variable', 'Noto Sans Tamil Variable', 'Noto Sans Malayalam Variable', 'Noto Sans Devanagari Variable', 'Inter Variable', system-ui, sans-serif;
+    --font-sans: 'Inter Variable', 'Noto Sans Tamil Variable', 'Noto Sans Malayalam Variable', 'Noto Sans Devanagari Variable', 'Nirmala UI', system-ui, sans-serif;
+    --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+    --font-display: 'Geist Variable', 'Inter Variable', 'Noto Sans Tamil Variable', 'Noto Sans Malayalam Variable', 'Noto Sans Devanagari Variable', system-ui, sans-serif;
+
+    --background: #050705;
+    --foreground: #F5F7F2;
+    --card: #0C110D;
+    --card-foreground: #F5F7F2;
+    --popover: #0C110D;
+    --popover-foreground: #F5F7F2;
+    --primary: #C6FF35;
+    --primary-foreground: #0A0F05;
+    --secondary: rgb(255 255 255 / 0.06);
+    --secondary-foreground: #F5F7F2;
+    --muted: rgb(255 255 255 / 0.05);
+    --muted-foreground: #A0A69C;
+    --accent: rgb(255 255 255 / 0.06);
+    --accent-foreground: #F5F7F2;
+    --destructive: #FF7A6B;
+    --border: rgb(255 255 255 / 0.08);
+    --input: rgb(255 255 255 / 0.14);
+    --ring: #C6FF35;
+    --chart-1: #7CA11D;
+    --chart-2: #4A8FE0;
+    --chart-3: #D46A9E;
+    --chart-4: #A078E6;
+    --chart-5: #FF7A6B;
+    --radius: 0.75rem;
+    --sidebar: #090D09;
+    --sidebar-foreground: #A0A69C;
+    --sidebar-primary: #C6FF35;
+    --sidebar-primary-foreground: #0A0F05;
+    --sidebar-accent: rgb(198 255 53 / 0.08);
+    --sidebar-accent-foreground: #F5F7F2;
+    --sidebar-border: rgb(255 255 255 / 0.06);
+    --sidebar-ring: #C6FF35;
 }
 
 @layer base {
@@ -186,9 +322,14 @@
     @apply font-sans;
     -webkit-text-size-adjust: 100%;
     }
-  h1, h2, h3, h4 {
+  /* Page and section titles in the serif; card titles and small headings in the sans. */
+  h1, h2 {
     font-family: var(--font-heading);
     letter-spacing: -0.01em;
+  }
+  h3, h4, :is(h1, h2):is(.text-xs, .text-sm, .text-base) {
+    font-family: var(--font-sans);
+    letter-spacing: normal;
   }
   ::selection {
     background: rgba(10, 112, 117, 0.18);
@@ -224,12 +365,12 @@
     background: var(--color-surface);
     border: 1px solid var(--color-neutral-200);
     border-radius: 1rem;
-    box-shadow: 0 1px 2px rgba(16, 32, 31, 0.04);
+    box-shadow: 0 1px 2px rgba(3, 23, 22, 0.05);
     transition: border-color 200ms ease-out, box-shadow 250ms ease-out;
   }
   .panel-hover:hover {
     border-color: var(--color-brand-300);
-    box-shadow: 0 4px 14px -6px rgba(16, 32, 31, 0.12);
+    box-shadow: 0 4px 14px -6px rgba(3, 23, 22, 0.12);
   }
   /* Was a faint grid pattern; the light design keeps backgrounds plain. */
   .grid-bg {
@@ -238,13 +379,97 @@
   .text-gradient {
     color: var(--color-brand-600);
   }
-  /* A small plain label above a block (no capitals, no letter-spacing). */
+  /* The small line above a page title ("FINANCE · FY 2026-27"): capitals, a little letter-spacing, quiet colour. */
   .eyebrow {
     font-family: var(--font-sans);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--color-neutral-500);
   }
+}
+
+/* Serif titles are set at weight 500 (the Lagoon look). Unlayered, so it wins over a font-semibold on the heading;
+   small headings (text-xs/sm/base) and ones marked font-sans keep their own weight. */
+:is(h1, h2):not(.text-xs, .text-sm, .text-base, .font-sans) {
+  font-weight: 500;
+}
+
+/* ---- Lime Night type and atmosphere (only under html.dark) ---- */
+/* Every title in Geist, semibold and a little tight; labels above titles in Geist Mono capitals. */
+html.dark :is(h1, h2, h3, h4) {
+  font-family: var(--font-heading);
+  letter-spacing: -0.015em;
+}
+html.dark :is(h1, h2):not(.text-xs, .text-sm, .text-base, .font-sans) {
+  font-weight: 600;
+}
+/* (Not for Tamil, Malayalam and Hindi: letter-spacing breaks their joined letters; see the rules at the end.) */
+html.dark:not([lang="ta"], [lang="ml"], [lang="hi"]) h1:not(.text-xs, .text-sm, .text-base) {
+  letter-spacing: -0.03em;
+}
+html.dark .eyebrow {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--color-neutral-600);
+}
+html.dark ::selection {
+  background: rgb(198 255 53 / 0.28);
+  color: #F5F7F2;
+}
+html.dark :focus-visible {
+  outline-color: #C6FF35;
+}
+html.dark .panel {
+  box-shadow: none;
+}
+html.dark .panel-hover:hover {
+  border-color: rgb(198 255 53 / 0.24);
+  box-shadow: none;
+}
+/* The lime light and faint grid at the top of every signed-in page. Still, never moving (moving light is for the
+   landing page only), and drawn behind the content. */
+html.dark .page-glow {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 30rem;
+  pointer-events: none;
+  background-image:
+    radial-gradient(760px 340px at 82% -40px, rgb(198 255 53 / 0.11), rgb(198 255 53 / 0) 70%),
+    linear-gradient(rgb(198 255 53 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(198 255 53 / 0.045) 1px, transparent 1px);
+  background-size: auto, 48px 48px, 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 100% at 80% 0%, #000 0%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 100% at 80% 0%, #000 0%, transparent 75%);
+}
+/* The one card on a page that matters most (Sales this month, Customers owe you): a lime edge and glow. */
+html.dark .glow-card {
+  border-color: rgb(198 255 53 / 0.26);
+  background: radial-gradient(120% 110% at 0% 0%, rgb(198 255 53 / 0.13), rgb(198 255 53 / 0) 55%), var(--color-surface);
+  box-shadow: 0 22px 48px -28px rgb(198 255 53 / 0.45);
+}
+/* The AI Business Manager's card: a lime wash from the top. */
+html.dark .ai-panel {
+  border-color: rgb(198 255 53 / 0.2);
+  background: linear-gradient(180deg, rgb(198 255 53 / 0.07), rgb(198 255 53 / 0) 45%), var(--color-surface);
+}
+/* The AI's glowing orb. */
+.ai-orb {
+  background: radial-gradient(circle at 35% 30%, #EEFFB8, #C6FF35 38%, #5E8A14 78%, #1B2A08);
+  box-shadow: 0 0 26px rgb(198 255 53 / 0.35);
+  color: #0A0F05;
+}
+/* The coral card when money is overdue. */
+html.dark .alert-bad {
+  border-color: rgb(255 122 107 / 0.28);
+  background: linear-gradient(90deg, rgb(255 122 107 / 0.10), rgb(255 122 107 / 0.02) 70%), var(--color-surface);
+}
+/* The selected menu item's dot of light. */
+.nav-dot {
+  background: #C6FF35;
+  box-shadow: 0 0 10px rgb(198 255 53 / 0.85);
 }
 
 /* Tamil, Malayalam and Hindi screens (html[lang] is set only on translated screens, see useDocumentLanguage).

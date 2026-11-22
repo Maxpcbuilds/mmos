@@ -340,7 +340,7 @@ export function IntroFilm() {
 
               {(showEnd || status === "ended") && (
                 <div className="absolute inset-x-0 bottom-[7%] z-10 flex flex-wrap justify-center gap-3 px-4" data-testid="tour-end-actions">
-                  <Link to="/register" className={cn(buttonVariants({ size: "lg" }), "h-11 bg-brand-600 px-6 text-white hover:bg-brand-700")} data-testid="tour-start-free">Start free</Link>
+                  <Link to="/register" className={cn(buttonVariants({ size: "lg" }), "h-11 bg-brand-600 px-6 text-on-fill hover:bg-brand-700")} data-testid="tour-start-free">Start free</Link>
                   <button type="button" onClick={() => void seekTo(0, true)} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 gap-2 border-neutral-400 bg-canvas/70 px-5")} data-testid="tour-replay">
                     <RotateCcw className="size-4" /> Watch again
                   </button>

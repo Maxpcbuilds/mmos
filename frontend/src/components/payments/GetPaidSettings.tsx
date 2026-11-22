@@ -69,7 +69,7 @@ function HowCustomersPay({ settings }: { settings: PaymentSettingsOut }) {
         </div>
         <p className="flex gap-2 text-xs text-neutral-500"><Info className="mt-0.5 size-3.5 shrink-0" />UPI and bank payments go straight to you, with no fees from MAXIMUMOS. Customers tap "I've paid" and you confirm in Finance → Confirm payments, because only your bank can see the money arrive.</p>
         {settings.can_edit ? (
-          <div><Button type="submit" disabled={save.isPending} className="bg-brand-600 text-white hover:bg-brand-700" data-testid="get-paid-save">{save.isPending ? "Saving…" : "Save payment details"}</Button></div>
+          <div><Button type="submit" disabled={save.isPending} className="bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="get-paid-save">{save.isPending ? "Saving…" : "Save payment details"}</Button></div>
         ) : <p className="text-xs text-neutral-500">Only owners and admins can change these.</p>}
       </form>
     </Panel>
@@ -124,7 +124,7 @@ function OnlineSignup({ settings }: { settings: PaymentSettingsOut }) {
         I agree that MAXIMUMOS sets up a Razorpay account for this business, and that Razorpay verifies these details and deducts its fee (about 2% + GST) from each online payment.
       </label>
       {send.isError && <p className="text-xs text-red-700" data-testid="online-error">{errorMessage(send.error)}</p>}
-      <div><Button type="submit" disabled={send.isPending || !form.accept_terms} className="gap-2 bg-brand-600 text-white hover:bg-brand-700" data-testid="online-submit"><CreditCard className="size-4" />{send.isPending ? "Setting up…" : "Turn on online payments"}</Button></div>
+      <div><Button type="submit" disabled={send.isPending || !form.accept_terms} className="gap-2 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="online-submit"><CreditCard className="size-4" />{send.isPending ? "Setting up…" : "Turn on online payments"}</Button></div>
     </form>
   );
 }
@@ -156,7 +156,7 @@ function OnlinePayments({ settings }: { settings: PaymentSettingsOut }) {
       ) : (
         <>
           {online.status === "failed" && online.error && <p className="mb-3 text-xs text-red-700" data-testid="online-failed">Last attempt failed: {online.error}</p>}
-          {open ? <OnlineSignup settings={settings} /> : <Button onClick={() => setOpen(true)} className="gap-2 bg-brand-600 text-white hover:bg-brand-700" data-testid="online-start"><CreditCard className="size-4" /> Set up online payments</Button>}
+          {open ? <OnlineSignup settings={settings} /> : <Button onClick={() => setOpen(true)} className="gap-2 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="online-start"><CreditCard className="size-4" /> Set up online payments</Button>}
         </>
       )}
     </Panel>

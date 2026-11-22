@@ -36,7 +36,7 @@ export default function AdminBusiness() {
           <Lock className="size-6 text-amber-700" />
           <h1 className="mt-3 text-lg font-semibold text-neutral-900">Open {access.data?.name || "this business"}</h1>
           <p className="mt-1 max-w-xl text-sm text-neutral-600">Business data is private. Your reason is saved in the audit log and the business sees "MAXIMUMOS support opened your business details" with it. Access lasts 30 minutes and is read-only.</p>
-          <Button onClick={() => setOpening(true)} className="mt-4 gap-1.5 bg-amber-600 text-white hover:bg-amber-700" data-testid="admin-org-open"><Eye className="size-4" /> Open with a reason</Button>
+          <Button onClick={() => setOpening(true)} className="mt-4 gap-1.5 bg-amber-600 text-on-fill hover:bg-amber-700" data-testid="admin-org-open"><Eye className="size-4" /> Open with a reason</Button>
           {!needsReason && detail.isError && <p className="mt-3 text-xs text-red-700">{(detail.error as Error).message}</p>}
         </Box>
         <ReasonDialog open={opening} title="Why are you opening this business?" description="For example: “Ticket T-00012 — reminder emails not arriving”." confirm="Open for 30 minutes"

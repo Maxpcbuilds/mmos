@@ -48,7 +48,7 @@ export function LanguageMenu({ className, align = "end" }: { className?: string;
         data-testid="language-menu-button"
         aria-label={`${label}: ${current.name}`}
         title={label}
-        className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 text-xs text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900", className)}
+        className={cn("inline-flex h-11 items-center gap-2 rounded-xl border border-neutral-200 px-3 text-sm font-semibold text-neutral-600 transition-colors duration-200 hover:border-brand-300 hover:text-neutral-900", className)}
       >
         <Languages className="size-4 shrink-0" />
         <span className="hidden sm:inline" data-testid="language-menu-current">{current.name}</span>

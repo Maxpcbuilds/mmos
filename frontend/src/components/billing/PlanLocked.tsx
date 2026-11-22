@@ -20,7 +20,7 @@ export function PlanLocked({ feature, title, description, testId, compact = fals
     : tx("{feature} is part of a higher plan.", { feature: name }));
   const isOwner = me?.user.role === "owner";
   const action = isOwner ? (
-    <Link to="/app/settings?tab=billing" className={cn(buttonVariants({ size: "sm" }), "gap-1.5 bg-brand-600 text-white hover:bg-brand-700")} data-testid="plan-locked-upgrade">
+    <Link to="/app/settings?tab=billing" className={cn(buttonVariants({ size: "sm" }), "gap-1.5 bg-brand-600 text-on-fill hover:bg-brand-700")} data-testid="plan-locked-upgrade">
       {t("See plans")} <ArrowRight className="size-3.5" />
     </Link>
   ) : (

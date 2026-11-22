@@ -144,7 +144,7 @@ function CustomerFormDialog({ open, onOpenChange, editing, onSaved }: { open: bo
           {save.isError && <p role="alert" className="text-xs text-red-700 sm:col-span-2" data-testid="customer-form-error">{errorMessage(save.error)}</p>}
           <DialogFooter className="border-neutral-200 bg-transparent sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="customer-form-cancel">Cancel</Button>
-            <Button type="submit" disabled={save.isPending} className="bg-brand-600 text-white hover:bg-brand-700" data-testid="customer-form-submit">
+            <Button type="submit" disabled={save.isPending} className="bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="customer-form-submit">
               {save.isPending ? "Saving…" : editing ? "Save changes" : "Add customer"}
             </Button>
           </DialogFooter>
@@ -300,7 +300,7 @@ function CustomerDetail({ customer, onClose, onEdit }: { customer: CustomerOut |
                 <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onEdit(customer)} data-testid="customer-edit-button"><Pencil className="size-3.5" /> Edit</Button>
                 {confirmDelete ? (
                   <>
-                    <Button size="sm" className="gap-1.5 bg-red-500 text-white hover:bg-red-600" disabled={remove.isPending} onClick={() => remove.mutate(customer.id)} data-testid="customer-delete-confirm">
+                    <Button size="sm" className="gap-1.5 bg-red-500 text-on-fill hover:bg-red-600" disabled={remove.isPending} onClick={() => remove.mutate(customer.id)} data-testid="customer-delete-confirm">
                       {remove.isPending ? "Deleting…" : "Yes, delete"}
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)} data-testid="customer-delete-cancel">Keep</Button>
@@ -362,10 +362,10 @@ export default function Customers() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader eyebrow="Customers"
         title="Customers & leads"
         description="Every client, lead and follow-up in one place — saved securely for your business only."
-        actions={<Button onClick={openAdd} data-testid="add-customer-btn" className="gap-2 bg-brand-600 text-white hover:bg-brand-700"><UserPlus className="size-4" /> Add customer</Button>}
+        actions={<Button onClick={openAdd} data-testid="add-customer-btn" className="gap-2 bg-brand-600 text-on-fill hover:bg-brand-700"><UserPlus className="size-4" /> Add customer</Button>}
       />
       <Panel className="p-0" testId="customers-panel">
         <div className="flex flex-col gap-3 border-b border-neutral-200 p-4 md:flex-row md:items-center md:justify-between">
@@ -401,7 +401,7 @@ export default function Customers() {
             <span className="grid size-12 place-items-center rounded-2xl bg-brand-500/10 text-brand-700"><UserPlus className="size-5" /></span>
             <p className="text-base font-medium text-neutral-900">Add your first customer</p>
             <p className="max-w-sm text-sm text-neutral-600">Keep contact details, GSTIN and follow-up dates together. Only people in your business can see them.</p>
-            <Button onClick={openAdd} className="mt-1 bg-brand-600 text-white hover:bg-brand-700" data-testid="customers-empty-add">Add customer</Button>
+            <Button onClick={openAdd} className="mt-1 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="customers-empty-add">Add customer</Button>
           </div>
         ) : (
           <>

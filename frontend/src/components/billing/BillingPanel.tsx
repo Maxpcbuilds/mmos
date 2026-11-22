@@ -40,7 +40,7 @@ function SimulatedCheckout({ checkout, onDone }: { checkout: CheckoutOut | null;
         {checkout && <p className="rounded-lg border border-neutral-200 p-3 text-sm text-neutral-700">{checkout.description}</p>}
         <DialogFooter className="bg-transparent">
           <Button variant="outline" onClick={() => onDone(null)} data-testid="simulated-checkout-cancel">Close</Button>
-          <Button className="bg-amber-600 text-white hover:bg-amber-700" data-testid="simulated-checkout-authorise"
+          <Button className="bg-amber-600 text-on-fill hover:bg-amber-700" data-testid="simulated-checkout-authorise"
             onClick={() => checkout && onDone({ razorpay_payment_id: "pay_simulated", razorpay_subscription_id: checkout.subscription_id, razorpay_signature: "simulated" })}>
             Authorise (simulated)
           </Button>
@@ -128,10 +128,10 @@ function StatusCard({ sub, trialPlan, onTrial, onAutopay, onCancel, onCancelSwit
       {sub.can_manage ? (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {sub.phase === "free" && sub.can_start_trial && trialPlan && (
-            <Button onClick={onTrial} disabled={busy} className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid="billing-start-trial"><Sparkles className="size-4" /> {t("Start {n}-day free trial", { n: trialPlan.trial_days })}</Button>
+            <Button onClick={onTrial} disabled={busy} className="gap-1.5 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="billing-start-trial"><Sparkles className="size-4" /> {t("Start {n}-day free trial", { n: trialPlan.trial_days })}</Button>
           )}
           {sub.phase === "trial" && !autopayOn && trialPlan && (
-            <Button onClick={() => onAutopay(trialPlan.key as PaidPlanKey)} disabled={busy || !canPayTrialPlan} className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700" data-testid="billing-setup-autopay"><CreditCard className="size-4" /> {t("Set up autopay")}</Button>
+            <Button onClick={() => onAutopay(trialPlan.key as PaidPlanKey)} disabled={busy || !canPayTrialPlan} className="gap-1.5 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="billing-setup-autopay"><CreditCard className="size-4" /> {t("Set up autopay")}</Button>
           )}
           {cancellable && (confirmCancel ? (
             <span className="flex flex-wrap items-center gap-2 text-xs text-neutral-700" data-testid="billing-cancel-confirm">

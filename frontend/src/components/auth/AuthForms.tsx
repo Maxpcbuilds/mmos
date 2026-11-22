@@ -64,7 +64,7 @@ function PasswordInput({ id, value, onChange, invalid, testId, placeholder, auto
 
 function SubmitButton({ pending, pendingLabel, label, testId, className }: { pending: boolean; pendingLabel: string; label: string; testId: string; className?: string }) {
   return (
-    <Button type="submit" disabled={pending} data-testid={testId} className={cn("h-11 gap-2 bg-brand-600 text-white hover:bg-brand-700", className)}>
+    <Button type="submit" disabled={pending} data-testid={testId} className={cn("h-11 gap-2 bg-brand-600 text-on-fill hover:bg-brand-700", className)}>
       {pending ? pendingLabel : label} <ArrowRight className="size-4" />
     </Button>
   );

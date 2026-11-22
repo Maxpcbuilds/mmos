@@ -54,11 +54,11 @@ export function fontsReady(fonts, ms = 2500) {
 
 // The app's own font stacks (index.css), so Tamil, Malayalam and Hindi text on a texture finds a system font too.
 const SCRIPTS = '"Noto Sans Tamil Variable", "Noto Sans Malayalam Variable", "Noto Sans Devanagari Variable", "Nirmala UI"';
-export const FONT_HEAD = `"Noto Sans Variable", ${SCRIPTS}, "Segoe UI", sans-serif`;
+export const FONT_HEAD = `"Figtree Variable", ${SCRIPTS}, "Segoe UI", sans-serif`;
 export const FONT_BODY = FONT_HEAD;
 // Numbers and references: Noto Sans digits are already the same width, so no separate monospace face is needed.
 export const FONT_MONO = FONT_HEAD;
-export const APP_FONTS = ['600 40px "Noto Sans Variable"', '500 30px "Noto Sans Variable"', '700 30px "Noto Sans Variable"'];
+export const APP_FONTS = ['600 40px "Figtree Variable"', '500 30px "Figtree Variable"', '700 30px "Figtree Variable"'];
 
 /** Sets `font` at `size`, shrinking it until `text` fits `maxWidth`. Long names and translations never spill. */
 export function fitFont(g, text, weight, size, family, maxWidth, min = size * 0.55) {

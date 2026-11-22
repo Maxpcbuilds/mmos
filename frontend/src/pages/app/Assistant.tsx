@@ -284,7 +284,7 @@ export default function Assistant() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader eyebrow="AI Assistant"
         title="Talk to your AI workforce"
         description="Ask about your invoices, collections, customers and follow-ups. Figures come from MAXIMUMOS's own calculations — the AI explains and suggests, it never calculates or changes your records."
       />
@@ -376,7 +376,7 @@ export default function Assistant() {
                 data-testid="chat-input"
                 aria-label={`Message the ${agent.name}`}
               />
-              <button type="submit" disabled={!canSend} className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-600 text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500" data-testid="chat-send-button" aria-label="Send message">
+              <button type="submit" disabled={!canSend} className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-600 text-on-fill transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500" data-testid="chat-send-button" aria-label="Send message">
                 {send.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
               </button>
             </form>

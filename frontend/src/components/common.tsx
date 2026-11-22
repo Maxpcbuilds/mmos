@@ -4,11 +4,13 @@ import { Brain, IndianRupee, Users, LineChart, Workflow, FlaskConical, Clock } f
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
+import { useMe } from "@/lib/auth";
 import { SEGMENT_LABELS } from "@/lib/customers";
 import type { AgentKey, InvoiceStatus, Segment } from "@/lib/demo-data";
 
 /** The MAXIMUMOS mark: an M whose right side climbs, with a dot just past the high point (the latest point
- *  on a rising chart). Brand teal in the app, amber in the admin console. The same drawing is in public/favicon.svg.
+ *  on a rising chart). Bright teal with a sky-blue dot in the app (Lagoon), amber in the admin console. The same
+ *  drawing is in public/favicon.svg.
  *  Keep the dot on the rising line's path and clear of the right leg: straight above the leg it reads as "Mi". */
 export function BrandMark({ className, tone = "brand" }: { className?: string; tone?: "brand" | "amber" }) {
   return (
@@ -17,20 +19,21 @@ export function BrandMark({ className, tone = "brand" }: { className?: string; t
       aria-hidden="true"
       focusable="false"
       data-testid="brand-mark"
-      className={cn("shrink-0", tone === "amber" ? "text-amber-600" : "text-brand-600", className)}
+      className={cn("shrink-0", tone === "amber" ? "text-amber-600" : "text-brand-500", className)}
     >
       <path d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke="currentColor" strokeWidth={5.6} strokeLinejoin="round" />
-      <circle cx="34.25" cy="6.77" r="2.4" className={tone === "amber" ? "fill-amber-500" : "fill-brand-500"} />
+      <circle cx="34.25" cy="6.77" r="2.6" className={tone === "amber" ? "fill-amber-500" : "fill-sky"} />
     </svg>
   );
 }
 
-export function Logo({ className, to = "/" }: { className?: string; to?: string }) {
+/** The logo. `onDark` for the dark teal menu and panels: white lettering with a bright "OS". */
+export function Logo({ className, to = "/", onDark = false }: { className?: string; to?: string; onDark?: boolean }) {
   return (
     <Link to={to} data-testid="brand-logo-link" className={cn("flex items-center gap-2.5 group", className)}>
       <BrandMark className="size-8" />
-      <span className="font-heading text-[17px] font-semibold tracking-[0.14em] text-neutral-900">
-        MAXIMUM<span className="text-brand-600">OS</span>
+      <span className={cn("font-display text-[17px] font-semibold tracking-[0.14em]", onDark ? "text-white" : "text-neutral-900")}>
+        MAXIMUM<span className={onDark ? "text-menu-icon" : "text-brand-600"}>OS</span>
       </span>
     </Link>
   );
@@ -66,12 +69,13 @@ export function PhaseTag({ phase, label, className }: { phase: number | string; 
   );
 }
 
+// Lagoon status colours; each is always shown with its word.
 const statusStyles: Record<InvoiceStatus, string> = {
-  paid: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
-  partial: "bg-violet-500/10 text-violet-700 border-violet-500/30",
-  overdue: "bg-red-500/10 text-red-700 border-red-500/30",
-  draft: "bg-neutral-500/10 text-neutral-700 border-neutral-500/30",
-  sent: "bg-sky-500/10 text-sky-700 border-sky-500/30",
+  paid: "bg-ok-bg text-ok border-ok-line",
+  partial: "bg-warn-bg text-warn border-warn-line",
+  overdue: "bg-bad-bg text-bad border-bad-line",
+  draft: "bg-neu-bg text-neu border-neu-line",
+  sent: "bg-info-bg text-info border-info-line",
 };
 const statusLabel: Record<InvoiceStatus, string> = {
   paid: "Paid",
@@ -82,22 +86,23 @@ const statusLabel: Record<InvoiceStatus, string> = {
 };
 export function StatusBadge({ status }: { status: InvoiceStatus }) {
   return (
-    <span className={cn("inline-flex rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap", statusStyles[status])}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap transition-colors duration-200", statusStyles[status])}>
+      <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
       {statusLabel[status]}
     </span>
   );
 }
 
 const segStyles: Record<Segment, string> = {
-  retainer: "bg-sky-500/10 text-sky-700 border-sky-500/30",
-  project: "bg-violet-500/10 text-violet-700 border-violet-500/30",
-  lead: "bg-amber-500/10 text-amber-700 border-amber-500/30",
-  inactive: "bg-neutral-500/10 text-neutral-600 border-neutral-500/30",
+  retainer: "bg-info-bg text-info border-info-line",
+  project: "bg-brand-100 text-brand-700 border-brand-200",
+  lead: "bg-warn-bg text-warn border-warn-line",
+  inactive: "bg-neu-bg text-neu border-neu-line",
 };
 export function SegmentBadge({ segment }: { segment: Segment }) {
   const { t } = useT();
   return (
-    <span className={cn("inline-flex rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap", segStyles[segment])}>{t(SEGMENT_LABELS[segment])}</span>
+    <span className={cn("inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", segStyles[segment])}>{t(SEGMENT_LABELS[segment])}</span>
   );
 }
 
@@ -119,15 +124,19 @@ export function AgentIcon({ agent, className }: { agent: AgentKey; className?: s
   );
 }
 
-/** A page's plain title (no "AI … Manager" labels above it), one line on what the page is for, and its main actions. */
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+/** A page's title, as in the Lime Night design: a small capitals line above it with the place and the financial
+ *  year ("FINANCE · FY 2026-27"), a big Geist title, one line on what the page is for, and the page's main actions. */
+export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: string; actions?: ReactNode }) {
+  const fy = useMe().data?.organization.fy_label;
+  const above = [eyebrow, fy].filter(Boolean).join(" · ");
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 data-testid="page-title" className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-950">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-sm text-neutral-600">{description}</p>}
+    <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        {above && <p className="eyebrow mb-2.5" data-testid="page-eyebrow">{above}</p>}
+        <h1 data-testid="page-title" className="text-[2rem] leading-[1.1] text-neutral-900 sm:text-[2.625rem]">{title}</h1>
+        {description && <p className="mt-2.5 max-w-2xl text-base text-neutral-600">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
     </div>
   );
 }
@@ -207,13 +216,17 @@ export function SampleNote({ children, testId }: { children: ReactNode; testId?:
   );
 }
 
-/** Chart series colours. Each pair drawn together (billed+collected, billed+expenses, billed+forecast) passes the
- *  colour-blind, lightness and chroma checks on the white card (dataviz validator, 20 Nov). */
+/** Chart series colours for Lime Night's dark cards. Each pair drawn together (billed+collected, billed+expenses,
+ *  billed+forecast) passes the colour-blind, lightness and chroma checks on the card colour #0C110D (dataviz
+ *  validator, 22 Nov). Billed is a deeper lime so it carries the same weight as its partner; a chart with one line
+ *  alone (Home) uses the bright lime. Lime next to orange fails for red-green colour blindness, so expenses are pink.
+ *  "previous" (the same month last year) is a quiet grey reference. */
 export const chartColors = {
-  revenue: "#0A9399",
-  profit: "#5B57C9",
-  expense: "#C9813A",
-  forecast: "#8B6BD9",
-  grid: "#E3E9E9",
-  axis: "#5F6D6D",
+  revenue: "#7CA11D",
+  profit: "#4A8FE0",
+  expense: "#D46A9E",
+  forecast: "#A078E6",
+  previous: "#646D60",
+  grid: "rgba(255,255,255,0.07)",
+  axis: "#838B7F",
 };

@@ -7,10 +7,10 @@
 
 export const TAU = Math.PI * 2;
 const INDIC = '"Noto Sans Tamil Variable", "Noto Sans Malayalam Variable", "Noto Sans Devanagari Variable", "Nirmala UI"';
-export const FD = `"Noto Sans Variable", ${INDIC}, "Segoe UI", system-ui, sans-serif`;
-export const FB = `"Noto Sans Variable", ${INDIC}, "Segoe UI", system-ui, sans-serif`;
+export const FD = `"Figtree Variable", ${INDIC}, "Segoe UI", system-ui, sans-serif`;
+export const FB = `"Figtree Variable", ${INDIC}, "Segoe UI", system-ui, sans-serif`;
 export const FM = '"JetBrains Mono Variable", "JetBrains Mono", Consolas, ui-monospace, monospace';
-export const FONT_FACES = ['600 40px "Noto Sans Variable"', '700 40px "Noto Sans Variable"', '500 28px "Noto Sans Variable"', '600 28px "Noto Sans Variable"', '700 28px "Noto Sans Variable"', '500 24px "JetBrains Mono Variable"'];
+export const FONT_FACES = ['600 40px "Figtree Variable"', '700 40px "Figtree Variable"', '500 28px "Figtree Variable"', '600 28px "Figtree Variable"', '700 28px "Figtree Variable"', '500 24px "JetBrains Mono Variable"'];
 
 // Secondary text is a little lighter than the app's own greys: on a moving, glowing street it needs more contrast.
 export const INK = "#F4F7F6", INK2 = "#C4CDCA", INK3 = "#96A29F";

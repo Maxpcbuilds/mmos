@@ -39,7 +39,7 @@ export function PlanCard({ plan, current, footer, compact }: { plan: PlanOut; cu
       <p className="mt-0.5 text-sm text-neutral-500">{t(plan.tagline)}</p>
       <div className="mt-4">
         <p className="flex items-baseline gap-1">
-          <span className="font-heading text-3xl font-bold text-neutral-900" data-testid={`plan-price-${plan.key}`}>₹{plan.price_inr.toLocaleString("en-IN")}</span>
+          <span className="text-3xl font-bold tabular-nums text-neutral-900" data-testid={`plan-price-${plan.key}`}>₹{plan.price_inr.toLocaleString("en-IN")}</span>
           <span className="text-sm text-neutral-500">{t("/month")}</span>
         </p>
         <p className="mt-0.5 text-xs text-neutral-500" data-testid={`plan-price-gst-${plan.key}`}>

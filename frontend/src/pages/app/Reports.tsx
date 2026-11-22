@@ -39,7 +39,7 @@ export default function Reports() {
     return (
       <div>
         <ReportsTabs />
-        <PageHeader title="Report library" />
+        <PageHeader eyebrow="Reports" title="Report library" />
         <Panel testId="reports-role-restricted" className="flex items-start gap-3">
           <Lock className="mt-0.5 size-4 text-neutral-600" />
           <div>
@@ -62,7 +62,7 @@ export default function Reports() {
   return (
     <div>
       <ReportsTabs />
-        <PageHeader title="Report library" description="Live reports from your own invoices, payments and expenses. Download for Excel or print to PDF for your CA." />
+        <PageHeader eyebrow="Reports" title="Report library" description="Live reports from your own invoices, payments and expenses. Download for Excel or print to PDF for your CA." />
       <motion.div variants={stagger} initial="hidden" animate="show" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {REPORTS.map((r) => (
           <motion.button

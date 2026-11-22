@@ -84,7 +84,7 @@ function BusinessProfileForm({ org }: { org: Organization }) {
           <div><p className="text-xs text-neutral-500">Invoice series</p><p className="text-sm text-neutral-900" data-testid="settings-invoice-series"><span className="tabular-nums">INV/{org.fy_label.replace(/^FY\s*/, "")}/0001</span> onwards · automatic</p></div>
         </div>
         {save.isError && <p role="alert" className="text-xs text-red-700 md:col-span-2" data-testid="settings-profile-error">{errorMessage(save.error)}</p>}
-        <div className="md:col-span-2"><Button type="submit" disabled={save.isPending || !canEdit} className="bg-brand-600 text-white hover:bg-brand-700" data-testid="settings-profile-save">{save.isPending ? "Saving…" : "Save profile"}</Button></div>
+        <div className="md:col-span-2"><Button type="submit" disabled={save.isPending || !canEdit} className="bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="settings-profile-save">{save.isPending ? "Saving…" : "Save profile"}</Button></div>
         </fieldset>
       </form>
     </Panel>
@@ -151,7 +151,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <PageHeader title="Settings" description="Manage your businesses, team access, how customers pay you, plan & billing, notifications and security." />
+      <PageHeader eyebrow="Settings" title="Settings" description="Manage your businesses, team access, how customers pay you, plan & billing, notifications and security." />
       <Tabs value={tab} onValueChange={(value) => setSearchParams(value === "profile" ? {} : { tab: String(value) }, { replace: true })}>
         <div className="overflow-x-auto pb-1">
           <TabsList className="bg-surface" data-testid="settings-tabs">

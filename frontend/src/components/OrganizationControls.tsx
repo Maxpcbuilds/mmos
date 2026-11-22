@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Building2, ChevronDown, Check, Plus } from 'lucide-react';
+import { Building2, ChevronDown, ChevronsUpDown, Check, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -15,6 +15,7 @@ import { ORGANIZATIONS_KEY } from '@/lib/organizations';
 import type { OrgChoice, OrgCreate } from '@/lib/organizations';
 import { changeBusiness } from '@/lib/session';
 import { useT } from '@/lib/i18n';
+import { initials } from '@/lib/format';
 
 function useBusinesses() {
   const me = useMe().data;
@@ -25,15 +26,33 @@ function useSwitchBusiness() {
   return useMutation({ mutationFn: (id: string) => changeBusiness('/organizations/switch', { membership_id: id }), onError: (e) => toast.error(errorMessage(e)) });
 }
 
-export function OrganizationSwitcher({ name }: { name: string }) {
+/** The business you're working in, and the menu to switch. `card` is the Lime Night menu's box (initials, name, type
+ *  and state); `rail` is the narrow menu's initials tile; `inline` is just the name. */
+export function OrganizationSwitcher({ name, subtitle, variant = "inline", testId = "organization-switcher" }: { name: string; subtitle?: string; variant?: "inline" | "card" | "rail"; testId?: string }) {
   const { t } = useT();
   const businesses = useBusinesses();
   const change = useSwitchBusiness();
   const navigate = useNavigate();
+  const tile = <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-brand-100 font-display text-sm font-bold text-brand-500" aria-hidden="true">{initials(name)}</span>;
   return <DropdownMenu>
-    <DropdownMenuTrigger disabled={change.isPending} data-testid="organization-switcher" aria-label={t("Switch business")} className="flex max-w-[220px] items-center gap-1 text-left transition-colors hover:text-brand-700 sm:max-w-[320px]">
-      <p data-testid="topbar-business-name" className="truncate font-heading text-base font-semibold text-neutral-900">{name}</p><ChevronDown className="size-3.5 shrink-0 text-neutral-500" />
-    </DropdownMenuTrigger>
+    {variant === "card" ? (
+      <DropdownMenuTrigger disabled={change.isPending} data-testid={testId} aria-label={t("Switch business")} className="flex w-full items-center gap-3 rounded-xl border border-neutral-200 bg-surface px-3 py-2.5 text-left transition-colors duration-200 hover:border-brand-300">
+        {tile}
+        <span className="min-w-0 flex-1">
+          <span data-testid="topbar-business-name" className="block truncate text-[15px] font-semibold leading-snug text-neutral-900">{name}</span>
+          {subtitle && <span className="block truncate text-xs text-menu-muted">{subtitle}</span>}
+        </span>
+        <ChevronsUpDown className="size-4 shrink-0 text-menu-muted" aria-hidden="true" />
+      </DropdownMenuTrigger>
+    ) : variant === "rail" ? (
+      <DropdownMenuTrigger disabled={change.isPending} data-testid={testId} aria-label={`${t("Switch business")}: ${name}`} title={name} className="grid size-11 place-items-center rounded-xl border border-neutral-200 bg-surface transition-colors duration-200 hover:border-brand-300">
+        {tile}
+      </DropdownMenuTrigger>
+    ) : (
+      <DropdownMenuTrigger disabled={change.isPending} data-testid={testId} aria-label={t("Switch business")} className="flex max-w-[220px] items-center gap-1 text-left transition-colors hover:text-brand-700 sm:max-w-[320px]">
+        <p data-testid="topbar-business-name" className="truncate text-base font-semibold text-neutral-900">{name}</p><ChevronDown className="size-3.5 shrink-0 text-neutral-500" />
+      </DropdownMenuTrigger>
+    )}
     <DropdownMenuContent align="start" className="w-64 border-neutral-200 bg-sunken" data-testid="organization-switcher-menu">
       {businesses.isError && <p data-testid="organization-list-error" className="p-3 text-xs text-red-700">{t("Could not load businesses. Open Settings to retry.")}</p>}
       {businesses.data?.map((b) => <DropdownMenuItem key={b.id} disabled={b.active || change.isPending} onClick={() => change.mutate(b.id)} data-testid={`switch-business-${b.id}`} className="justify-between">
@@ -71,7 +90,7 @@ export function OrganizationPanel() {
         <Field label="State" htmlFor="new-business-state"><SimpleSelect id="new-business-state" value={form.state_code} onChange={(v) => setForm({ ...form, state_code: v })} options={indianStates} placeholder="Choose state" testId="new-business-state" /></Field>
         <Field label="GSTIN (optional)" htmlFor="new-business-gstin"><input id="new-business-gstin" maxLength={15} value={form.gstin ?? ''} onChange={(e) => setForm({ ...form, gstin: e.target.value.toUpperCase() || null })} className={inputCls} data-testid="new-business-gstin" /></Field>
         {create.isError && <p role="alert" className="text-sm text-red-700 sm:col-span-2" data-testid="create-business-error">{errorMessage(create.error)}</p>}
-        <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={() => setOpen(false)} data-testid="create-business-cancel">Cancel</Button><Button type="submit" disabled={create.isPending} className="bg-brand-600 text-white hover:bg-brand-700" data-testid="create-business-submit">{create.isPending ? 'Creating…' : 'Create business'}</Button></div>
+        <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={() => setOpen(false)} data-testid="create-business-cancel">Cancel</Button><Button type="submit" disabled={create.isPending} className="bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="create-business-submit">{create.isPending ? 'Creating…' : 'Create business'}</Button></div>
       </form>
     </DialogContent></Dialog>
   </>;

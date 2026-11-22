@@ -115,7 +115,7 @@ function EnableRemindersDialog({ item, open, onClose }: { item: AutomationOut; o
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button
             disabled={!valid || update.isPending}
-            className="bg-brand-600 text-white hover:bg-brand-700"
+            className="bg-brand-600 text-on-fill hover:bg-brand-700"
             data-testid="enable-reminders-confirm"
             onClick={() => update.mutate({ key: "payment_reminders", body: { enabled: true, contact_email: email.trim() } }, { onSuccess: onClose })}
           >
@@ -360,7 +360,7 @@ export default function Automations() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader eyebrow="Finance"
         title="Automations"
         description="Emails and WhatsApp reminders that go out on their own at 9:00 AM IST. Every amount and date comes straight from your records, and nothing is sent once it's no longer needed."
       />

@@ -49,7 +49,7 @@ export default function AdminSettings() {
               <label className="text-xs text-neutral-600">Small model (default {c.default_models.small})<input value={draft.small} onChange={(e) => setDraft({ ...draft, small: e.target.value })} placeholder={c.default_models.small} className={`${adminInput} mt-1`} data-testid="config-model-small" /></label>
               <label className="text-xs text-neutral-600">Large model (default {c.default_models.large})<input value={draft.large} onChange={(e) => setDraft({ ...draft, large: e.target.value })} placeholder={c.default_models.large} className={`${adminInput} mt-1`} data-testid="config-model-large" /></label>
             </div>
-            <div className="flex justify-end"><Button onClick={() => setConfirming(true)} className="bg-amber-600 text-white hover:bg-amber-700" data-testid="config-save">Save changes</Button></div>
+            <div className="flex justify-end"><Button onClick={() => setConfirming(true)} className="bg-amber-600 text-on-fill hover:bg-amber-700" data-testid="config-save">Save changes</Button></div>
           </div>
         </Box>
       )}
@@ -65,7 +65,7 @@ export default function AdminSettings() {
       <Box title="Admins" sub="People who can use this console. Each signs in with their own password plus an authenticator code." className="mt-6" testId="admin-admins"
         right={<Button size="sm" onClick={() => setAct({ title: "Add an admin", description: "They need a verified MAXIMUMOS account. They set up their authenticator the first time they sign in here.", confirm: "Add admin",
           fields: [{ key: "email", label: "Their account email", type: "text" }, { key: "role", label: "Role", type: "select", options: ROLE_OPTIONS, defaultValue: "support" }],
-          run: (v) => adminPost("/admins", { email: v.email.trim(), role: v.role, reason: v.reason }) })} className="bg-amber-600 text-white hover:bg-amber-700" data-testid="admin-add">Add admin</Button>}>
+          run: (v) => adminPost("/admins", { email: v.email.trim(), role: v.role, reason: v.reason }) })} className="bg-amber-600 text-on-fill hover:bg-amber-700" data-testid="admin-add">Add admin</Button>}>
         {admins.data && (
           <Table head={["Admin", "Role", "Authenticator", "Last sign-in", ""]} minWidth={720}>
             {admins.data.filter((a) => a.active).map((a) => (

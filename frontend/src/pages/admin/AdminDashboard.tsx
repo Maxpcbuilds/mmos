@@ -4,6 +4,7 @@ import { AdminHeader, Box, Kpi, Pill, micros, pct, useAdmin } from "@/components
 import { can, useAdminQuery } from "@/lib/admin";
 import type { Overview } from "@/lib/admin";
 import { formatDateTimeIST, formatINR0 } from "@/lib/format";
+import { chartColors } from "@/components/common";
 
 const MIX_LABEL: Record<string, string> = { free: "Free", trial: "On trial", complimentary: "Complimentary", starter: "Starter", professional: "Professional", business: "Business" };
 
@@ -37,11 +38,11 @@ export default function AdminDashboard() {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.revenue.map((r) => ({ month: r.label, net: r.net_paise / 100 }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E3E9E9" vertical={false} />
-                <XAxis dataKey="month" stroke="#5F6D6D" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#5F6D6D" fontSize={11} tickLine={false} axisLine={false} width={60} tickFormatter={(v: number) => `₹${v.toLocaleString("en-IN")}`} />
-                <Tooltip cursor={{ fill: "rgba(16, 32, 31, 0.05)" }} contentStyle={{ background: "#FFFFFF", border: "1px solid #E0E6E6", borderRadius: 8 }} formatter={(v: number) => [`₹${v.toLocaleString("en-IN")}`, "Net"]} />
-                <Bar animationDuration={450} dataKey="net" fill="#C9813A" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} vertical={false} />
+                <XAxis dataKey="month" stroke={chartColors.axis} fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke={chartColors.axis} fontSize={11} tickLine={false} axisLine={false} width={60} tickFormatter={(v: number) => `₹${v.toLocaleString("en-IN")}`} />
+                <Tooltip cursor={{ fill: "rgba(255, 255, 255, 0.04)" }} contentStyle={{ background: "#0C110D", border: "1px solid rgba(255, 255, 255, 0.12)", borderRadius: 10, color: "#F5F7F2" }} formatter={(v: number) => [`₹${v.toLocaleString("en-IN")}`, "Net"]} />
+                <Bar animationDuration={450} dataKey="net" fill="#C6FF35" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -50,11 +51,11 @@ export default function AdminDashboard() {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.signups}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E3E9E9" vertical={false} />
-                <XAxis dataKey="label" stroke="#5F6D6D" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis allowDecimals={false} stroke="#5F6D6D" fontSize={11} tickLine={false} axisLine={false} width={30} />
-                <Tooltip cursor={{ fill: "rgba(16, 32, 31, 0.05)" }} contentStyle={{ background: "#FFFFFF", border: "1px solid #E0E6E6", borderRadius: 8 }} />
-                <Bar animationDuration={450} dataKey="count" name="Businesses" fill="#0A9399" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} vertical={false} />
+                <XAxis dataKey="label" stroke={chartColors.axis} fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis allowDecimals={false} stroke={chartColors.axis} fontSize={11} tickLine={false} axisLine={false} width={30} />
+                <Tooltip cursor={{ fill: "rgba(255, 255, 255, 0.04)" }} contentStyle={{ background: "#0C110D", border: "1px solid rgba(255, 255, 255, 0.12)", borderRadius: 10, color: "#F5F7F2" }} />
+                <Bar animationDuration={450} dataKey="count" name="Businesses" fill="#C6FF35" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

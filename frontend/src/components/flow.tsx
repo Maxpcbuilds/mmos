@@ -62,7 +62,7 @@ export function ChoicePills<T extends string>({ value, onChange, options, testId
               "inline-flex flex-col items-start justify-center rounded-xl border text-left transition-[background-color,border-color,color] duration-150 outline-none focus-visible:ring-3 focus-visible:ring-brand-600/40 disabled:cursor-not-allowed disabled:opacity-40",
               size === "sm" ? "min-h-10 px-3.5 py-1.5 text-sm" : "min-h-12 px-4 py-2 text-base",
               selected
-                ? "border-brand-600 bg-brand-600 font-semibold text-white"
+                ? "border-brand-600 bg-brand-600 font-semibold text-on-fill"
                 : cn("bg-surface text-neutral-800 hover:border-brand-400 hover:bg-brand-50", invalid ? "border-red-600/70" : "border-neutral-300"),
             )}
           >
@@ -99,7 +99,7 @@ export function SummaryCard({ eyebrow, title, accent, children, className, testI
   return (
     <aside className={cn("rounded-2xl border border-neutral-200 bg-paper p-6 text-ink shadow-[0_8px_24px_-12px_rgba(16,32,31,0.14)] sm:p-7", className)} data-testid={testId}>
       {eyebrow && <div className="mb-4">{eyebrow}</div>}
-      <h2 className="font-heading text-2xl font-semibold leading-tight tracking-tight text-ink">
+      <h2 className="font-heading text-2xl font-medium leading-tight text-ink">
         {title} {accent && <span className="text-brand-700">{accent}</span>}
       </h2>
       {children}
@@ -111,7 +111,7 @@ export function SummaryList({ items, testId }: { items: ReactNode[]; testId?: st
   return (
     <ul className="mt-4 flex flex-col gap-2 text-sm text-neutral-700" data-testid={testId}>
       {items.map((item, i) => (
-        <li key={i} className="flex gap-2.5"><span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><Check className="size-3" strokeWidth={3} /></span><span>{item}</span></li>
+        <li key={i} className="flex gap-2.5"><span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-brand-600 text-on-fill"><Check className="size-3" strokeWidth={3} /></span><span>{item}</span></li>
       ))}
     </ul>
   );
@@ -146,7 +146,7 @@ export function SummaryTotal({ label, value, note, testId }: { label: ReactNode;
     <div className="mt-4 border-t border-neutral-200 pt-4">
       <div className="flex items-baseline justify-between gap-4">
         <p className="text-sm font-semibold text-ink">{label}</p>
-        <p className="font-heading text-2xl font-bold text-ink" data-testid={testId}>{value}</p>
+        <p className="text-2xl font-bold tabular-nums text-ink" data-testid={testId}>{value}</p>
       </div>
       {note && <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">{note}</p>}
     </div>

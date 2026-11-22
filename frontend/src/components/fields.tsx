@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { msg, useT } from "@/lib/i18n";
 
 export const inputCls =
-  "h-12 w-full rounded-xl border border-neutral-400 bg-surface px-4 text-base text-neutral-900 placeholder:text-neutral-500 outline-none transition-[border-color,box-shadow] duration-200 hover:border-neutral-500 focus:border-brand-600 focus:shadow-[0_0_0_3px_rgba(10,112,117,0.18)] aria-[invalid=true]:border-red-600";
+  "h-12 w-full rounded-xl border border-neutral-400 bg-surface px-4 text-base text-neutral-900 placeholder:text-neutral-500 outline-none transition-[border-color,box-shadow] duration-200 hover:border-neutral-500 focus:border-brand-600 focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-brand-600)_20%,transparent)] dark:bg-sunken aria-[invalid=true]:border-red-600";
 
 export function Field({ label, htmlFor, error, hint, children, className }: {
   label: string;
@@ -46,7 +46,7 @@ export function SimpleSelect({ value, onChange, options, placeholder, testId, id
         id={id}
         data-testid={testId}
         aria-invalid={invalid || undefined}
-        className={cn("h-11 w-full min-w-0 rounded-xl border-neutral-200 bg-sunken px-3.5 text-neutral-900 hover:border-neutral-300 dark:bg-sunken", className)}
+        className={cn("h-11 w-full min-w-0 rounded-xl border-neutral-200 bg-sunken px-3.5 text-neutral-900 hover:border-neutral-300 dark:border-neutral-400 dark:bg-sunken", className)}
       >
         <SelectValue className="min-w-0">{(v) => <span className={cn("block truncate", !v && "text-neutral-500")}>{v ? labels[v as string] : placeholder ?? t("Select…")}</span>}</SelectValue>
       </SelectTrigger>

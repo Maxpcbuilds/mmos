@@ -37,12 +37,12 @@ export function NotificationBell() {
     <DropdownMenu>
       <DropdownMenuTrigger
         data-testid="notifications-button"
-        className="relative grid size-9 place-items-center rounded-lg border border-neutral-200 text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900"
+        className="relative grid size-11 place-items-center rounded-xl border border-neutral-200 text-neutral-600 transition-colors duration-200 hover:border-brand-300 hover:text-neutral-900"
         aria-label={unread ? t("Notifications, {n} unread", { n: unread }) : t("Notifications")}
       >
         <Bell className="size-4" />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand-500 px-1 tabular-nums text-xs font-semibold text-white" data-testid="notifications-unread">
+          <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-bad px-1 tabular-nums text-xs font-semibold text-on-fill shadow-[0_0_0_2px_var(--color-canvas)]" data-testid="notifications-unread">
             {unread > 9 ? "9+" : unread}
           </span>
         )}

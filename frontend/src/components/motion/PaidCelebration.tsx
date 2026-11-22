@@ -77,12 +77,12 @@ export function PaidCelebration({ moment, onClose }: { moment: PaidMoment | null
           <>
             <Scene moment={moment} />
             <div className="flex flex-col gap-1.5 p-5 text-center">
-              <DialogTitle className="font-heading text-2xl font-semibold text-neutral-950" data-testid="paid-celebration-title">{money(moment.amountPaise)} received</DialogTitle>
+              <DialogTitle className="text-2xl font-semibold tabular-nums text-neutral-950" data-testid="paid-celebration-title">{money(moment.amountPaise)} received</DialogTitle>
               <DialogDescription className="text-sm text-neutral-600">
                 {moment.invoice.number} from {moment.invoice.customer_name}{" "}
                 {balance > 0 ? <>· <span className="text-amber-700">{money(balance)} still due</span></> : "is now paid in full."}
               </DialogDescription>
-              <Button autoFocus onClick={onClose} className="mt-4 h-11 bg-brand-600 text-white hover:bg-brand-700" data-testid="paid-celebration-done">Done</Button>
+              <Button autoFocus onClick={onClose} className="mt-4 h-11 bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="paid-celebration-done">Done</Button>
             </div>
           </>
         )}

@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="3 3 34 34">
   <!-- MAXIMUMOS mark (same drawing as BrandMark in src/components/common.tsx), cropped close for the browser tab.
-       Brand teal on light tab strips, a lighter teal on dark ones. -->
+       Lagoon: bright teal mark, sky-blue dot. -->
   <style>
-    .m { stroke: #0A7075; } .d { fill: #0C969C; }
-    @media (prefers-color-scheme: dark) { .m { stroke: #46B0B5; } .d { fill: #85CBCE; } }
+    .m { stroke: #0C969C; } .d { fill: #6BA3BE; }
+    @media (prefers-color-scheme: dark) { .m { stroke: #3DB3B8; } .d { fill: #6BA3BE; } }
   </style>
   <path class="m" d="M6.15 35.64V21.64L17.15 31.64L28.15 15.64V35.64" fill="none" stroke-width="5.6" stroke-linejoin="round"/>
   <circle class="d" cx="34.25" cy="6.77" r="2.4"/>

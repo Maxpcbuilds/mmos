@@ -33,7 +33,7 @@ export default function Blueprint() {
           </span>
           <div className="ml-auto flex gap-2">
             <Link to="/" data-testid="blueprint-back-home" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "gap-1.5")}><ArrowLeft className="size-3.5" /> Home</Link>
-            <Link to="/app/overview" data-testid="blueprint-open-demo" className={cn(buttonVariants({ size: "sm" }), "bg-brand-600 text-white hover:bg-brand-700")}>Demo dashboard</Link>
+            <Link to="/app/overview" data-testid="blueprint-open-demo" className={cn(buttonVariants({ size: "sm" }), "bg-brand-600 text-on-fill hover:bg-brand-700")}>Demo dashboard</Link>
           </div>
         </div>
       </header>

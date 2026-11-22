@@ -59,7 +59,7 @@ export function ReminderDatesDialog({ invoice, today, onClose }: { invoice: Invo
         {save.isError && <p className="text-xs text-red-700" data-testid="reminder-dates-error">{errorMessage(save.error)}</p>}
         <DialogFooter className="bg-transparent">
           <Button variant="outline" onClick={onClose}>{t("Cancel")}</Button>
-          <Button disabled={save.isPending} onClick={() => save.mutate({ dates: clean })} className="bg-brand-600 text-white hover:bg-brand-700" data-testid="reminder-dates-save">{save.isPending ? t("Saving…") : t("Save dates")}</Button>
+          <Button disabled={save.isPending} onClick={() => save.mutate({ dates: clean })} className="bg-brand-600 text-on-fill hover:bg-brand-700" data-testid="reminder-dates-save">{save.isPending ? t("Saving…") : t("Save dates")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
