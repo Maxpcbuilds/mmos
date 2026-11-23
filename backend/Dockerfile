@@ -1,6 +1,6 @@
 # MAXIMUMOS backend: the image Cloudflare Containers runs. `wrangler deploy` (cloudflare/) builds it for
 # linux/amd64; settings and keys arrive as environment variables from the Worker, never from files.
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
