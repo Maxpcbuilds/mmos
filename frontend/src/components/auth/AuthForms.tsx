@@ -49,23 +49,23 @@ export function FormError({ message, testId }: { message: string; testId: string
   );
 }
 
-function PasswordInput({ id, value, onChange, invalid, testId, placeholder, autoComplete }: { id: string; value: string; onChange: (v: string) => void; invalid?: boolean; testId: string; placeholder?: string; autoComplete: "current-password" | "new-password" }) {
+function PasswordInput({ id, value, onChange, invalid, testId, placeholder, autoComplete, className }: { id: string; value: string; onChange: (v: string) => void; invalid?: boolean; testId: string; placeholder?: string; autoComplete: "current-password" | "new-password"; className?: string }) {
   const { t } = useT();
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <input id={id} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} data-testid={testId} className={cn(inputCls, "pr-10")} placeholder={placeholder} autoComplete={autoComplete} />
-      <button type="button" onClick={() => setShow((visible) => !visible)} data-testid={`${testId}-toggle`} aria-label={t("Toggle password visibility")} className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded text-neutral-500 hover:text-neutral-800">
-        {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      <input id={id} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} data-testid={testId} className={cn(inputCls, "pr-14", className)} placeholder={placeholder} autoComplete={autoComplete} />
+      <button type="button" onClick={() => setShow((visible) => !visible)} data-testid={`${testId}-toggle`} aria-label={t("Toggle password visibility")} className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-[10px] text-neutral-600 transition-colors duration-[180ms] hover:text-neutral-900">
+        {show ? <EyeOff className="size-[19px]" /> : <Eye className="size-[19px]" />}
       </button>
     </div>
   );
 }
 
-function SubmitButton({ pending, pendingLabel, label, testId, className }: { pending: boolean; pendingLabel: string; label: string; testId: string; className?: string }) {
+function SubmitButton({ pending, pendingLabel, label, testId, className, arrow = true }: { pending: boolean; pendingLabel: string; label: string; testId: string; className?: string; arrow?: boolean }) {
   return (
     <Button type="submit" disabled={pending} data-testid={testId} className={cn("h-11 gap-2 bg-brand-600 text-on-fill hover:bg-brand-700", className)}>
-      {pending ? pendingLabel : label} <ArrowRight className="size-4" />
+      {pending ? pendingLabel : label} {arrow && <ArrowRight className="size-4" />}
     </Button>
   );
 }
@@ -82,18 +82,17 @@ type FormProps = {
 export function LoginForm({ form, errors, set, onSubmit, pending, serverError }: FormProps) {
   const { t } = useT();
   return (
-    <form onSubmit={onSubmit} noValidate className="mt-6 flex flex-col gap-4" data-testid="login-form">
-      <Field label={t("Email")} htmlFor="email" error={errors.email}>
-        <input id="email" type="email" value={form.email} onChange={(e) => set("email")(e.target.value)} aria-invalid={!!errors.email} data-testid="login-email-input" className={inputCls} placeholder="you@business.in" autoComplete="username webauthn" />
+    <form onSubmit={onSubmit} noValidate className="mt-7 flex flex-col gap-5" data-testid="login-form">
+      <Field label={t("Email")} htmlFor="email" error={errors.email} large>
+        <input id="email" type="email" value={form.email} onChange={(e) => set("email")(e.target.value)} aria-invalid={!!errors.email} data-testid="login-email-input" className={cn(inputCls, "h-[52px]")} placeholder="you@yourshop.in" autoComplete="username webauthn" />
       </Field>
-      <Field label={t("Password")} htmlFor="password" error={errors.password}>
-        <PasswordInput id="password" value={form.password} onChange={(value) => set("password")(value)} invalid={!!errors.password} testId="login-password-input" placeholder={t("Your password")} autoComplete="current-password" />
+      <Field label={t("Password")} htmlFor="password" error={errors.password} large
+        aside={<Link to="/forgot-password" data-testid="login-forgot-password" className="text-sm font-semibold text-brand-600 hover:text-brand-700">{t("Forgot password?")}</Link>}>
+        <PasswordInput id="password" value={form.password} onChange={(value) => set("password")(value)} invalid={!!errors.password} testId="login-password-input" placeholder={t("Your password")} autoComplete="current-password" className="h-[52px]" />
       </Field>
-      <div className="flex justify-end">
-        <Link to="/forgot-password" data-testid="login-forgot-password" className="text-xs text-neutral-600 hover:text-brand-700">{t("Forgot password?")}</Link>
-      </div>
       {serverError && <FormError message={serverError} testId="login-server-error" />}
-      <SubmitButton pending={pending} pendingLabel={t("Logging in…")} label={t("Log in")} testId="login-submit-button" />
+      <SubmitButton pending={pending} pendingLabel={t("Logging in…")} label={t("Log in")} testId="login-submit-button" arrow={false}
+        className="h-[52px] rounded-xl text-base font-bold shadow-[0_14px_34px_-14px_rgb(198_255_53/0.65)]" />
     </form>
   );
 }
@@ -243,11 +242,11 @@ export function SignupSummary({ form, catalog }: { form: AuthFormState; catalog:
   return (
     <SummaryCard
       testId="signup-summary"
-      eyebrow={<span className="inline-flex rounded-full bg-brand-400/10 px-2.5 py-1 text-xs font-semibold text-brand-200">{trialBadge(t, plan.trial_days)}</span>}
+      eyebrow={<span className="inline-flex rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-700">{trialBadge(t, plan.trial_days)}</span>}
       title="MAXIMUMOS"
       accent={t("{plan} trial", { plan: plan.name })}
     >
-      <p className="mt-1 text-sm text-neutral-400">{t(plan.tagline)}</p>
+      <p className="mt-1 text-sm text-neutral-600">{t(plan.tagline)}</p>
       <SummaryList items={plan.included.slice(0, 5).map((item) => t(item))} testId="signup-summary-included" />
       <SummaryChips label={t("Your setup")} chips={[form.business.trim() || t("Your business"), type ? t(type) : t("Business type"), form.gstin.trim() ? t("GST invoices") : t("No GSTIN yet")]} />
       <SummaryRows rows={[

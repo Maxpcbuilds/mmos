@@ -480,13 +480,15 @@ const dict: Dict = {
   "Couldn't build this report.": "ഈ റിപ്പോർട്ട് തയ്യാറാക്കാനായില്ല.",
 
   // pages/Auth.tsx
+  "Log in to run your business.": "നിങ്ങളുടെ ബിസിനസ് നടത്താൻ ലോഗിൻ ചെയ്യൂ.",
+  "{plan} is free for {n} days. No card needed.": "{plan} {n} ദിവസം സൗജന്യം. കാർഡ് വേണ്ട.",
+  "Your AI workforce": "നിങ്ങളുടെ AI ജീവനക്കാർ",
+  "Five specialists.": "അഞ്ച് വിദഗ്ധർ.",
+  "One business brain.": "ഒരേ ബിസിനസ് തലച്ചോറ്.",
+  "About MAXIMUMOS": "MAXIMUMOS-നെക്കുറിച്ച്",
   "Welcome back": "വീണ്ടും സ്വാഗതം",
-  "Your dashboard is waiting.": "നിങ്ങളുടെ ഡാഷ്ബോർഡ് കാത്തിരിക്കുന്നു.",
   "New to MAXIMUMOS?": "MAXIMUMOS-ൽ പുതിയതാണോ?",
   "Create a free account": "സൗജന്യ അക്കൗണ്ട് സൃഷ്ടിക്കുക",
-  "Hire your AI workforce": "നിങ്ങളുടെ AI ജീവനക്കാരെ നിയമിക്കൂ",
-  "One business. A smarter foundation.": "ഒരു ബിസിനസ്. കൂടുതൽ മികച്ച അടിത്തറ.",
-  "Create your account": "നിങ്ങളുടെ അക്കൗണ്ട് സൃഷ്ടിക്കുക",
   "Already have an account?": "ഇതിനകം അക്കൗണ്ട് ഉണ്ടോ?",
   "Business name is required": "ബിസിനസിന്റെ പേര് ആവശ്യമാണ്",
   "Choose your business type": "നിങ്ങളുടെ ബിസിനസ് തരം തിരഞ്ഞെടുക്കുക",
@@ -555,7 +557,7 @@ const dict: Dict = {
   "For counter sales to people you don't need to save. It doesn't count toward your plan's customers and never gets payment reminders.": "സേവ് ചെയ്യേണ്ടതില്ലാത്തവർക്കുള്ള കൗണ്ടർ വിൽപ്പനയ്ക്ക്. ഇത് നിങ്ങളുടെ പ്ലാനിലെ ഉപഭോക്താക്കളുടെ എണ്ണത്തിൽ കൂട്ടില്ല; പേയ്മെന്റ് ഓർമ്മപ്പെടുത്തലുകളും അയയ്ക്കില്ല.",
   // Passkeys (sign-in page, lib/passkeys.ts, backend/lib/passkeys.py)
   "or": "അല്ലെങ്കിൽ",
-  "Sign in with a passkey": "പാസ്‌കീ ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക",
+  "Log in with a passkey": "പാസ്‌കീ ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക",
   "Checking your passkey…": "നിങ്ങളുടെ പാസ്‌കീ പരിശോധിക്കുന്നു…",
   "Use your fingerprint, face or screen lock. No password needed.": "നിങ്ങളുടെ വിരലടയാളം, മുഖം അല്ലെങ്കിൽ സ്ക്രീൻ ലോക്ക് ഉപയോഗിക്കുക. പാസ്‌വേഡ് ആവശ്യമില്ല.",
   "Passkey sign-in was cancelled or timed out. Try again, or use your password.": "പാസ്‌കീ ലോഗിൻ റദ്ദായി അല്ലെങ്കിൽ സമയം കഴിഞ്ഞു. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ നിങ്ങളുടെ പാസ്‌വേഡ് ഉപയോഗിക്കുക.",

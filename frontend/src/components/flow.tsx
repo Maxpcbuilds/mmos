@@ -67,7 +67,7 @@ export function ChoicePills<T extends string>({ value, onChange, options, testId
             )}
           >
             <span>{o.label}</span>
-            {o.hint && <span className={cn("text-xs font-normal", selected ? "text-brand-50" : "text-neutral-500")}>{o.hint}</span>}
+            {o.hint && <span className={cn("text-xs font-normal", selected ? "text-on-fill/75" : "text-neutral-500")}>{o.hint}</span>}
           </button>
         );
       })}

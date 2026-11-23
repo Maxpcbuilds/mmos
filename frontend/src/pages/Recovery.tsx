@@ -20,17 +20,17 @@ const pageTransition = { duration: 0.35 };
 
 function Shell({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
-    <div className="relative flex min-h-screen flex-col bg-app px-5 py-8 sm:px-10">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_15%_0%,rgba(12,150,156,0.05),transparent_60%)]" />
-      <div className="relative flex items-center justify-between">
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-app px-4 py-7 sm:px-10">
+      <div className="page-glow" aria-hidden="true" />
+      <div className="relative flex items-center justify-between gap-3">
         <Logo />
-        <Link to="/login" data-testid="recovery-back-login" className="flex items-center gap-1.5 text-xs text-neutral-600 hover:text-neutral-800">
-          <ArrowLeft className="size-3.5" /> Back to log in
+        <Link to="/login" data-testid="recovery-back-login" className="flex items-center gap-1.5 text-sm text-neutral-600 hover:text-neutral-900">
+          <ArrowLeft className="size-4" /> Back to log in
         </Link>
       </div>
-      <motion.div initial={pageEnter} animate={pageVisible} transition={pageTransition} className="relative mx-auto my-auto w-full max-w-md py-10">
-        <h1 className="text-3xl font-semibold tracking-tight text-neutral-900" data-testid="recovery-title">{title}</h1>
-        <p className="mt-2 text-sm text-neutral-600">{sub}</p>
+      <motion.div initial={pageEnter} animate={pageVisible} transition={pageTransition} className="relative mx-auto my-auto w-full max-w-[420px] py-10">
+        <h1 className="text-[2rem] leading-[1.1] text-neutral-900 sm:text-[2.375rem]" data-testid="recovery-title">{title}</h1>
+        <p className="mt-2 text-base text-neutral-600">{sub}</p>
         <div className="mt-6">{children}</div>
       </motion.div>
     </div>

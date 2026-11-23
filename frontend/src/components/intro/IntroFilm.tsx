@@ -288,15 +288,15 @@ export function IntroFilm() {
   const playing = status === "playing";
 
   return (
-    <section id="about" className="border-t border-neutral-200/70 py-20 lg:py-28" data-testid="landing-tour">
-      <div className="mx-auto max-w-7xl px-5 lg:px-8">
+    <section id="about" className="scroll-mt-4 border-t border-white/[0.06] py-[100px]" data-testid="landing-tour">
+      <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <p className="eyebrow mb-3">About MAXIMUMOS</p>
-            <h2 className="text-3xl font-semibold tracking-tight text-neutral-950 sm:text-4xl">A day on Market Street</h2>
-            <p className="mt-4 text-neutral-600">Walk down a market street at dusk and see what MAXIMUMOS does for each shop on it: leads, GST invoices, UPI payments, reminders, cash, sales, the AI assistant, reports, your team and your phone.</p>
+          <div className="flex max-w-[760px] flex-col gap-3.5">
+            <p className="lx-eyebrow">ABOUT MAXIMUMOS</p>
+            <h2 className="lx-h2 text-neutral-900">A day on Market Street</h2>
+            <p className="text-[19px] leading-relaxed text-neutral-600">Walk down a market street at dusk and see what MAXIMUMOS does for each shop on it: leads, GST invoices, UPI payments, reminders, cash, sales, the AI assistant, reports, your team and your phone.</p>
           </div>
-          <p className="tabular-nums text-xs text-neutral-500">{filmClock(FILM_LENGTH)} · {chapters.length} chapters · silent, with captions</p>
+          <p className="tabular-nums text-sm text-neutral-500">{filmClock(FILM_LENGTH)} · {chapters.length} chapters · silent, with captions</p>
         </div>
 
         <div className="mt-10 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">

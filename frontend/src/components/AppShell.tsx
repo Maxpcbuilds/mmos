@@ -29,7 +29,6 @@ import { daysText, msg, useT } from "@/lib/i18n";
 import { LanguageMenu, LanguageSync } from "./LanguageMenu";
 import { useDocumentLanguage } from "@/lib/language";
 import { useReminderQueue } from "@/lib/finance";
-import { useLimeNight } from "@/lib/theme";
 
 // Six places, so a new owner isn't faced with a wall of menu items. Sales Analytics now sits inside Reports and
 // Automations inside Finance (`also`: their pages keep the parent item lit). Labels are translated where they're
@@ -251,7 +250,6 @@ function BillingBanner() {
 export default function AppShell() {
   const { t } = useT();
   useDocumentLanguage();
-  useLimeNight();
   const me = useMe();
   if (me.isPending) {
     return (

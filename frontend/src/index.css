@@ -207,8 +207,8 @@
 }
 
 /* Lime Night (approved 22 Nov 2026): near-black surfaces, one lime accent for the main action, Geist for titles and
-   big figures, Inter for everything people read. html.dark is set by the signed-in app (AppShell, AdminShell); the
-   public pages keep the Lagoon values above until they move over too. Screens keep using the same names
+   big figures, Inter for everything people read. html.dark is on for every page (lib/theme.ts) except the bill,
+   printed reports and the payment page, which keep the light values above. Screens keep using the same names
    (bg-surface, text-neutral-900, bg-brand-600 …), so these values re-skin every screen at once. Every text colour
    passes 4.5:1 on the card colour (#0C110D). Unlayered and more specific than :root, so it wins over the values above. */
 html.dark {
@@ -471,6 +471,123 @@ html.dark .alert-bad {
   background: #C6FF35;
   box-shadow: 0 0 10px rgb(198 255 53 / 0.85);
 }
+
+/* ---- Landing and sign-in (Lime Night) ---- */
+/* Big titles: Geist, tight, balanced over two lines. */
+.lx-h1 {
+  font-family: var(--font-display);
+  font-size: 92px;
+  font-weight: 600;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+.lx-h2 {
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 600;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+@media (max-width: 900px) { .lx-h1 { font-size: 64px; } }
+@media (max-width: 700px) { .lx-h2 { font-size: 36px; } }
+@media (max-width: 560px) { .lx-h1 { font-size: 46px; } }
+/* As strong as the title rules above, and later, so these win; never for Tamil, Malayalam or Hindi. */
+html.dark:not([lang="ta"], [lang="ml"], [lang="hi"]) :is(h1, h2, h3, p).lx-h1 { letter-spacing: -0.045em; }
+html.dark:not([lang="ta"], [lang="ml"], [lang="hi"]) :is(h1, h2, h3, p).lx-h2,
+html.dark:not([lang="ta"], [lang="ml"], [lang="hi"]) :is(h1, h2, h3, p).lx-tight { letter-spacing: -0.035em; }
+/* The lime capitals above a section title ("PRICING"). */
+.lx-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #C6FF35;
+}
+.lx-lime-glow { text-shadow: 0 0 60px rgb(198 255 53 / 0.35); }
+
+/* Buttons and cards: colour and border change on hover (180 ms); nothing moves. */
+.lx-btn,
+.lx-card {
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+.lx-btn-lime { background: #C6FF35; color: #0A0F05; }
+.lx-btn-lime:hover { background: #D9FF73; box-shadow: 0 0 0 5px rgb(198 255 53 / 0.14); }
+.lx-btn-line { border: 1px solid rgb(255 255 255 / 0.16); color: #F5F7F2; }
+.lx-btn-line:hover { border-color: rgb(198 255 53 / 0.4); }
+.lx-card:hover { border-color: rgb(198 255 53 / 0.26); }
+.lx-link { color: #A0A69C; transition: color 180ms ease; }
+.lx-link:hover { color: #F5F7F2; }
+
+/* The hero's atmosphere: a big lime light drifting slowly, a lime grid that fades out, and thin streaks of light
+   crossing the page. All of it is drawn behind the content and ignores the pointer. */
+.lx-hero-light {
+  position: absolute;
+  left: 20%;
+  right: -20%;
+  top: -30%;
+  height: 900px;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(198 255 53 / 0.2), rgb(168 230 42 / 0.08) 45%, rgb(198 255 53 / 0) 75%);
+}
+.lx-hero-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(rgb(198 255 53 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(198 255 53 / 0.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 60% 55% at 70% 20%, #000, transparent 75%);
+  mask-image: radial-gradient(ellipse 60% 55% at 70% 20%, #000, transparent 75%);
+}
+.lx-streak {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+  transform: rotate(var(--tilt, -12deg));
+  background: rgb(198 255 53 / var(--line, 0.05));
+}
+.lx-streak > span {
+  display: block;
+  width: var(--len, 28%);
+  height: 1px;
+  background: linear-gradient(90deg, rgb(198 255 53 / 0), rgb(198 255 53 / var(--glow, 1)), rgb(198 255 53 / 0));
+  transform: translateX(var(--still, 120%));
+}
+/* Only the landing page moves its light (the sign-in panel keeps the still picture). */
+.lx-moving .lx-hero-light { animation: lx-drift 16s ease-in-out infinite alternate; will-change: transform; }
+.lx-moving .lx-streak > span { animation: lx-trail var(--speed, 8s) linear infinite; animation-delay: var(--delay, 0s); }
+@keyframes lx-drift {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-6%, 4%); }
+}
+@keyframes lx-trail {
+  from { transform: translateX(-40%); }
+  to { transform: translateX(260%); }
+}
+/* The sign-in panel: lime light rising from the lower left, a little olive at the top right, and a faint grid. */
+.lx-panel-light {
+  background-image:
+    radial-gradient(620px 460px at 10% 105%, rgb(198 255 53 / 0.16), rgb(198 255 53 / 0) 70%),
+    radial-gradient(380px 300px at 95% 10%, rgb(82 107 50 / 0.35), rgb(82 107 50 / 0) 70%),
+    linear-gradient(rgb(198 255 53 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(198 255 53 / 0.045) 1px, transparent 1px);
+  background-size: auto, auto, 56px 56px, 56px 56px;
+}
+/* A lime grid behind a panel (the closing call to action). */
+.lx-grid-48 {
+  background-image: linear-gradient(rgb(198 255 53 / 0.045) 1px, transparent 1px), linear-gradient(90deg, rgb(198 255 53 / 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx-moving .lx-hero-light, .lx-moving .lx-streak > span { animation: none; }
+  .lx-btn, .lx-card, .lx-link { transition: none; }
+}
+/* The FAQ's open/close arrow. */
+.lx-faq summary { list-style: none; cursor: pointer; }
+.lx-faq summary::-webkit-details-marker { display: none; }
+.lx-faq[open] .lx-chev { transform: rotate(180deg); }
 
 /* Tamil, Malayalam and Hindi screens (html[lang] is set only on translated screens, see useDocumentLanguage).
    These scripts need a little more room: letter-spacing breaks their joined letters, headings need taller lines for

@@ -480,13 +480,15 @@ const dict: Dict = {
   "Couldn't build this report.": "இந்த அறிக்கையை உருவாக்க முடியவில்லை.",
 
   // pages/Auth.tsx
+  "Log in to run your business.": "உங்கள் வணிகத்தை நடத்த உள்நுழையுங்கள்.",
+  "{plan} is free for {n} days. No card needed.": "{plan} {n} நாட்கள் இலவசம். கார்டு தேவையில்லை.",
+  "Your AI workforce": "உங்கள் AI பணியாளர்கள்",
+  "Five specialists.": "ஐந்து நிபுணர்கள்.",
+  "One business brain.": "ஒரே வணிக மூளை.",
+  "About MAXIMUMOS": "MAXIMUMOS பற்றி",
   "Welcome back": "மீண்டும் வருக",
-  "Your dashboard is waiting.": "உங்கள் டாஷ்போர்டு காத்திருக்கிறது.",
   "New to MAXIMUMOS?": "MAXIMUMOS-க்குப் புதியவரா?",
   "Create a free account": "இலவசக் கணக்கை உருவாக்குங்கள்",
-  "Hire your AI workforce": "உங்கள் AI பணியாளர்களை நியமியுங்கள்",
-  "One business. A smarter foundation.": "ஒரு வணிகம். இன்னும் சிறந்த அடித்தளம்.",
-  "Create your account": "உங்கள் கணக்கை உருவாக்குங்கள்",
   "Already have an account?": "ஏற்கனவே கணக்கு உள்ளதா?",
   "Business name is required": "வணிகத்தின் பெயர் தேவை",
   "Choose your business type": "உங்கள் வணிக வகையைத் தேர்ந்தெடுக்கவும்",
@@ -555,7 +557,7 @@ const dict: Dict = {
   "For counter sales to people you don't need to save. It doesn't count toward your plan's customers and never gets payment reminders.": "சேமிக்கத் தேவையில்லாதவர்களுக்கான கவுண்டர் விற்பனைக்கு. இது உங்கள் திட்டத்தின் வாடிக்கையாளர் எண்ணிக்கையில் சேராது; பேமெண்ட் நினைவூட்டல்களும் செல்லாது.",
   // Passkeys (sign-in page, lib/passkeys.ts, backend/lib/passkeys.py)
   "or": "அல்லது",
-  "Sign in with a passkey": "பாஸ்கீ மூலம் உள்நுழை",
+  "Log in with a passkey": "பாஸ்கீ மூலம் உள்நுழை",
   "Checking your passkey…": "உங்கள் பாஸ்கீயைச் சரிபார்க்கிறது…",
   "Use your fingerprint, face or screen lock. No password needed.": "உங்கள் கைரேகை, முகம் அல்லது திரைப் பூட்டைப் பயன்படுத்துங்கள். கடவுச்சொல் தேவையில்லை.",
   "Passkey sign-in was cancelled or timed out. Try again, or use your password.": "பாஸ்கீ உள்நுழைவு ரத்தானது அல்லது நேரம் முடிந்தது. மீண்டும் முயலவும், அல்லது உங்கள் கடவுச்சொல்லைப் பயன்படுத்தவும்.",

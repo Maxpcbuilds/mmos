@@ -628,8 +628,10 @@ export async function createFilm(opts) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.5, 0.95);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
-  // FXAA on the finished picture, before grain and the frosted-glass copy, for rungs without MSAA
-  const fxaa = new ShaderPass(FXAAShader);
+  // FXAA on the finished picture, before grain and the frosted-glass copy, for rungs without MSAA.
+  // three's FXAA asks for a texture bias of -100 (always the sharpest level). Windows' graphics compiler allows only
+  // -16 to 15.99, so it clamps to -16 (the same picture) and prints a warning on every load; ask for -16 to begin with.
+  const fxaa = new ShaderPass({ ...FXAAShader, fragmentShader: FXAAShader.fragmentShader.replaceAll("-100.0", "-16.0") });
   composer.addPass(fxaa);
   composer.addPass(frost.pass);
   const finish = new ShaderPass(FinishShader);

@@ -6,10 +6,11 @@ import './index.css'
 import App from './App.tsx'
 import { queryClient } from './lib/queryClient'
 import { initLanguage } from './lib/i18n'
-import { applyLimeNightEarly } from './lib/theme'
+import { applyThemeFor } from './lib/theme'
 
-// Signed-in pages are dark (Lime Night): set it before anything paints, so they never flash light while loading.
-applyLimeNightEarly(window.location.pathname)
+// Every page is dark (Lime Night) except the bill, printed reports and the payment page: set it before anything
+// paints, so a page never flashes the wrong look while loading.
+applyThemeFor(window.location.pathname)
 
 // A saved Tamil, Malayalam or Hindi choice loads its words first, so the screens never flash English.
 // English (the default) has nothing to load and renders straight away.

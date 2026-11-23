@@ -7,17 +7,22 @@ import { msg, useT } from "@/lib/i18n";
 export const inputCls =
   "h-12 w-full rounded-xl border border-neutral-400 bg-surface px-4 text-base text-neutral-900 placeholder:text-neutral-500 outline-none transition-[border-color,box-shadow] duration-200 hover:border-neutral-500 focus:border-brand-600 focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-brand-600)_20%,transparent)] dark:bg-sunken aria-[invalid=true]:border-red-600";
 
-export function Field({ label, htmlFor, error, hint, children, className }: {
+export function Field({ label, htmlFor, error, hint, children, className, aside, large }: {
   label: string;
   htmlFor: string;
   error?: string;
   hint?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** A link on the label's line, at the right ("Forgot password?"). */
+  aside?: ReactNode;
+  /** The sign-in pages' bigger, bolder label. */
+  large?: boolean;
 }) {
+  const labelEl = <Label htmlFor={htmlFor} className={large ? "text-[15px] font-semibold text-neutral-900" : "text-sm font-medium text-neutral-800"}>{label}</Label>;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <Label htmlFor={htmlFor} className="text-sm font-medium text-neutral-800">{label}</Label>
+      {aside ? <div className="flex items-baseline justify-between gap-3">{labelEl}{aside}</div> : labelEl}
       {children}
       {error ? (
         <p className="text-sm text-red-700" data-testid={`${htmlFor}-error`}>{error}</p>

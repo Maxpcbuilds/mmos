@@ -1,40 +1,27 @@
-// Lime Night, the signed-in app's look (index.css, html.dark): near-black screens with one lime accent.
-// The public pages (landing, sign-in, payment pages, printouts) keep the light Lagoon look for now, so the switch is
-// on while a signed-in screen is open and off again when you leave one.
+// Lime Night (index.css, html.dark) is the whole site's look: near-black screens with one lime accent.
+// A few pages stay light because they are a shop's own paper: the bill it prints or sends, printed reports, and the
+// payment page its customer opens (a UPI QR code scans best on white).
 import { useLayoutEffect } from "react";
+import { useLocation } from "react-router-dom";
 
 const NIGHT = "#050705";
+const DAY = "#F2F6F6";
+const LIGHT_PAGES = [/^\/app\/bills\//, /^\/reports\/print\//, /^\/pay\//];
 
-/** Paths drawn inside AppShell or AdminShell. The bill and the admin sign-in sit outside them and stay light. */
 export function isLimeNightPath(pathname: string): boolean {
-  if (pathname === "/app" || pathname.startsWith("/app/")) return !pathname.startsWith("/app/bills/");
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) return pathname !== "/admin/login";
-  return false;
+  return !LIGHT_PAGES.some((page) => page.test(pathname));
 }
 
-function themeColor(): HTMLMetaElement | null {
-  return document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+/** Sets the look for a path. index.html starts dark, and main.tsx calls this before the first paint, so a light page
+ *  switches before anything shows. */
+export function applyThemeFor(pathname: string): void {
+  const night = isLimeNightPath(pathname);
+  document.documentElement.classList.toggle("dark", night);
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute("content", night ? NIGHT : DAY);
 }
 
-/** Called once at start-up (main.tsx), before the first paint, so a signed-in page never flashes light while its
- *  code loads. The shell's hook below takes over from there. */
-export function applyLimeNightEarly(pathname: string): void {
-  if (!isLimeNightPath(pathname)) return;
-  document.documentElement.classList.add("dark");
-  themeColor()?.setAttribute("content", NIGHT);
-}
-
-/** Lime Night for as long as the calling shell is on screen (before it paints, hence a layout effect). */
-export function useLimeNight(): void {
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    const meta = themeColor();
-    const light = meta?.getAttribute("content") === NIGHT ? "#F2F6F6" : meta?.getAttribute("content") ?? "#F2F6F6";
-    root.classList.add("dark");
-    meta?.setAttribute("content", NIGHT);
-    return () => {
-      root.classList.remove("dark");
-      meta?.setAttribute("content", light);
-    };
-  }, []);
+/** Keeps the look in step with the page while people move around the site (before it paints, hence a layout effect). */
+export function useThemeByRoute(): void {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => applyThemeFor(pathname), [pathname]);
 }

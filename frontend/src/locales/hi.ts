@@ -480,13 +480,15 @@ const dict: Dict = {
   "Couldn't build this report.": "यह रिपोर्ट नहीं बन सकी।",
 
   // pages/Auth.tsx
+  "Log in to run your business.": "अपना बिज़नेस चलाने के लिए लॉग इन करें।",
+  "{plan} is free for {n} days. No card needed.": "{plan} {n} दिन फ़्री है। कार्ड की ज़रूरत नहीं।",
+  "Your AI workforce": "आपकी AI टीम",
+  "Five specialists.": "पाँच विशेषज्ञ।",
+  "One business brain.": "एक बिज़नेस दिमाग़।",
+  "About MAXIMUMOS": "MAXIMUMOS के बारे में",
   "Welcome back": "फिर से स्वागत है",
-  "Your dashboard is waiting.": "आपका डैशबोर्ड तैयार है।",
   "New to MAXIMUMOS?": "MAXIMUMOS पर अकाउंट नहीं है?",
   "Create a free account": "मुफ़्त अकाउंट बनाएँ",
-  "Hire your AI workforce": "अपनी AI टीम रखें",
-  "One business. A smarter foundation.": "एक बिज़नेस। एक समझदार नींव।",
-  "Create your account": "अपना अकाउंट बनाएँ",
   "Already have an account?": "पहले से अकाउंट है?",
   "Business name is required": "बिज़नेस का नाम ज़रूरी है",
   "Choose your business type": "अपने बिज़नेस का प्रकार चुनें",
@@ -555,7 +557,7 @@ const dict: Dict = {
   "For counter sales to people you don't need to save. It doesn't count toward your plan's customers and never gets payment reminders.": "उन लोगों की काउंटर बिक्री के लिए जिन्हें सेव करने की ज़रूरत नहीं। यह आपके प्लान के ग्राहकों में नहीं गिना जाता और इस पर पेमेंट रिमाइंडर नहीं जाते।",
   // Passkeys (sign-in page, lib/passkeys.ts, backend/lib/passkeys.py)
   "or": "या",
-  "Sign in with a passkey": "पासकी से लॉग इन करें",
+  "Log in with a passkey": "पासकी से लॉग इन करें",
   "Checking your passkey…": "आपकी पासकी जाँची जा रही है…",
   "Use your fingerprint, face or screen lock. No password needed.": "अपना फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक इस्तेमाल करें। पासवर्ड की ज़रूरत नहीं।",
   "Passkey sign-in was cancelled or timed out. Try again, or use your password.": "पासकी से लॉग इन रद्द हो गया या समय खत्म हो गया। फिर से कोशिश करें, या अपना पासवर्ड इस्तेमाल करें।",

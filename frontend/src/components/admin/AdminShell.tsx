@@ -9,7 +9,6 @@ import type { AdminRole } from "@/lib/admin";
 import { formatDateTimeIST } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/common";
-import { useLimeNight } from "@/lib/theme";
 
 interface Item { to: string; label: string; icon: LucideIcon; id: string; show: (role: AdminRole) => boolean }
 const ITEMS: Item[] = [
@@ -27,7 +26,6 @@ const ITEMS: Item[] = [
 
 /** Layout of the admin console: amber accents so it is never mistaken for a business's own app. */
 export default function AdminShell() {
-  useLimeNight();
   const me = useAdminMe();
   const navigate = useNavigate();
   const qc = useQueryClient();

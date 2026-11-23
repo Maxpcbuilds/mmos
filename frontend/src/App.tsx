@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import Landing from "@/pages/Landing";
 import { appPageFor, pages, preloadPages } from "@/lib/pages";
+import { useThemeByRoute } from "@/lib/theme";
 
 // Every page except the landing page loads on demand, so a first visit downloads only what it shows.
 const page = <T extends Record<string, unknown>>(load: () => Promise<T>, name: keyof T = "default") =>
@@ -58,6 +59,7 @@ function PageLoading() {
 
 // One <Route> per page in src/pages; BrowserRouter already wraps this in main.tsx.
 export default function App() {
+  useThemeByRoute();
   return (
     <>
       <Suspense fallback={<PageLoading />}>
